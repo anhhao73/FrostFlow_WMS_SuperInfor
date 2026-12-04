@@ -209,6 +209,7 @@ async def api_demo_accounts(request: Request) -> JSONResponse:
         "accounts": [
             {"username": u.username, "full_name": u.full_name, "role": u.role, "role_label": ROLE_LABELS.get(u.role, u.role)}
             for u in store.users.values()
+            if u.id in store.demo_user_ids and u.status == "active"
         ]
     })
 
@@ -695,6 +696,8 @@ async def api_ack_alert(request: Request) -> JSONResponse:
     user = _current_user(request)
     if not user:
         return _err("Chưa đăng nhập.", 401)
+    if user.role not in {"admin", "manager"}:
+        return _err("Chỉ quản lý kho hoặc quản trị viên được xác nhận cảnh báo.", 403)
     data = await request.json()
     aid = data.get("alert_id")
     if aid:
@@ -745,10 +748,21 @@ async def api_export_report(request: Request) -> Response:
         o = store.orders.get(oid)
         if not o:
             return _err("Không tìm thấy đơn xuất.", 404)
-        title = f"Tem nhãn Vận chuyển & Biên bản Bàn giao — {o.order_code}"
+        if not o.tracking_code:
+            return _err("Chỉ in tem sau khi đóng gói.", 400)
+        title = f"Tem nhãn vận chuyển — {o.order_code}"
         cols = ["Mã đơn", "Mã vận đơn", "Khách hàng", "SKU", "Khối lượng", "Tài xế", "Trạng thái"]
         rows = [[o.order_code, o.tracking_code or "Chưa đóng gói", o.customer_name, o.sku_code, f"{o.requested_weight_kg} kg", o.driver_name or "-", o.status]]
         label_qr = o.tracking_code
+    elif kind == "handover":
+        o = store.orders.get(request.query_params.get("id", ""))
+        if not o:
+            return _err("Không tìm thấy đơn xuất.", 404)
+        if o.status not in {"handed_over", "shipped"} or not o.driver_signature:
+            return _err("Đơn chưa có xác nhận bàn giao.", 400)
+        title = f"Biên bản bàn giao — {o.order_code}"
+        cols = ["Mã vận đơn", "Khách hàng", "Dự kiến (kg)", "Thực giao (kg)", "Tài xế", "Chữ ký"]
+        rows = [[o.tracking_code, o.customer_name, str(o.requested_weight_kg), str(o.handover_actual_kg), o.driver_name, o.driver_signature]]
     else:
         title = "Báo cáo Tổng hợp Tồn kho & Điểm nghẽn"
         cols = ["Mã Lô", "Tên hàng", "Vị trí", "Tồn (kg)", "Thể tích (m³)", "Ngày nhập", "HSD", "Trạng thái"]
@@ -782,12 +796,15 @@ async def api_export_report(request: Request) -> Response:
 ROLE_PERMISSIONS: dict[str, list[str]] = {
     "admin":      ["Toàn quyền hệ thống", "Quản lý tài khoản & RBAC", "Xuất báo cáo", "Cấu hình kho", "Nhập/Xuất/Tồn kho", "Phân tích MIS"],
     "manager":    ["Xem Dashboard & Heatmap", "Nhập/Xuất/Tồn kho", "Xuất báo cáo", "Phân tích MIS", "Phân quyền (trừ Admin)"],
-    "inbound":    ["Tiếp nhận ASN", "Kiểm tra QC", "Xác nhận Putaway", "Xem tồn kho"],
+    "receiver":   ["Tiếp nhận ASN", "In tem QR", "Đối chiếu thực nhận"],
+    "qc":         ["Kiểm tra QC sau đối chiếu", "Ghi nhận lỗi và cách ly lô"],
+    "putaway":    ["Gợi ý và xác nhận cất hàng", "Hoàn tất điều chuyển"],
+    "picker":     ["Xác nhận lấy hàng FEFO", "Tra cứu tồn kho"],
+    "auditor":    ["Tạo nhiệm vụ kiểm kê", "Gửi kết quả kiểm kê"],
     "outbound":   ["Tạo đơn xuất", "Picking theo FEFO", "Đóng gói & Bàn giao", "In tem vận chuyển"],
-    "accountant": ["Xem Tồn kho", "Xuất báo cáo", "Lập phiếu hủy hàng", "Xem Audit Trail"],
+    "accountant": ["Xem Tồn kho", "Xuất báo cáo", "Xem Audit Trail"],
     "director":   ["Xem Dashboard toàn bộ", "Xuất báo cáo", "Phân tích MIS & Heatmap"],
-    "packer":     ["Đóng gói đơn hàng", "In tem nhãn", "Xác nhận bàn giao"],
-    "warehouse":  ["Kiểm kê luân phiên", "Điều chuyển hàng hóa", "Xem tồn kho"],
+    "packer":     ["Đóng gói đơn hàng", "In tem nhãn"],
 }
 
 async def api_profile(request: Request) -> JSONResponse:
@@ -852,7 +869,7 @@ async def api_assign_role(request: Request) -> JSONResponse:
         return _err("Không tìm thấy tài khoản.", 404)
     if new_role not in ROLE_PERMISSIONS:
         return _err("Vai trò không hợp lệ.", 400)
-    if new_role == "admin" and actor.role != "admin":
+    if actor.role != "admin" and (new_role == "admin" or target.role == "admin"):
         return _err("Chỉ Quản trị viên mới được gán vai trò Admin.", 403)
     old_role = target.role
     target.role = new_role

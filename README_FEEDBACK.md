@@ -1,0 +1,161 @@
+# Kiểm thử nghiệm thu FrostFlow WMS
+
+## Tiến độ sửa trong workspace
+
+Bảng nghiệm thu bên dưới giữ kết quả trên Render tại thời điểm rà soát. Các thay đổi dưới đây nằm trong workspace, chưa triển khai lên Render.
+
+| Hạng mục | Kiểm tra trước khi sửa và kết quả cập nhật |
+|---|---|
+| Quyền truy vết, tem và snapshot | Commit `5540c92` đã giới hạn truy vết, tách quyền xuất tem NV đóng gói, lọc ASN/tồn/kiểm kê và sửa Excel số đếm 0. Kiểm lại với 11 tài khoản mới. |
+| Quyền thao tác | Đã bổ sung hồ sơ quyền đủ 11 vai trò, ẩn các nhóm nút ngoài quyền ở các luồng chính và lọc tab mobile. API hạn chế xác nhận cảnh báo, bảo vệ tài khoản Admin khỏi Quản lý đổi vai trò và chỉ trả tài khoản mẫu ở danh sách demo. Chốt theo PDF: QC ghi kết quả, Quản lý xử lý ngoại lệ, Quản lý/NV xuất chốt xuất. |
+| Điều chuyển và kiểm kê | Quản lý lập lệnh chờ, mobile yêu cầu mã ô nhập/quét độc lập. Kiểm lại đích khi hoàn tất điều chuyển và chặn gửi lại nhiệm vụ kiểm kê đã xử lý. Còn cần thử thiết bị quét thật. |
+| FEFO và chốt xuất | Commit trước đã hoàn tác kg/trạng thái một phần. Đã khóa phân bổ/chốt xuất trong một tiến trình và hoàn tác thêm thể tích, pallet, trạng thái ô và audit khi lỗi ở dòng sau. Ca hai luồng và lỗi giả lập đã qua. |
+| Biên bản bàn giao | Bổ sung nhập khối lượng thực giao riêng và xuất biên bản có chữ ký, tách khỏi tem. Kiểm giá trị trong Excel và tạo PDF thành công. Xác nhận biên bản đã in vẫn cần hoàn thiện. |
+
+Các mục vẫn mở gồm lưu bền dữ liệu/audit, giao dịch qua nhiều tiến trình, lịch HSD/kiểm kê, điểm nghẽn từ giao dịch thật và các bài nghiệm thu hiệu năng/thiết bị ở cuối tài liệu.
+
+**04/12/2026 · Mã cục bộ `fdb523c`** · Có luồng chính cho cả bốn phân hệ, chưa đủ điều kiện nghiệm thu toàn bộ. Hai lỗi cũ đã qua kiểm thử lại cục bộ là QC trước đối chiếu và phân bổ tuần tự hai đơn vào cùng lượng tồn. Trên Render, danh sách tài khoản trong Dashboard đã giới hạn cho Admin và Quản lý. Các điểm cần sửa trước gồm quyền đọc/ghi theo chức vụ, ghi tồn nguyên tử, ngày giờ và tác vụ định kỳ, quét thực tế và chứng từ bàn giao.
+
+## Phạm vi
+
+- Đối chiếu 53 FR và 21 NFR theo đúng mã trong [PDF đặc tả](./B%E1%BA%A3ng%20ph%C3%A2n%20c%C3%B4ng%20Task%20-%20FR_NFR.pdf). [README dự án](./README.md) dùng làm tài liệu bổ sung để hiểu vai trò và giới hạn của bản demo.
+- **Render** · Chrome desktop 1440 px và mobile 390 px. Thử đủ 11 lựa chọn vai trò, mở các tab hiện hữu, đọc số lượng nhóm dữ liệu Dashboard, đăng xuất và kiểm lại phiên. Hai HTML, hai JavaScript và CSS trả 200 và khớp workspace sau chuẩn hóa xuống dòng. Chưa xác định SHA backend. Không ghi giao dịch kho lên bản công khai.
+- **Cục bộ** · Tạo 11 tài khoản riêng bằng mật khẩu ngẫu nhiên, đăng nhập bằng tên/mật khẩu. Thử API qua Starlette TestClient trên dữ liệu tách biệt. Phép thử thời gian cục bộ không gồm mạng và render. Các mục chưa thử thiết bị, tải, dữ liệu đại diện hoặc luồng thực địa được ghi rõ. [Render](https://cold-storage-app-rnop.onrender.com/)
+
+## Quyền của từng chức vụ
+
+Tất cả 11 vai trò đăng nhập đúng tên trên desktop và mobile. Đăng xuất trả 200, kiểm lại hồ sơ bằng phiên cũ trả 401, không thấy lỗi JavaScript chưa xử lý trong lượt desktop. Mobile hiện chung **Tổng quan / Nhận & QC / Cất hàng / Lấy FEFO / Kiểm kê** cho cả 11 vai trò, các nút điều hướng cao 48 px. Một nút hiện trên màn hình chỉ chứng minh UI hiển thị nó.
+
+| Chức vụ | Tab desktop trên Render | Kết quả theo vai trò và điểm cần chỉnh |
+|---|---|---|
+| Quản trị viên | Tổng quan, Nhập, Tồn, Xuất, Cảnh báo, Báo cáo | Thấy cấu hình kho. Cục bộ qua kiểm quyền cấu hình, QC, gợi ý, duyệt kiểm kê và chốt xuất. Quyền QC/chốt xuất vượt cách hiểu chặt theo NFR-IN-05/NFR-OUT-03. Chốt với đặc tả và áp cùng chính sách vào UI/API. |
+| Quản lý kho | Tổng quan, Nhập, Tồn, Xuất, Cảnh báo, Báo cáo | Tab cấu hình Admin đã ẩn, API cấu hình và ghi QC trả 403. Nút QC vẫn hiện. Duyệt lệch được. Cần khối quản lý tài khoản riêng nếu vẫn cho Quản lý gán vai trò, đồng thời bảo vệ tài khoản cấp cao khỏi bị đổi vai trò ngoài phạm vi. |
+| NV nhận hàng | Nhập, Tồn | Tạo/import ASN và đối chiếu được. Vẫn thấy nút QC và cất, API tương ứng trả 403. Giữ đúng thao tác nhận hàng trên cả desktop/mobile. |
+| NV QC | Nhập | Ghi QC sau đối chiếu được; gợi ý và chốt xuất trả 403. Vẫn thấy form lưu ASN và nút cất. Snapshot Render trả 0 tài khoản, 0 đơn xuất, 0 audit, nhưng có 4 nhiệm vụ kiểm kê và 16 mục tồn. |
+| NV cất hàng | Tổng quan, Nhập, Tồn | Giữ chỗ và xác nhận cất được. Vẫn thấy nút tạo ASN và QC. Backend còn cho tạo lệnh điều chuyển; đối chiếu lại yêu cầu Quản lý lập lệnh và NV chỉ hoàn tất. |
+| NV lấy hàng | Tồn, Xuất | Xác nhận đúng lô FEFO được, chốt xuất bị 403. Vẫn thấy nút tạo đơn và gom Wave. Cần ưu tiên danh sách lô được giao và nút xác nhận quét. |
+| NV đóng gói | Xuất | Đóng gói được, chốt xuất bị 403. Vẫn thấy nút tạo đơn/gom Wave. Endpoint báo cáo tồn cũng trả 200 cục bộ; nếu nhiệm vụ chỉ là in tem, giới hạn loại báo cáo được xuất. |
+| NV xuất kho | Tồn, Xuất | Tạo đơn, bàn giao, chốt xuất và xuất Excel được. Backend còn cho picking/đóng gói; phù hợp README mô tả điều phối, cần xác nhận nếu nhóm muốn tách nhiệm vụ theo đặc tả. |
+| NV kiểm kê | Tồn | Thấy tạo danh sách và gửi đếm. Gửi lệch được, tự duyệt bị 403. Cần yêu cầu quét đúng mã ô thực thay vì dùng mã đã có trong nhiệm vụ mobile. |
+| Kế toán kho | Tồn, Báo cáo | Xuất được Excel tồn, Aging và kiểm kê. Mobile vẫn hiện cất/lấy hàng. API kiểm kê duyệt, QC, chốt xuất đều 403. |
+| Ban Giám đốc | Tổng quan, Cảnh báo, Báo cáo | Xuất báo cáo được, API cấu hình/QC/chốt xuất trả 403. Mobile vẫn hiện đủ tab thao tác kho; Dashboard còn trả chi tiết ASN/kiểm kê như các vai trò khác. |
+
+**Phép thử API tại chỗ.** Dùng đối tượng kiểm thử không tồn tại để phân biệt `403` do không có quyền với `400` sau khi qua cổng quyền. QC qua cổng cho Admin/NV QC; gợi ý cho Admin/Quản lý/NV cất; chốt xuất cho Admin/Quản lý/NV xuất; cấu hình nhiệt cho Admin; duyệt kiểm kê cho Admin/Quản lý. Excel tồn trả 200 với Admin, Quản lý, NV đóng gói, NV xuất kho, Kế toán, Ban Giám đốc; năm vai trò còn lại trả 403. **API truy vết trả 200 cho cả 11**. Nếu NV kho cần truy đúng lô theo FR-MIS-05, giới hạn theo lô/phạm vi công việc, phân trang, và dành truy vấn toàn kho cho các vai trò đã duyệt. [app.py](./app.py#L239) · [app.py](./app.py#L707)
+
+**Rà soát thêm từ mã.** API xác nhận cảnh báo chỉ yêu cầu đăng nhập. API lựa chọn tài khoản demo hiện lấy toàn bộ danh sách người dùng, nên cần giới hạn trong môi trường demo và chỉ trả tài khoản mẫu được chỉ định. Dashboard vẫn trả ASN, tồn và kiểm kê cho các vai trò không có màn hình tương ứng. Chuẩn hóa ma trận quyền giữa PDF, README, hồ sơ, menu, nút, truy vấn đọc và API ghi. [app.py](./app.py#L207) · [app.py](./app.py#L692) · [app.py](./app.py#L837) · [models.py](./models.py#L2045)
+
+## Các bài đã chạy
+
+| Bài kiểm thử | Bằng chứng |
+|---|---|
+| Nhập hàng phân vai | NV nhận import thành công 1 dòng CSV. ASN có HSD hôm qua bị 400; QC trước đối chiếu bị 400; đối chiếu → QC → gợi ý → cất đúng ô thành công. Mã ô sai bị 400, ngày nhập là ngày chạy. |
+| Kiểm kê lệch | NV kiểm kê gửi lệch +1 kg; tồn giữ nguyên trước khi Quản lý duyệt, sau duyệt tăng đúng 1 kg. |
+| FEFO và bàn giao | Đơn đầu nhận toàn bộ **1.454 kg** tồn khả dụng của SKU thử. Đơn hai cùng lượng bị 400 và không để lại đơn thừa. Picking sai bị chặn, picking đúng → đóng gói → bàn giao → chốt xuất thành công. Hai yêu cầu chốt tuần tự cùng đơn đều được xử lý. Chưa thử tranh chấp giữa worker hoặc rollback khi lỗi giữa nhiều dòng. |
+| Excel và PDF | Tồn, Aging và kiểm kê xuất XLSX 200 bằng tài khoản Kế toán, có timestamp. PDF tồn trả 200 và không có cấu hình quyền hạn chế sửa. |
+| Tốc độ và phiên | Tra cứu TestClient trả đủ 1.000 lô trong 54 ms. Render từ bấm đăng nhập tới tên vai trò đã hiện khoảng 0,86–1,60 giây, chỉ là số đo mẫu của đăng nhập. Cục bộ polling nền ở phút 14 không gia hạn phiên, ở phút 16 trả 401 với Quản lý, QC và Ban Giám đốc. |
+
+## Đối chiếu đầy đủ 74 mã
+
+**Có** = có chức năng chính bằng thử nghiệm hoặc mã nguồn, ghi rõ phần cần xác nhận nếu còn. **Một phần** = có luồng nhưng thiếu điều kiện của PDF. **Chưa đạt** = sai lệch cụ thể. **Chưa đo** = chưa có phép đo nghiệm thu đúng điều kiện.
+
+### Nhập hàng · 13 FR, 6 NFR
+
+| Mã | Tiêu chí | Kết quả và việc còn lại |
+|---|---|---|
+| FR-IN-01 | Tạo/import ASN | **Một phần.** CSV chạy; có nhánh XLSX, cần thử file nhóm dùng và lỗi giữa tệp. ASN có kg/pallet/m³, thiếu kích thước riêng và dải nhiệt hiện lấy từ SKU. |
+| FR-IN-02 | Mã lô/pallet và tem QR | **Có.** Tạo ASN có QR; nghiệm thu tem thực in bằng thiết bị quét. |
+| FR-IN-03 | Nhận diện mã và nhập tay | **Một phần.** Có ô mã trên web/mobile; chưa xác nhận camera hoặc máy quét bàn phím. |
+| FR-IN-04 | Đối chiếu số lượng/mã hàng | **Một phần.** Desktop có SKU thực nhận, mobile chỉ gửi mã lô/kg. Kiểm thêm ca SKU sai, lượng lệch. |
+| FR-IN-05 | Ghi nhiệt độ lõi | **Có.** Tài khoản QC ghi được sau đối chiếu. |
+| FR-IN-06 | Kết quả QC theo ngưỡng | **Có.** Chặn trước đối chiếu, nhiệt trong dải cho qua; thử thêm hai điểm biên và nhiệt vượt dải. |
+| FR-IN-07 | Ghi loại lỗi, lượng lỗi, ghi chú | **Một phần.** Có trường nghiệp vụ phía desktop/backend; mobile nhập nhiệt và mặc định bao bì đạt. |
+| FR-IN-08 | Cách ly hàng không đạt | **Một phần.** Có nhánh cách ly toàn phần. Thiếu định danh phần lỗi riêng để theo dõi lô có lỗi cục bộ. |
+| FR-IN-09 | Lọc vị trí hợp lệ | **Một phần.** Lọc sức chứa/cách ly/nhóm kỵ. Có dung sai nhiệt ±2,5°C và ô thêm mới thiếu liên kết liền kề. |
+| FR-IN-10 | Xếp hạng theo bốn trọng số | **Có.** Có cấu hình và gợi ý. Kiểm fixture thay đổi từng trọng số để xác nhận thứ tự. |
+| FR-IN-11 | Giữ chỗ 20 phút, hủy và nhả | **Một phần.** Có giữ chỗ và kiểm hết hạn trong store. Hủy hộp thoại mobile chưa nhả ngay; cần thử nhiều phiên. |
+| FR-IN-12 | Xác nhận đúng ô và vùng nhiệt | **Một phần.** Cục bộ chặn mã ô sai và kiểm giữ chỗ/ô khi cất. Thiếu bằng chứng quét thật và xử lý xác nhận đồng thời. |
+| FR-IN-13 | Hết vị trí, khu ≥80%, quản lý xử lý | **Một phần.** Có cảnh báo và các phương án. Cần trạng thái chờ riêng và danh sách ngoại lệ. |
+| NFR-IN-01 | Gợi ý ≤3 giây | **Chưa đo.** Đo từ thao tác đến khi hiện kết quả với bộ vị trí đại diện. |
+| NFR-IN-02 | Phản hồi quét nhận ≤2 giây | **Chưa đo.** Đo với máy quét thật, từ lúc đọc mã đến khi thấy kết quả. |
+| NFR-IN-03 | ≥10 nhân viên, không giữ trùng | **Chưa đo.** Có khóa một tiến trình. Chạy 10 phiên riêng cùng lúc trên staging, có đủ ô hợp lệ. |
+| NFR-IN-04 | HSD, số lượng, nhiệt hợp lý | **Có.** HSD hôm qua bị chặn; mã kiểm lượng dương và giới hạn nhiệt. Kiểm múi giờ và biên ngày. |
+| NFR-IN-05 | Chỉ QC ghi, chỉ Quản lý duyệt ngoại lệ | **Chưa đạt theo PDF.** Admin vẫn có cả hai quyền; Quản lý và NV nhận bị chặn ghi QC. |
+| NFR-IN-06 | 100% ràng buộc vị trí | **Một phần.** Kiểm fixture vùng nhiệt, tải, thể tích, cách ly và ô kề sau khi sửa liên kết và chốt dung sai. |
+
+### Tồn kho · 14 FR, 3 NFR
+
+| Mã | Tiêu chí | Kết quả và việc còn lại |
+|---|---|---|
+| FR-INV-01 | Thêm/sửa/vô hiệu SKU và Lot/Batch | **Một phần.** Có SKU, thiếu quản trị Lot/Batch tương đương. |
+| FR-INV-02 | Safety Stock theo SKU | **Có.** Trường cấu hình theo SKU; cần lưu bền. |
+| FR-INV-03 | HSD/cận date theo ngưỡng, chạy định kỳ | **Một phần.** Có chạy ngay và ngày thực; chưa có lịch 00:00. |
+| FR-INV-04 | Cập nhật tồn và trạng thái ô sau giao dịch | **Một phần.** Luồng chính chạy, cần giao dịch nguyên tử khi có nhiều dòng và khi điều chuyển. |
+| FR-INV-05 | Danh sách kiểm kê ABC theo ca | **Một phần.** Có tạo ngay theo nhóm ABC gán sẵn; thiếu lịch đầu ca và phân nhóm từ tần suất xuất. |
+| FR-INV-06 | Cảnh báo Safety Stock ≤ ngưỡng | **Có.** Có cảnh báo mức nghiêm trọng; thử đúng ngưỡng và khi cảnh báo phát sinh lại. |
+| FR-INV-07 | Báo và chặn lấy sai lô | **Có.** Picking sai bị 400; kiểm thêm phản hồi/âm báo trên điện thoại thật. |
+| FR-INV-08 | Cách ly ô, chặn cất/lấy | **Một phần.** Có bộ lọc và kiểm lúc cất. Kiểm thêm lô đã phân bổ rồi mới cách ly, luồng điều chuyển có phê duyệt. |
+| FR-INV-09 | Điều chuyển nội bộ đúng luồng và mã ô | **Một phần.** NV cất còn tạo lệnh, mobile gửi mã nguồn/đích sẵn có, cần kiểm lại sức chứa và điều kiện đích khi hoàn tất. |
+| FR-INV-10 | Quét ô, gửi đếm và Quản lý duyệt lệch | **Một phần.** Duyệt +1 kg thử thành công; mobile chưa bắt quét mã ô độc lập. |
+| FR-INV-11 | Danh sách ô/dãy dưới 30% | **Một phần.** Có gợi ý ghép/dồn, chưa liệt kê đầy đủ mọi ô theo ngưỡng. |
+| FR-INV-12 | Excel Aging, mặc định 90 ngày | **Có.** Xuất thử thành công; kiểm biên đúng 90 ngày theo ngày nhập và múi giờ. |
+| FR-INV-13 | Tra cứu SKU/lô, vị trí, lượng, HSD | **Có.** Có giao diện và API; trả đủ 1.000 dòng trong thử cục bộ. |
+| FR-INV-14 | Tự lập/kết xuất phiếu hủy sau xác nhận | **Một phần.** Có tạo tay, duyệt và tải file; thiếu tự lập đủ điều kiện. |
+| NFR-INV-01 | Hiển thị đủ kết quả ≤2 giây | **Chưa đo.** API cục bộ 54 ms/1.000 kết quả; chạy staging đo tới lúc trình duyệt hiển thị đủ. |
+| NFR-INV-02 | Khóa dòng chống cập nhật đụng nhau | **Một phần.** Khóa theo lô trong RAM; điều chuyển và chốt nhiều lô chưa nằm chung giao dịch. |
+| NFR-INV-03 | Audit bất biến, đủ ID/thời gian | **Chưa đạt.** Có audit trong RAM, cần lưu bền, bất biến và gắn ghi audit cùng giao dịch. |
+
+### Xuất hàng · 9 FR, 3 NFR
+
+| Mã | Tiêu chí | Kết quả và việc còn lại |
+|---|---|---|
+| FR-OUT-01 | Lập phiếu xuất | **Có.** Đơn hợp lệ tạo được; thiếu tồn không để lại đơn thừa. |
+| FR-OUT-02 | Tự gán FEFO | **Có ca tuần tự.** Đơn thứ hai tranh 1.454 kg bị chặn. Khóa giao dịch phân bổ và thiết kế nhả giữ lượng khi hủy/hết hạn. |
+| FR-OUT-03 | Gom Wave theo SKU/khu | **Một phần.** Có nhóm theo SKU và kiểm SKU; thiếu chọn khu và danh sách tuyến lấy chung. |
+| FR-OUT-04 | Danh sách lấy hàng theo lô/vị trí | **Có.** Gán lô kèm ô, tầng và kg; cần in/đọc tại hiện trường. |
+| FR-OUT-05 | Quét xác nhận picking | **Một phần.** Có hộp nhập mã và kiểm server; thử thiết bị quét thật. |
+| FR-OUT-06 | Đóng gói và tem QR/PDF | **Có.** Đóng gói thử thành công và có luồng in tem; kiểm chất lượng in/quét lại QR. |
+| FR-OUT-07 | Đối chiếu thực giao và ký biên bản | **Một phần.** Backend nhận chữ ký và kg. UI gửi kg dự kiến; PDF thiếu chữ ký và kg thực nhập. |
+| FR-OUT-08 | Thông báo giả lập sau bàn giao | **Một phần.** Có nhật ký giả lập khi chốt xuất; cần thống nhất mốc đã bàn giao/in theo PDF. |
+| FR-OUT-09 | Chốt xuất sau bàn giao/in và cập nhật tồn | **Một phần.** Chốt tuần tự được, có kiểm bước bàn giao. Thiếu xác nhận in và giao dịch nhiều lô có rollback. |
+| NFR-OUT-01 | Phản hồi quét picking <2 giây | **Chưa đo.** Cần máy quét và dữ liệu đại diện. |
+| NFR-OUT-02 | Nút ≥48 px, tối đa 3 lần chạm | **Một phần.** Thanh điều hướng đo 48 px; cần đo nút từng dòng và đếm chạm với quét thật. |
+| NFR-OUT-03 | Chỉ NV xuất kho hoặc Quản lý chốt xuất | **Chưa đạt theo PDF.** Admin cũng qua cổng quyền. NV lấy và NV đóng gói bị chặn. |
+
+### Quản trị và phân tích · 17 FR, 9 NFR
+
+| Mã | Tiêu chí | Kết quả và việc còn lại |
+|---|---|---|
+| FR-MIS-01 | Heatmap theo max(tỷ lệ tải, tỷ lệ thể tích) | **Có.** Có tính hai tỷ lệ và hiển thị Heatmap; đối chiếu một ô có thể tích chi phối và một ô có tải chi phối. |
+| FR-MIS-02 | Dashboard tổng quan | **Có.** Render mở Tổng quan theo vai trò; chỉ số điểm nghẽn còn hạn chế ở FR-MIS-14. |
+| FR-MIS-03 | Thuộc tính SKU/nhóm kỵ | **Có.** Có dải nhiệt, shelf life, ngưỡng và ma trận nhóm; kiểm khi chỉnh một nhóm ảnh hưởng nhiều SKU. |
+| FR-MIS-04 | Quản lý tài khoản và phân quyền | **Một phần.** Có 11 vai trò và RBAC; còn lệch quyền đọc, nút, mobile và khối quản lý của Quản lý. |
+| FR-MIS-05 | Truy vết trọn chuỗi theo lô/pallet | **Một phần.** Có tìm audit, API giới hạn 100 dòng và cho tất cả vai trò. Cần lưu bền/phân trang và phạm vi truy vết. |
+| FR-MIS-06 | Admin khóa và thu hồi mọi phiên | **Có trong mã.** Nghiệm thu bằng hai phiên cùng tài khoản trên staging. |
+| FR-MIS-07 | Cấu hình sức chứa từng ô | **Có.** Admin có thao tác riêng; cần lưu bền. |
+| FR-MIS-08 | Cấu hình dải nhiệt chuẩn theo khu | **Có.** Cục bộ cổng quyền chỉ Admin. |
+| FR-MIS-09 | Nhiệt độ demo, tự mô phỏng và ghi lệch | **Có.** Có vòng 5 phút và chỉnh tay. Chưa theo dõi dài hạn/qua lần restart. |
+| FR-MIS-10 | Báo cáo kiểm kê và chênh lệch | **Có.** XLSX xuất thành công; sửa cách hiển thị số thực đếm 0 nếu đang thành dấu gạch. |
+| FR-MIS-11 | Cảnh báo khu từ 80% | **Có.** Có tính cảnh báo; thử chuyển từ dưới 80% lên đúng 80% và tình huống tái phát. |
+| FR-MIS-12 | Biểu đồ lô hủy theo tháng | **Một phần.** Có biểu đồ và số mẫu; cần tổng hợp theo tháng từ phiếu thật. |
+| FR-MIS-13 | Báo cáo Excel/PDF | **Có.** Tải thử 200; rà đúng dữ liệu từng tên báo cáo và tiếng Việt trên PDF deploy. |
+| FR-MIS-14 | Điểm nghẽn từ dữ liệu vận hành | **Chưa đạt.** Thời lượng nhận/cất/lấy còn dùng giá trị mặc định. Tính bằng các mốc giao dịch thật, có kỳ thống kê. |
+| FR-MIS-15 | Ba loại điểm nghẽn | **Một phần.** Có phân loại; thời lượng chưa đo từ giao dịch và thiếu tổng hợp bất thường QC. |
+| FR-MIS-16 | Cấu trúc kho, ô kề và QR | **Một phần.** Thêm ô và QR; cần bổ sung cấu hình khu và dựng lại liên kết liền kề hai chiều. |
+| FR-MIS-17 | Đăng nhập và quyền theo vai trò | **Có đăng nhập.** 11/11 trên Render và 11 tài khoản mới cục bộ; quyền nghiệp vụ còn các điểm ở bảng vai trò. |
+| NFR-MIS-01 | Timestamp, audit xuất file và khóa PDF | **Một phần.** XLSX có thời gian/người xuất, có audit. PDF raster chưa có quyền hạn chế chỉnh sửa; audit ghi trước khi hoàn tất file. |
+| NFR-MIS-02 | Dashboard và Heatmap <3 giây | **Chưa đo đúng SLA.** Đã mở UI các vai trò và đo thời điểm tên vai trò hiện; cần đo KPI/Heatmap vẽ xong với tải đại diện. |
+| NFR-MIS-03 | Excel tồn của một tháng ≤10 giây | **Chưa đo.** File mẫu tải được; cần dữ liệu đại diện theo kỳ và thông số lọc kỳ. |
+| NFR-MIS-04 | Phiên không thao tác 15 phút, cấu hình được | **Một phần.** Cục bộ ba vai trò đạt polling và hết hạn; kiểm nhiều tab, mobile và khả năng chỉnh ngưỡng theo cấu hình. |
+| NFR-MIS-05 | ≥50 yêu cầu quét và cập nhật đồng thời | **Chưa đo.** Đo trên staging đồng thời với kiểm số lượng cuối, lỗi và deadlock. |
+| NFR-MIS-06 | Chỉ Admin sửa cấu hình cốt lõi và ghi audit | **Có trong mã.** Đã thử cổng dải nhiệt. Cần áp tương tự khi bổ sung quyền sửa sơ đồ khu. |
+| NFR-MIS-07 | Heatmap đổi trong ≤5 giây từ giao dịch | **Một phần.** Có polling khoảng 4 giây. Cần đo hai thiết bị, tính cả thời gian mạng và render. |
+| NFR-MIS-08 | Băm mật khẩu | **Có.** Mã băm có salt; giữ tài khoản demo tách khỏi môi trường vận hành. |
+| NFR-MIS-09 | Quét nhận offline, tự đồng bộ; putaway online | **Một phần.** Có lắng nghe sự kiện online/offline và hàng chờ giữ mục lỗi. Chưa kiểm lại gián đoạn giữa giao dịch, reload khi offline và chống cập nhật trùng trên staging. |
+
+## Thứ tự sửa và kiểm lại
+
+1. **Quyền và dữ liệu.** Chốt role/capability cho từng thao tác đọc và ghi. Lọc payload theo nhiệm vụ, áp quyền tới từng nút/tab, tách xuất tem khỏi xuất báo cáo và giữ danh sách tài khoản demo riêng. Chạy lại bảng 11 vai trò, thử cả thao tác được phép và bị chặn.
+2. **Tồn và audit.** Lưu bền các giao dịch, đặt giữ lượng và chốt xuất trong giao dịch hỗ trợ cạnh tranh. Dùng hai yêu cầu song song cho cùng một lượng tồn, rồi thử xuất nhiều lô có một dòng lỗi. Kỳ vọng chỉ phân bổ hợp lệ, không trừ dở dang, và audit còn sau khởi động lại. [models.py](./models.py#L1175) · [models.py](./models.py#L1514)
+3. **Quét và bàn giao.** Tạo lô có tem in, quét bằng thiết bị thật, thử mã sai ở nhận/cất/lấy/di chuyển/kiểm kê. Bàn giao dùng kg thực nhập riêng, kèm chữ ký trong biên bản in và lưu mốc đã in. [static/mobile.js](./static/mobile.js) · [static/dashboard.js](./static/dashboard.js#L1262)
+4. **Lịch và phân tích.** Chốt múi giờ kho, tác vụ HSD lúc 00:00, tạo kiểm kê đầu ca, tổng hợp hủy và thời gian xử lý từ giao dịch thật. Kiểm các giá trị tại biên 30%, 80%, ngưỡng Safety Stock và HSD.
+5. **Chốt NFR trên staging.** Ghi phiên bản deploy, thiết bị, lượng dữ liệu và thời điểm đo. Chạy 10 người giữ chỗ, 50 yêu cầu quét/cập nhật, tìm kiếm nhiều lô, Excel một tháng, Heatmap hai màn hình và mất mạng giữa giao dịch. Ghi tối thiểu thời gian lớn nhất, số lỗi, số thao tác trùng và tồn sau đối soát.

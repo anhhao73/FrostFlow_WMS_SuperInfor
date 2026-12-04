@@ -168,6 +168,24 @@ async function loadMobileData() {
 }
 
 function renderMobile() {
+  const role = mData.user.role;
+  const manage = ['admin', 'manager'].includes(role);
+  const receive = manage || role === 'receiver';
+  const allowed = {
+    home: true,
+    receive: receive || role === 'qc',
+    putaway: manage || role === 'putaway',
+    picking: manage || ['picker', 'outbound'].includes(role),
+    cycle: manage || role === 'auditor',
+  };
+  document.querySelectorAll('[data-mtab]').forEach(button => {
+    button.hidden = !allowed[button.dataset.mtab];
+    if (button.hidden && button.classList.contains('active')) {
+      document.querySelector('[data-mtab="home"]').click();
+    }
+  });
+  document.getElementById('m-match-form').hidden = !receive;
+  document.getElementById('m-offline-toggle').hidden = !receive;
   document.getElementById('m-role-info').textContent = `${mData.user.full_name} (${mData.user.role_label})`;
   const kpi = mData.kpi;
   document.getElementById('m-kpi-grid').innerHTML = `
@@ -182,7 +200,7 @@ function renderMobile() {
     </div>
   `).join('');
 
-  const pendingTrf = mData.transfers.filter(t => t.status === 'pending');
+  const pendingTrf = mData.transfers.filter(t => allowed.putaway && t.status === 'pending');
   document.getElementById('m-transfer-list').innerHTML = pendingTrf.length
     ? pendingTrf.map(t => `
         <div class="suggestion-card">
@@ -193,7 +211,7 @@ function renderMobile() {
     : '<p style="font-size:12px;color:var(--text-muted);">Không có lệnh luân chuyển chờ.</p>';
 
   // QC List
-  const waitQc = mData.asns.filter(a => ['matched_wait_qc', 'discrepancy_wait_qc'].includes(a.status));
+  const waitQc = mData.asns.filter(a => role === 'qc' && ['matched_wait_qc', 'discrepancy_wait_qc'].includes(a.status));
   document.getElementById('m-qc-list').innerHTML = waitQc.length
     ? waitQc.map(a => `
         <div class="suggestion-card" style="margin-top:0;">
@@ -255,6 +273,7 @@ document.getElementById('m-match-form').addEventListener('submit', async (e) => 
   e.preventDefault();
   const payload = {
     asn_ref: document.getElementById('m-match-ref').value,
+    actual_sku: document.getElementById('m-match-sku').value.trim(),
     actual_weight: Number(document.getElementById('m-match-w').value),
   };
   if (isOffline) {
@@ -299,15 +318,21 @@ window.mPick = async function(orderId, expectedLot) {
 };
 
 window.mCycle = async function(taskId, binId) {
+  const scannedBin = prompt(`Quét hoặc nhập mã ô kiểm kê (${binId}):`, '');
+  if (!scannedBin?.trim()) return;
   const w = prompt(`Kiểm đếm mù tại ô ${binId}. Nhập khối lượng thực tế (kg):`);
   if (!w) return;
-  await mApi('/api/cycle/submit', { method: 'POST', body: JSON.stringify({ task_id: taskId, scanned_bin: binId, actual_weight: Number(w) }) });
+  await mApi('/api/cycle/submit', { method: 'POST', body: JSON.stringify({ task_id: taskId, scanned_bin: scannedBin, actual_weight: Number(w) }) });
   mToast('Đã gửi kết quả kiểm kê!');
   await loadMobileData();
 };
 
 window.mCompleteTrf = async function(tid, fBin, tBin) {
-  await mApi('/api/transfer/complete', { method: 'POST', body: JSON.stringify({ transfer_id: tid, scan_from: fBin, scan_to: tBin }) });
+  const source = prompt(`Quét hoặc nhập mã ô nguồn (${fBin}):`, '');
+  if (!source?.trim()) return;
+  const destination = prompt(`Quét hoặc nhập mã ô đích (${tBin}):`, '');
+  if (!destination?.trim()) return;
+  await mApi('/api/transfer/complete', { method: 'POST', body: JSON.stringify({ transfer_id: tid, scan_from: source, scan_to: destination }) });
   mToast('Hoàn tất luân chuyển!');
   await loadMobileData();
 };

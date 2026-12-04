@@ -307,8 +307,25 @@ const ROLE_UI_ACCESS = {
 };
 let lastAppliedRoleUser = '';
 
+function hasRole(...roles) {
+  return roles.includes(appData?.user.role);
+}
+
 function applyRoleVisibility(u) {
-  const cfg = ROLE_UI_ACCESS[u.role] || ROLE_UI_ACCESS.admin;
+  const cfg = ROLE_UI_ACCESS[u.role] || { tabs: [], adminTab: false, demoBar: false };
+  const manage = hasRole('admin', 'manager');
+  const receive = hasRole('admin', 'manager', 'receiver');
+  const dispatch = hasRole('admin', 'manager', 'outbound');
+  for (const [selector, allowed] of [
+    ['#asn-form, #match-form', receive],
+    ['#weights-form, #sku-form, #btn-expiry-scan, #demo-expiry-btn', manage],
+    ['#demo-temp-spike-btn, #demo-temp-reset-btn', hasRole('admin')],
+    ['#order-form, #btn-create-wave', dispatch],
+    ['#btn-gen-cycle', hasRole('admin', 'manager', 'auditor')],
+    ['#btn-export-disposal-pdf', hasRole('admin', 'manager', 'accountant')],
+  ]) {
+    document.querySelectorAll(selector).forEach(el => { el.hidden = !allowed; });
+  }
   document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => {
     const tab = btn.dataset.tab;
     btn.style.display = cfg.tabs.includes(tab) ? 'flex' : 'none';
@@ -610,11 +627,11 @@ window.openBinModal = function(binId) {
       </div>
     </div>
     <div style="display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap;">
-      ${b.status === 'quarantine'
+      ${hasRole('admin', 'manager') ? (b.status === 'quarantine'
         ? `<button class="btn btn-primary btn-sm" onclick="toggleQuarantine('${b.id}', 'unquarantine')">Mở khóa Cách ly</button>`
-        : `<button class="btn btn-danger btn-sm" onclick="toggleQuarantine('${b.id}', 'quarantine')">Khóa Cách ly vị trí (FR-INV-08)</button>`
+        : `<button class="btn btn-danger btn-sm" onclick="toggleQuarantine('${b.id}', 'quarantine')">Khóa Cách ly vị trí (FR-INV-08)</button>`) : ''
       }
-      ${b.status === 'reserved'
+      ${b.status === 'reserved' && hasRole('admin', 'manager', 'putaway')
         ? `<button class="btn btn-sm" onclick="releaseBin('${b.id}')">Hủy giữ chỗ 20p</button>`
         : ''
       }
@@ -627,11 +644,11 @@ window.openBinModal = function(binId) {
           <div style="font-size: 12px; color: var(--text-muted);">${lt.weight_kg}kg • ${lt.volume_m3}m³ • HSD: ${lt.expiry_date} (${lt.days_to_expiry} ngày) • Trạng thái: <strong>${lt.status}</strong></div>
         </div>
         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-          <select id="trf-tgt-${lt.id}" style="padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12px;">
+          ${hasRole('manager') ? `<select id="trf-tgt-${lt.id}" style="padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12px;">
             ${allValidTargets.map(t => `<option value="${t.id}">${t.id} (${t.fill_pct}%)</option>`).join('')}
           </select>
-          <button class="btn btn-sm" onclick="transferLot('${lt.id}')">Luân chuyển</button>
-          ${['expired', 'quarantined'].includes(lt.status)
+          <button class="btn btn-sm" onclick="transferLot('${lt.id}')">Lập lệnh luân chuyển</button>` : ''}
+          ${hasRole('admin', 'manager') && ['expired', 'quarantined'].includes(lt.status)
             ? `<button class="btn btn-danger btn-sm" onclick="createDisposal('${lt.id}')">Lập phiếu hủy</button>`
             : ''
           }
@@ -661,8 +678,8 @@ window.releaseBin = async function(binId) {
 
 window.transferLot = async function(lotId) {
   const toBin = document.getElementById(`trf-tgt-${lotId}`).value;
-  await api('/api/transfer/create', { method: 'POST', body: JSON.stringify({ lot_id: lotId, to_bin: toBin, execute_now: true }) });
-  showToast(`Đã luân chuyển lô sang ô ${toBin} (FR-INV-09).`);
+  await api('/api/transfer/create', { method: 'POST', body: JSON.stringify({ lot_id: lotId, to_bin: toBin, execute_now: false }) });
+  showToast(`Đã lập lệnh chuyển sang ô ${toBin}. Nhân viên cất hàng cần xác nhận hai mã ô.`);
   document.getElementById('modal-backdrop').classList.remove('open');
   await fetchDashboard();
 };
@@ -728,17 +745,17 @@ function renderInbound() {
 
   document.getElementById('asn-tbody').innerHTML = appData.asns.map(a => {
     let actionHtml = '';
-    if (a.status === 'pending_receive') {
+    if (a.status === 'pending_receive' && hasRole('admin', 'manager', 'receiver')) {
       actionHtml = `<button class="btn btn-sm" onclick="fillMatch('${a.lot_code}', ${a.expected_weight_kg})">Đối chiếu nhận</button>
                     <button class="btn btn-sm" onclick="reprintQR('${a.id}')">In lại QR (${a.qr_reprint_count})</button>`;
-    } else if (a.status === 'matched_wait_qc' || a.status === 'discrepancy_wait_qc') {
+    } else if (['matched_wait_qc', 'discrepancy_wait_qc'].includes(a.status) && hasRole('qc')) {
       actionHtml = `<button class="btn btn-primary btn-sm" onclick="openQcModal('${a.id}')">Kiểm tra QC (FR-IN-05)</button>`;
-    } else if (a.status === 'quarantined') {
+    } else if (a.status === 'quarantined' && hasRole('manager')) {
       actionHtml = `<button class="btn btn-danger btn-sm" onclick="decideQuarantine('${a.id}', 'tra_ncc')">Trả NCC</button>
                     <button class="btn btn-sm" onclick="decideQuarantine('${a.id}', 'tai_kiem')">Tái kiểm</button>`;
-    } else if (a.status === 'qc_passed') {
+    } else if (a.status === 'qc_passed' && hasRole('admin', 'manager', 'putaway')) {
       actionHtml = `<button class="btn btn-primary btn-sm" onclick="openPutawayModal('${a.id}')">Gợi ý &amp; Cất hàng (FR-IN-09..12)</button>`;
-    } else {
+    } else if (a.status === 'putaway_done') {
       actionHtml = `<span class="badge badge-success">Hoàn tất</span>`;
     }
     return `
@@ -1010,8 +1027,8 @@ function renderInventory() {
       <td>${t.status === 'pending' ? `<input type="text" id="cc-r-${t.id}" placeholder="Lý do nếu lệch" style="width:120px;padding:4px;" />` : (t.reason || '-')}</td>
       <td><span class="badge ${t.status === 'pending_approval' ? 'badge-warning' : t.status === 'approved' || t.status === 'matched' ? 'badge-success' : 'badge-primary'}">${t.status}</span></td>
       <td>
-        ${t.status === 'pending' ? `<button class="btn btn-primary btn-sm" onclick="submitCycle('${t.id}', '${t.bin_id}')">Gửi đếm</button>` : ''}
-        ${t.status === 'pending_approval' ? `
+        ${t.status === 'pending' && hasRole('admin', 'manager', 'auditor') ? `<button class="btn btn-primary btn-sm" onclick="submitCycle('${t.id}', '${t.bin_id}')">Gửi đếm</button>` : ''}
+        ${t.status === 'pending_approval' && hasRole('admin', 'manager') ? `
           <button class="btn btn-primary btn-sm" onclick="approveCycle('${t.id}', true)">Duyệt</button>
           <button class="btn btn-danger btn-sm" onclick="approveCycle('${t.id}', false)">Từ chối</button>
         ` : ''}
@@ -1165,15 +1182,24 @@ function renderOutbound() {
       : '<span style="color:var(--text-muted);font-size:12px;">Chưa gán FEFO</span>';
 
     let actHtml = '';
-    if (o.status === 'fefo_assigned') {
+    if (o.status === 'fefo_assigned' && hasRole('admin', 'manager', 'picker', 'outbound')) {
       actHtml = `<button class="btn btn-primary btn-sm" onclick="openPickModal('${o.id}')">Quét lấy hàng FEFO (FR-OUT-05)</button>`;
-    } else if (o.status === 'picked') {
+    } else if (o.status === 'picked' && hasRole('admin', 'manager', 'packer', 'outbound')) {
       actHtml = `<button class="btn btn-primary btn-sm" onclick="packOrder('${o.id}')">Đóng gói &amp; Sinh QR (FR-OUT-06)</button>`;
     } else if (o.status === 'packed') {
-      actHtml = `<button class="btn btn-primary btn-sm" onclick="handoverOrder('${o.id}', ${o.requested_weight_kg})">Bàn giao Tài xế (FR-OUT-07)</button>
-                 <button class="btn btn-sm" onclick="downloadReport('shipping_label','pdf','${o.id}')">In Tem PDF</button>`;
+      if (hasRole('admin', 'manager', 'outbound')) {
+        actHtml = `<button class="btn btn-primary btn-sm" onclick="handoverOrder('${o.id}', ${o.requested_weight_kg})">Bàn giao Tài xế (FR-OUT-07)</button>`;
+      }
+      if (hasRole('admin', 'manager', 'packer', 'outbound')) {
+        actHtml += `<button class="btn btn-sm" onclick="downloadReport('shipping_label','pdf','${o.id}')">In Tem PDF</button>`;
+      }
     } else if (o.status === 'handed_over') {
-      actHtml = `<button class="btn btn-primary btn-sm" onclick="shipOrder('${o.id}')">Xác nhận Đã xuất kho (FR-OUT-09)</button>`;
+      if (hasRole('admin', 'manager', 'outbound')) {
+        actHtml = `<button class="btn btn-sm" onclick="downloadReport('handover','pdf','${o.id}')">Tải biên bản bàn giao</button>`;
+      }
+      if (hasRole('manager', 'outbound')) {
+        actHtml += `<button class="btn btn-primary btn-sm" onclick="shipOrder('${o.id}')">Xác nhận Đã xuất kho (FR-OUT-09)</button>`;
+      }
     } else if (o.status === 'shipped') {
       actHtml = `<span class="badge badge-success">Đã xuất (${o.tracking_code})</span>`;
     }
@@ -1183,7 +1209,7 @@ function renderOutbound() {
 
     return `
       <tr>
-        <td><input type="checkbox" class="wave-chk" value="${o.id}" /></td>
+        <td>${hasRole('admin', 'manager', 'outbound') ? `<input type="checkbox" class="wave-chk" value="${o.id}" />` : ''}</td>
         <td><strong>${o.order_code}</strong>${o.wave_id ? `<div class="badge badge-primary">${o.wave_id}</div>` : ''}</td>
         <td>${o.customer_name}<div style="font-size:11px;color:var(--text-muted);">${o.customer_contact}</div></td>
         <td>${o.sku_name}<div style="font-size:12px;font-weight:700;">${o.requested_weight_kg} kg</div></td>
@@ -1257,9 +1283,13 @@ window.packOrder = async function(oid) {
 window.handoverOrder = async function(oid, expectedKg) {
   const driver = prompt('Tên tài xế xe tải nhận hàng:', 'Nguyễn Văn Tài');
   if (!driver) return;
-  const sig = prompt('Chữ ký xác nhận điện tử của tài xế:', driver);
+  const input = prompt(`Khối lượng thực giao (kg), dự kiến ${expectedKg} kg:`, '');
+  if (input === null) return;
+  const actualKg = Number(input);
+  if (!Number.isFinite(actualKg) || actualKg <= 0) return showToast('Nhập khối lượng thực giao hợp lệ.', true);
+  const sig = prompt('Chữ ký xác nhận điện tử của tài xế:', '');
   if (!sig) return;
-  await api('/api/order/handover', { method: 'POST', body: JSON.stringify({ order_id: oid, driver_name: driver, signature: sig, actual_kg: expectedKg }) });
+  await api('/api/order/handover', { method: 'POST', body: JSON.stringify({ order_id: oid, driver_name: driver, signature: sig, actual_kg: actualKg }) });
   showToast('Tài xế đã ký biên bản bàn giao (FR-OUT-07).');
   await fetchDashboard();
 };
@@ -1297,7 +1327,7 @@ function renderBottlenecks() {
     ? appData.rebalance.map(r => `
         <div class="suggestion-card" style="margin-top:0;">
           <div><strong>${r.sku_name}</strong> (${r.lot_code}, ${r.weight_kg}kg)<div style="font-size:12px;color:var(--text-muted);">${r.from_bin} (${r.from_fill}%) &rarr; ${r.to_bin} (${r.to_fill}%)</div></div>
-          <button class="btn btn-primary btn-sm" onclick="quickRebalance('${r.lot_id}','${r.to_bin}')">Điều chuyển</button>
+          ${hasRole('manager') ? `<button class="btn btn-primary btn-sm" onclick="quickRebalance('${r.lot_id}','${r.to_bin}')">Lập lệnh điều chuyển</button>` : ''}
         </div>
       `).join('')
     : '<p style="font-size:13px;color:var(--text-muted);">Tải trọng các kệ đang cân bằng.</p>';
@@ -1306,15 +1336,15 @@ function renderBottlenecks() {
     ? appData.low_fill_consolidation.map(c => `
         <div class="suggestion-card" style="margin-top:0;">
           <div><strong>Ô ${c.from_bin} (${c.from_fill}% &lt; 30%)</strong><div style="font-size:12px;color:var(--text-muted);">${c.sku_name} (${c.weight_kg}kg)${c.to_bin ? ` &rarr; Gợi ý dồn sang ${c.to_bin} (${c.to_fill}%)` : ''}</div></div>
-          ${c.to_bin ? `<button class="btn btn-sm" onclick="quickRebalance('${c.lot_id}','${c.to_bin}')">Dồn hàng</button>` : ''}
+          ${c.to_bin && hasRole('manager') ? `<button class="btn btn-sm" onclick="quickRebalance('${c.lot_id}','${c.to_bin}')">Lập lệnh dồn hàng</button>` : ''}
         </div>
       `).join('')
     : '<p style="font-size:13px;color:var(--text-muted);">Không có ô kệ lấp đầy dưới 30%.</p>';
 }
 
 window.quickRebalance = async function(lotId, toBin) {
-  await api('/api/transfer/create', { method: 'POST', body: JSON.stringify({ lot_id: lotId, to_bin: toBin, execute_now: true }) });
-  showToast(`Đã điều chuyển sang ô ${toBin} thành công.`);
+  await api('/api/transfer/create', { method: 'POST', body: JSON.stringify({ lot_id: lotId, to_bin: toBin, execute_now: false }) });
+  showToast(`Đã lập lệnh chuyển sang ô ${toBin}.`);
   await fetchDashboard();
 };
 
@@ -1323,7 +1353,7 @@ function renderAlerts() {
     ? list.map(a => `
         <div class="alert-item ${a.severity} ${a.acknowledged ? 'acked' : ''}">
           <div><strong>${a.title}</strong><div style="font-size:12px;color:var(--text-muted);">${a.message}</div></div>
-          ${a.acknowledged ? '<span class="badge badge-success">Đã xử lý</span>' : `<button class="btn btn-sm" onclick="ackAlert('${a.id}')">Xác nhận</button>`}
+          ${a.acknowledged ? '<span class="badge badge-success">Đã xử lý</span>' : hasRole('admin', 'manager') ? `<button class="btn btn-sm" onclick="ackAlert('${a.id}')">Xác nhận</button>` : ''}
         </div>
       `).join('')
     : '<p style="font-size:13px;color:var(--text-muted);">Không có cảnh báo.</p>';

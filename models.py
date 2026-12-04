@@ -4,9 +4,10 @@ and MIS/Admin functional & non-functional requirements.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field, asdict, replace
 from datetime import date, datetime, timedelta
 import hashlib
+import math
 import re
 import secrets
 import threading
@@ -375,18 +376,19 @@ class FrostFlowStore:
             return self._row_locks[key]
 
     def log_audit(self, user: Optional[UserAccount], module: str, action: str, target_id: str, detail: str) -> None:
-        entry = AuditEntry(
-            id=f"AUD-{uuid.uuid4().hex[:6].upper()}",
-            timestamp=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            user_id=user.id if user else "SYSTEM",
-            username=user.username if user else "system",
-            role=user.role if user else "system",
-            module=module,
-            action=action,
-            target_id=target_id,
-            detail=detail,
-        )
-        self.audit_logs.insert(0, entry)
+        with self._global_lock:
+            entry = AuditEntry(
+                id=f"AUD-{uuid.uuid4().hex[:6].upper()}",
+                timestamp=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                user_id=user.id if user else "SYSTEM",
+                username=user.username if user else "system",
+                role=user.role if user else "system",
+                module=module,
+                action=action,
+                target_id=target_id,
+                detail=detail,
+            )
+            self.audit_logs.insert(0, entry)
 
     # -----------------------------------------------------------------------
     # Seed Realistic Cold-Storage Data
@@ -407,6 +409,7 @@ class FrostFlowStore:
             UserAccount("U10", "ketoan", "Đặng Kế Toán", "accountant@frostflow.vn", "accountant", demo_pw),
             UserAccount("U11", "giamdoc", "Phan Giám Đốc", "director@frostflow.vn", "director", demo_pw),
         ]
+        self.demo_user_ids = {u.id for u in seed_users}
         for u in seed_users:
             self.users[u.id] = u
 
@@ -836,7 +839,7 @@ class FrostFlowStore:
         defect_note: str = "",
     ) -> dict:
         # NFR-IN-05: Only QC (or Admin/Manager for demo) can record QC
-        self.require_roles(user, {"admin", "qc"})
+        self.require_roles(user, {"qc"})
         asn = self.asns.get(asn_id)
         if not asn:
             raise ValueError("Không tìm thấy ASN.")
@@ -874,7 +877,7 @@ class FrostFlowStore:
 
     def decide_quarantine_asn(self, user: Optional[UserAccount], asn_id: str, decision: str) -> dict:
         # NFR-IN-05: Only Manager (or Admin) approves exceptions
-        self.require_roles(user, {"admin", "manager"})
+        self.require_roles(user, {"manager"})
         asn = self.asns.get(asn_id)
         if not asn:
             raise ValueError("Không tìm thấy ASN.")
@@ -1082,76 +1085,77 @@ class FrostFlowStore:
 
     def confirm_putaway_scan(self, user: Optional[UserAccount], asn_id: str, scanned_bin_code: str) -> dict:
         """FR-IN-12 & FR-INV-04: Scan bin QR to confirm putaway, block wrong bin or wrong temp zone."""
-        self.require_roles(user, {"admin", "manager", "putaway"})
-        self._cleanup_expired_reservations()
-        asn = self.asns.get(asn_id)
-        if not asn or asn.status != "qc_passed":
-            raise ValueError("Lô hàng không hợp lệ để cất hàng.")
+        with self._global_lock:
+            self.require_roles(user, {"admin", "manager", "putaway"})
+            self._cleanup_expired_reservations()
+            asn = self.asns.get(asn_id)
+            if not asn or asn.status != "qc_passed":
+                raise ValueError("Lô hàng không hợp lệ để cất hàng.")
 
-        clean_bin_id = _extract_qr_identifier(scanned_bin_code).replace("QR-BIN-", "").strip().upper()
-        if clean_bin_id not in self.bins:
-            raise ValueError(f"Mã vị trí '{scanned_bin_code}' không tồn tại. Vui lòng quét lại.")
+            clean_bin_id = _extract_qr_identifier(scanned_bin_code).replace("QR-BIN-", "").strip().upper()
+            if clean_bin_id not in self.bins:
+                raise ValueError(f"Mã vị trí '{scanned_bin_code}' không tồn tại. Vui lòng quét lại.")
 
-        b = self.bins[clean_bin_id]
-        z = self.zones[b.zone_id]
-        sku = self.skus[asn.sku_code]
+            b = self.bins[clean_bin_id]
+            z = self.zones[b.zone_id]
+            sku = self.skus[asn.sku_code]
 
-        # Check temp zone first (FR-IN-12)
-        if not (z.temp_min >= sku.temp_min - 2.5 and z.temp_max <= sku.temp_max + 2.5):
-            self.log_audit(user, "Inbound", "Chặn cất sai vùng nhiệt (FR-IN-12)", clean_bin_id, f"Lô {asn.lot_code} yêu cầu {sku.temp_min}~{sku.temp_max}°C nhưng khu {z.id} là {z.temp_min}~{z.temp_max}°C")
-            raise ValueError(f"CHẶN THAO TÁC (FR-IN-12): Sai vùng nhiệt độ! {clean_bin_id} thuộc {z.name} ({z.temp_min}~{z.temp_max}°C), hàng yêu cầu {sku.temp_min}~{sku.temp_max}°C.")
+            # Check temp zone first (FR-IN-12)
+            if not (z.temp_min >= sku.temp_min - 2.5 and z.temp_max <= sku.temp_max + 2.5):
+                self.log_audit(user, "Inbound", "Chặn cất sai vùng nhiệt (FR-IN-12)", clean_bin_id, f"Lô {asn.lot_code} yêu cầu {sku.temp_min}~{sku.temp_max}°C nhưng khu {z.id} là {z.temp_min}~{z.temp_max}°C")
+                raise ValueError(f"CHẶN THAO TÁC (FR-IN-12): Sai vùng nhiệt độ! {clean_bin_id} thuộc {z.name} ({z.temp_min}~{z.temp_max}°C), hàng yêu cầu {sku.temp_min}~{sku.temp_max}°C.")
 
-        # Re-check full FR-IN-09 / FR-IN-12 constraints at confirmation time
-        if b.status == "quarantine":
-            raise ValueError(f"CHẶN THAO TÁC (FR-INV-08): Ô {clean_bin_id} đang ở trạng thái Cách ly.")
-        if b.max_weight_kg <= 0 or b.max_volume_m3 <= 0:
-            raise ValueError(f"Ô {clean_bin_id} chưa cấu hình định mức sức chứa.")
+            # Re-check full FR-IN-09 / FR-IN-12 constraints at confirmation time
+            if b.status == "quarantine":
+                raise ValueError(f"CHẶN THAO TÁC (FR-INV-08): Ô {clean_bin_id} đang ở trạng thái Cách ly.")
+            if b.max_weight_kg <= 0 or b.max_volume_m3 <= 0:
+                raise ValueError(f"Ô {clean_bin_id} chưa cấu hình định mức sức chứa.")
 
-        # Check reservation validity & ownership (FR-IN-11/12)
-        res = next((r for r in self.reservations.values() if r.lot_ref == asn.id), None)
-        if not res:
-            raise ValueError("Giữ chỗ vị trí đã hết hạn hoặc chưa được tạo. Vui lòng gợi ý lại vị trí Putaway (FR-IN-11).")
-        if res.bin_id != clean_bin_id:
-            raise ValueError(f"Sai vị trí gợi ý! Hệ thống đã giữ chỗ ô {res.bin_id}, bạn vừa quét {clean_bin_id}. Vui lòng quét đúng ô {res.bin_id} hoặc hủy để gợi ý lại.")
+            # Check reservation validity & ownership (FR-IN-11/12)
+            res = next((r for r in self.reservations.values() if r.lot_ref == asn.id), None)
+            if not res:
+                raise ValueError("Giữ chỗ vị trí đã hết hạn hoặc chưa được tạo. Vui lòng gợi ý lại vị trí Putaway (FR-IN-11).")
+            if res.bin_id != clean_bin_id:
+                raise ValueError(f"Sai vị trí gợi ý! Hệ thống đã giữ chỗ ô {res.bin_id}, bạn vừa quét {clean_bin_id}. Vui lòng quét đúng ô {res.bin_id} hoặc hủy để gợi ý lại.")
 
-        weight_kg = asn.received_weight_kg or asn.expected_weight_kg
-        vol_m3 = asn.pallet_volume_m3
-        active_lots = self._bin_active_lots(clean_bin_id)
-        used_w = sum(lt.weight_kg for lt in active_lots)
-        used_v = sum(lt.volume_m3 for lt in active_lots)
-        if used_w + weight_kg > b.max_weight_kg + 1e-6 or used_v + vol_m3 > b.max_volume_m3 + 1e-6:
-            raise ValueError(f"Ô {clean_bin_id} không còn đủ tải trọng hoặc thể tích tại thời điểm xác nhận.")
+            weight_kg = asn.received_weight_kg or asn.expected_weight_kg
+            vol_m3 = asn.pallet_volume_m3
+            active_lots = self._bin_active_lots(clean_bin_id)
+            used_w = sum(lt.weight_kg for lt in active_lots)
+            used_v = sum(lt.volume_m3 for lt in active_lots)
+            if used_w + weight_kg > b.max_weight_kg + 1e-6 or used_v + vol_m3 > b.max_volume_m3 + 1e-6:
+                raise ValueError(f"Ô {clean_bin_id} không còn đủ tải trọng hoặc thể tích tại thời điểm xác nhận.")
 
-        incompat = self.incompatibility_matrix.get(sku.food_group, set())
-        for adj_id in [clean_bin_id, *b.adjacent_ids]:
-            for other_lt in self._bin_active_lots(adj_id):
-                other_sku = self.skus.get(other_lt.sku_code)
-                if other_sku and other_sku.food_group in incompat:
-                    raise ValueError(f"Xung đột lây nhiễm chéo với nhóm {other_sku.food_group} tại ô {adj_id}.")
+            incompat = self.incompatibility_matrix.get(sku.food_group, set())
+            for adj_id in [clean_bin_id, *b.adjacent_ids]:
+                for other_lt in self._bin_active_lots(adj_id):
+                    other_sku = self.skus.get(other_lt.sku_code)
+                    if other_sku and other_sku.food_group in incompat:
+                        raise ValueError(f"Xung đột lây nhiễm chéo với nhóm {other_sku.food_group} tại ô {adj_id}.")
 
-        # Apply FR-INV-04
-        lot_id = f"L-{uuid.uuid4().hex[:5].upper()}"
-        new_lot = InventoryLot(
-            id=lot_id,
-            lot_code=asn.lot_code,
-            sku_code=asn.sku_code,
-            bin_id=clean_bin_id,
-            weight_kg=weight_kg,
-            volume_m3=asn.pallet_volume_m3,
-            pallets=asn.expected_pallets,
-            inbound_date=date.today().isoformat(),
-            expiry_date=asn.expiry_date,
-            supplier=asn.supplier,
-        )
-        self.apply_inventory_change(user, "INBOUND", new_lot, weight_kg, f"Cất hàng vào ô {clean_bin_id} theo gợi ý Putaway")
-        asn.status = "putaway_done"
-        if res:
-            self.reservations.pop(res.bin_id, None)
-        return {"status": "ok", "lot": asdict(new_lot)}
+            # Apply FR-INV-04
+            lot_id = f"L-{uuid.uuid4().hex[:5].upper()}"
+            new_lot = InventoryLot(
+                id=lot_id,
+                lot_code=asn.lot_code,
+                sku_code=asn.sku_code,
+                bin_id=clean_bin_id,
+                weight_kg=weight_kg,
+                volume_m3=asn.pallet_volume_m3,
+                pallets=asn.expected_pallets,
+                inbound_date=date.today().isoformat(),
+                expiry_date=asn.expiry_date,
+                supplier=asn.supplier,
+            )
+            self.apply_inventory_change(user, "INBOUND", new_lot, weight_kg, f"Cất hàng vào ô {clean_bin_id} theo gợi ý Putaway")
+            asn.status = "putaway_done"
+            if res:
+                self.reservations.pop(res.bin_id, None)
+            return {"status": "ok", "lot": asdict(new_lot)}
 
     def handle_putaway_exception(self, user: Optional[UserAccount], asn_id: str, decision: str, target_zone_id: Optional[str] = None) -> dict:
         """FR-IN-13: Manager handles no-space / >=80% near-full exception."""
-        self.require_roles(user, {"admin", "manager"})
+        self.require_roles(user, {"manager"})
         asn = self.asns.get(asn_id)
         if not asn:
             raise ValueError("Không tìm thấy ASN.")
@@ -1181,38 +1185,39 @@ class FrostFlowStore:
         note: str = "",
     ) -> None:
         """FR-INV-04 & NFR-INV-02: Single atomic inventory mutation gateway with Row-level Lock."""
-        lock = self._get_row_lock(f"LOT:{lot.id}")
-        acquired = lock.acquire(timeout=2.0)
-        if not acquired:
-            raise RuntimeError("Bản ghi tồn kho đang được xử lý bởi giao dịch khác (Timeout 2s). Vui lòng thử lại.")
-        try:
-            if tx_type == "INBOUND":
-                self.lots[lot.id] = lot
-            elif tx_type == "OUTBOUND":
-                if lot.id not in self.lots:
-                    raise ValueError("Lô hàng không tồn tại.")
-                cur = self.lots[lot.id]
-                if delta_kg > cur.weight_kg + 0.01:
-                    raise ValueError(f"Không đủ tồn kho khả dụng tại {cur.lot_code} (hiện còn {cur.weight_kg}kg).")
-                ratio = min(1.0, delta_kg / cur.weight_kg) if cur.weight_kg > 0 else 1.0
-                cur.weight_kg = round(max(0.0, cur.weight_kg - delta_kg), 1)
-                cur.volume_m3 = round(max(0.0, cur.volume_m3 * (1.0 - ratio)), 2)
-                cur.pallets = max(0, round(cur.pallets * (1.0 - ratio)))
-                if cur.weight_kg <= 0.1:
-                    cur.status = "inactive"
-            elif tx_type == "ADJUST":
-                cur = self.lots[lot.id]
-                if delta_kg < 0:
-                    raise ValueError("Số lượng tồn sau điều chỉnh không thể âm.")
-                cur.weight_kg = round(delta_kg, 1)
-                if cur.weight_kg <= 0.1:
-                    cur.status = "inactive"
+        with self._global_lock:
+            lock = self._get_row_lock(f"LOT:{lot.id}")
+            acquired = lock.acquire(timeout=2.0)
+            if not acquired:
+                raise RuntimeError("Bản ghi tồn kho đang được xử lý bởi giao dịch khác (Timeout 2s). Vui lòng thử lại.")
+            try:
+                if tx_type == "INBOUND":
+                    self.lots[lot.id] = lot
+                elif tx_type == "OUTBOUND":
+                    if lot.id not in self.lots:
+                        raise ValueError("Lô hàng không tồn tại.")
+                    cur = self.lots[lot.id]
+                    if delta_kg > cur.weight_kg + 0.01:
+                        raise ValueError(f"Không đủ tồn kho khả dụng tại {cur.lot_code} (hiện còn {cur.weight_kg}kg).")
+                    ratio = min(1.0, delta_kg / cur.weight_kg) if cur.weight_kg > 0 else 1.0
+                    cur.weight_kg = round(max(0.0, cur.weight_kg - delta_kg), 1)
+                    cur.volume_m3 = round(max(0.0, cur.volume_m3 * (1.0 - ratio)), 2)
+                    cur.pallets = max(0, round(cur.pallets * (1.0 - ratio)))
+                    if cur.weight_kg <= 0.1:
+                        cur.status = "inactive"
+                elif tx_type == "ADJUST":
+                    cur = self.lots[lot.id]
+                    if delta_kg < 0:
+                        raise ValueError("Số lượng tồn sau điều chỉnh không thể âm.")
+                    cur.weight_kg = round(delta_kg, 1)
+                    if cur.weight_kg <= 0.1:
+                        cur.status = "inactive"
 
-            self.run_expiry_scan(user=None, log_it=False)
-            self._refresh_all_bin_statuses()
-            self.log_audit(user, "Inventory", f"Biến động tồn [{tx_type}] (FR-INV-04)", lot.lot_code, f"{note} | Tồn mới: {lot.weight_kg}kg tại {lot.bin_id}")
-        finally:
-            lock.release()
+                self.run_expiry_scan(user=None, log_it=False)
+                self._refresh_all_bin_statuses()
+                self.log_audit(user, "Inventory", f"Biến động tồn [{tx_type}] (FR-INV-04)", lot.lot_code, f"{note} | Tồn mới: {lot.weight_kg}kg tại {lot.bin_id}")
+            finally:
+                lock.release()
 
     def upsert_sku(self, user: Optional[UserAccount], data: dict) -> dict:
         """FR-INV-01, FR-INV-02, FR-MIS-03."""
@@ -1310,7 +1315,7 @@ class FrostFlowStore:
 
     def create_internal_transfer(self, user: Optional[UserAccount], lot_id: str, to_bin_id: str, execute_now: bool = False) -> dict:
         """FR-INV-09: Manager creates transfer; target bin must pass FR-IN-09."""
-        self.require_roles(user, {"admin", "manager", "putaway"})
+        self.require_roles(user, {"manager"})
         lot = self.lots.get(lot_id)
         if not lot or lot.weight_kg <= 0:
             raise ValueError("Không tìm thấy lô hàng hợp lệ.")
@@ -1336,27 +1341,33 @@ class FrostFlowStore:
         return asdict(order)
 
     def complete_internal_transfer(self, user: Optional[UserAccount], transfer_id: str, scan_from: str, scan_to: str) -> dict:
-        self.require_roles(user, {"admin", "manager", "putaway"})
-        trf = self.transfers.get(transfer_id)
-        if not trf or trf.status == "completed":
-            raise ValueError("Lệnh luân chuyển không tồn tại hoặc đã hoàn tất.")
-        if scan_from.replace("QR-BIN-", "").strip().upper() != trf.from_bin:
-            raise ValueError(f"Quét sai kệ nguồn! Cần quét {trf.from_bin}.")
-        if scan_to.replace("QR-BIN-", "").strip().upper() != trf.to_bin:
-            raise ValueError(f"Quét sai kệ đích! Cần quét {trf.to_bin}.")
+        with self._global_lock:
+            self.require_roles(user, {"admin", "manager", "putaway"})
+            trf = self.transfers.get(transfer_id)
+            if not trf or trf.status == "completed":
+                raise ValueError("Lệnh luân chuyển không tồn tại hoặc đã hoàn tất.")
+            if _extract_qr_identifier(scan_from).replace("QR-BIN-", "").strip().upper() != trf.from_bin:
+                raise ValueError(f"Quét sai kệ nguồn! Cần quét {trf.from_bin}.")
+            if _extract_qr_identifier(scan_to).replace("QR-BIN-", "").strip().upper() != trf.to_bin:
+                raise ValueError(f"Quét sai kệ đích! Cần quét {trf.to_bin}.")
 
-        lot = self.lots.get(trf.lot_id)
-        if not lot:
-            raise ValueError("Lô hàng không còn tồn tại.")
-        old_bin = lot.bin_id
-        lot.bin_id = trf.to_bin
-        if lot.status == "quarantined" and self.bins[trf.to_bin].status != "quarantine":
-            lot.status = "normal"
-            self.run_expiry_scan(user=None, log_it=False)
-        trf.status = "completed"
-        self._refresh_all_bin_statuses()
-        self.log_audit(user, "Inventory", "Hoàn tất luân chuyển nội bộ (FR-INV-09)", lot.lot_code, f"Di chuyển {old_bin} -> {trf.to_bin} ({lot.weight_kg}kg)")
-        return asdict(trf)
+            lot = self.lots.get(trf.lot_id)
+            if not lot:
+                raise ValueError("Lô hàng không còn tồn tại.")
+            if lot.bin_id != trf.from_bin or lot.weight_kg <= 0:
+                raise ValueError("Vị trí hoặc tồn của lô đã thay đổi. Vui lòng lập lại lệnh điều chuyển.")
+            candidates = self.filter_valid_bins(lot.sku_code, lot.weight_kg, lot.volume_m3)
+            if not any(bin_metrics["id"] == trf.to_bin for bin_metrics in candidates["valid_bins"]):
+                raise ValueError("Ô đích không còn đủ điều kiện để điều chuyển.")
+            old_bin = lot.bin_id
+            lot.bin_id = trf.to_bin
+            if lot.status == "quarantined" and self.bins[trf.to_bin].status != "quarantine":
+                lot.status = "normal"
+                self.run_expiry_scan(user=None, log_it=False)
+            trf.status = "completed"
+            self._refresh_all_bin_statuses()
+            self.log_audit(user, "Inventory", "Hoàn tất luân chuyển nội bộ (FR-INV-09)", lot.lot_code, f"Di chuyển {old_bin} -> {trf.to_bin} ({lot.weight_kg}kg)")
+            return asdict(trf)
 
     def generate_abc_cycle_count(self, user: Optional[UserAccount], limit: int = 5) -> List[dict]:
         """FR-INV-05: Extract cycle count tasks prioritizing ABC classes."""
@@ -1392,10 +1403,12 @@ class FrostFlowStore:
         t = self.cycle_counts.get(task_id)
         if not t:
             raise ValueError("Không tìm thấy nhiệm vụ kiểm kê.")
-        if scanned_bin.replace("QR-BIN-", "").strip().upper() != t.bin_id:
+        if t.status != "pending":
+            raise ValueError("Nhiệm vụ kiểm kê không còn chờ đếm.")
+        if _extract_qr_identifier(scanned_bin).replace("QR-BIN-", "").strip().upper() != t.bin_id:
             raise ValueError(f"Vị trí quét không khớp nhiệm vụ ({t.bin_id}).")
-        if actual_weight < 0:
-            raise ValueError("Số lượng thực tế không thể âm.")
+        if not math.isfinite(actual_weight) or actual_weight < 0:
+            raise ValueError("Khối lượng thực tế phải là số hữu hạn và không âm.")
 
         t.actual_weight_kg = actual_weight
         t.diff_kg = round(actual_weight - t.system_weight_kg, 1)
@@ -1486,6 +1499,10 @@ class FrostFlowStore:
     def create_outbound_order(self, user: Optional[UserAccount], data: dict) -> dict:
         """FR-OUT-01 & FR-OUT-02: Create order & auto-assign FEFO lots."""
         self.require_roles(user, {"admin", "manager", "outbound"})
+        with self._global_lock:
+            return self._create_outbound_order(user, data)
+
+    def _create_outbound_order(self, user: UserAccount, data: dict) -> dict:
         order_code = data.get("order_code") or f"SO-2611-{uuid.uuid4().hex[:3].upper()}"
         if any(o.order_code == order_code for o in self.orders.values()):
             raise ValueError(f"Mã đơn '{order_code}' đã tồn tại (FR-OUT-01).")
@@ -1493,8 +1510,8 @@ class FrostFlowStore:
         if sku_code not in self.skus or not self.skus[sku_code].active:
             raise ValueError("Mã SKU không hợp lệ hoặc đã vô hiệu hóa.")
         qty = float(data["requested_weight_kg"])
-        if qty <= 0:
-            raise ValueError("Số lượng đặt hàng phải > 0.")
+        if not math.isfinite(qty) or qty <= 0 or round(qty, 1) != qty:
+            raise ValueError("Khối lượng đặt phải lớn hơn 0 và tối đa một chữ số thập phân.")
 
         order = OutboundOrder(
             id=f"ORD-{uuid.uuid4().hex[:5].upper()}",
@@ -1515,56 +1532,57 @@ class FrostFlowStore:
 
     def assign_fefo(self, user: Optional[UserAccount], order_id: str) -> dict:
         """FR-OUT-02: Filter available lots (exclude expired/quarantined/locked bins) and sort earliest expiry first."""
-        self.require_roles(user, {"admin", "manager", "outbound"})
-        order = self.orders.get(order_id)
-        if not order:
-            raise ValueError("Không tìm thấy đơn xuất.")
+        with self._global_lock:
+            self.require_roles(user, {"admin", "manager", "outbound"})
+            order = self.orders.get(order_id)
+            if not order:
+                raise ValueError("Không tìm thấy đơn xuất.")
 
-        reserved_by_lot: Dict[str, float] = {}
-        for o in self.orders.values():
-            if o.id != order.id and o.status in {"fefo_assigned", "picked", "packed", "handed_over"}:
-                for ln in o.assigned_lots:
-                    reserved_by_lot[ln["lot_id"]] = reserved_by_lot.get(ln["lot_id"], 0.0) + float(ln.get("take_kg", 0.0))
+            reserved_by_lot: Dict[str, float] = {}
+            for o in self.orders.values():
+                if o.id != order.id and o.status in {"fefo_assigned", "picked", "packed", "handed_over"}:
+                    for ln in o.assigned_lots:
+                        reserved_by_lot[ln["lot_id"]] = reserved_by_lot.get(ln["lot_id"], 0.0) + float(ln.get("take_kg", 0.0))
 
-        available = []
-        for lt in self.lots.values():
-            if (
-                lt.sku_code == order.sku_code
-                and lt.status in {"normal", "near_expiry"}
-                and self.bins[lt.bin_id].status != "quarantine"
-            ):
-                free_kg = round(lt.weight_kg - reserved_by_lot.get(lt.id, 0.0), 1)
-                if free_kg > 0:
-                    available.append((lt, free_kg))
-        available.sort(key=lambda x: x[0].expiry_date)  # FEFO!
-        total_avail = round(sum(free_kg for _, free_kg in available), 1)
-        if total_avail < order.requested_weight_kg:
-            raise ValueError(f"Không đủ tồn kho khả dụng FEFO cho {order.sku_code} (Cần {order.requested_weight_kg}kg, khả dụng {total_avail}kg).")
+            available = []
+            for lt in self.lots.values():
+                if (
+                    lt.sku_code == order.sku_code
+                    and lt.status in {"normal", "near_expiry"}
+                    and self.bins[lt.bin_id].status != "quarantine"
+                ):
+                    free_kg = round(lt.weight_kg - reserved_by_lot.get(lt.id, 0.0), 1)
+                    if free_kg > 0:
+                        available.append((lt, free_kg))
+            available.sort(key=lambda x: x[0].expiry_date)  # FEFO!
+            total_avail = round(sum(free_kg for _, free_kg in available), 1)
+            if total_avail < order.requested_weight_kg:
+                raise ValueError(f"Không đủ tồn kho khả dụng FEFO cho {order.sku_code} (Cần {order.requested_weight_kg}kg, khả dụng {total_avail}kg).")
 
-        remain = order.requested_weight_kg
-        assigned = []
-        for lt, free_kg in available:
-            if remain <= 0:
-                break
-            take = round(min(remain, free_kg), 1)
-            b = self.bins[lt.bin_id]
-            assigned.append({
-                "lot_id": lt.id,
-                "lot_code": lt.lot_code,
-                "bin_id": lt.bin_id,
-                "zone_id": b.zone_id,
-                "row_num": b.row_num,
-                "level_num": b.level_num,
-                "expiry_date": lt.expiry_date,
-                "take_kg": take,
-                "picked": False,
-            })
-            remain = round(remain - take, 1)
+            remain = order.requested_weight_kg
+            assigned = []
+            for lt, free_kg in available:
+                if remain <= 0:
+                    break
+                take = round(min(remain, free_kg), 1)
+                b = self.bins[lt.bin_id]
+                assigned.append({
+                    "lot_id": lt.id,
+                    "lot_code": lt.lot_code,
+                    "bin_id": lt.bin_id,
+                    "zone_id": b.zone_id,
+                    "row_num": b.row_num,
+                    "level_num": b.level_num,
+                    "expiry_date": lt.expiry_date,
+                    "take_kg": take,
+                    "picked": False,
+                })
+                remain = round(remain - take, 1)
 
-        order.assigned_lots = assigned
-        order.status = "fefo_assigned"
-        self.log_audit(user, "Outbound", "Đề xuất lô FEFO (FR-OUT-02)", order.order_code, f"Gán {len(assigned)} lô theo hạn dùng ngắn nhất")
-        return asdict(order)
+            order.assigned_lots = assigned
+            order.status = "fefo_assigned"
+            self.log_audit(user, "Outbound", "Đề xuất lô FEFO (FR-OUT-02)", order.order_code, f"Gán {len(assigned)} lô theo hạn dùng ngắn nhất")
+            return asdict(order)
 
     def create_wave(self, user: Optional[UserAccount], order_ids: List[str], criteria: str = "sku") -> dict:
         """FR-OUT-03: Group >=2 pending/FEFO orders by SKU or Zone into a Picking Wave."""
@@ -1638,6 +1656,8 @@ class FrostFlowStore:
             raise ValueError("Đơn hàng chưa hoàn tất đóng gói (FR-OUT-07).")
         if not driver_name.strip() or not signature.strip():
             raise ValueError("Bắt buộc nhập tên tài xế và chữ ký xác nhận.")
+        if not math.isfinite(actual_kg) or actual_kg <= 0:
+            raise ValueError("Khối lượng thực giao phải lớn hơn 0.")
         if abs(actual_kg - order.requested_weight_kg) > 0.1:
             raise ValueError(f"Số lượng bàn giao thực tế ({actual_kg}kg) không khớp đơn ({order.requested_weight_kg}kg). Tài xế từ chối ký.")
         order.driver_name = driver_name.strip()
@@ -1649,7 +1669,11 @@ class FrostFlowStore:
 
     def confirm_shipped(self, user: Optional[UserAccount], order_id: str) -> dict:
         """FR-OUT-08, FR-OUT-09, NFR-OUT-03: Only outbound/manager can finalize & deduct stock."""
-        self.require_roles(user, {"outbound", "manager", "admin"})
+        self.require_roles(user, {"outbound", "manager"})
+        with self._global_lock:
+            return self._confirm_shipped(user, order_id)
+
+    def _confirm_shipped(self, user: UserAccount, order_id: str) -> dict:
         order = self.orders.get(order_id)
         if not order:
             raise ValueError("Không tìm thấy đơn xuất.")
@@ -1661,24 +1685,29 @@ class FrostFlowStore:
         # Pre-validate all lots before deducting any stock (atomic check)
         for ln in order.assigned_lots:
             lot = self.lots.get(ln["lot_id"])
-            if not lot or lot.status in {"quarantined", "expired", "disposed"} or lot.weight_kg < ln["take_kg"] - 1e-6:
+            if not lot or lot.status not in {"normal", "near_expiry"} or self.bins[lot.bin_id].status == "quarantine" or lot.weight_kg < ln["take_kg"] - 1e-6:
                 raise ValueError(f"Lô {ln.get('lot_code', ln.get('lot_id'))} không đủ tồn khả dụng để xuất, đã hoàn tác giao dịch.")
 
-        # Deduct inventory atomically via FR-INV-04 with rollback on any error
-        deducted: list[tuple[Any, float, str]] = []
+        # Inventory updates also refresh expiry and bin statuses and append audit entries.
+        previous_lots = {ln["lot_id"]: replace(self.lots[ln["lot_id"]]) for ln in order.assigned_lots}
+        previous_statuses = {lot_id: lot.status for lot_id, lot in self.lots.items()}
+        previous_bins = {bin_id: bin_obj.status for bin_id, bin_obj in self.bins.items()}
+        previous_audit_length = len(self.audit_logs)
         try:
             for ln in order.assigned_lots:
-                lot = self.lots.get(ln["lot_id"])
-                if lot:
-                    prev_w = lot.weight_kg
-                    prev_st = lot.status
-                    self.apply_inventory_change(user, "OUTBOUND", lot, ln["take_kg"], f"Xuất kho đơn {order.order_code}")
-                    deducted.append((lot, prev_w, prev_st))
+                lot = self.lots[ln["lot_id"]]
+                self.apply_inventory_change(user, "OUTBOUND", lot, ln["take_kg"], f"Xuất kho đơn {order.order_code}")
         except Exception:
-            for lot, prev_w, prev_st in deducted:
-                lot.weight_kg = prev_w
-                lot.status = prev_st
-                self._refresh_bin_status(lot.bin_id)
+            for lot_id, previous in previous_lots.items():
+                lot = self.lots[lot_id]
+                lot.weight_kg = previous.weight_kg
+                lot.volume_m3 = previous.volume_m3
+                lot.pallets = previous.pallets
+            for lot_id, status in previous_statuses.items():
+                self.lots[lot_id].status = status
+            for bin_id, status in previous_bins.items():
+                self.bins[bin_id].status = status
+            del self.audit_logs[:len(self.audit_logs) - previous_audit_length]
             raise
 
         order.status = "shipped"

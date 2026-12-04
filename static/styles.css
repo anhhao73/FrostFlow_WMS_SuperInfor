@@ -690,3 +690,4 @@ tr.row-danger { background: var(--danger-soft); }
     width: 45mm;
   }
 }
+[hidden] { display: none !important; }
