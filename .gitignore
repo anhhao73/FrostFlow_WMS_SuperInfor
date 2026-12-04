@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.vscode/
+share_public.bat
+.env
+.env.*
+!.env.example
