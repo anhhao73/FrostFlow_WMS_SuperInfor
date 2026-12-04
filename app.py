@@ -240,6 +240,8 @@ async def api_trace_lot(request: Request) -> JSONResponse:
     user = _current_user(request)
     if not user:
         return _err("Chưa đăng nhập.", 401)
+    if user.role not in {"admin", "manager", "accountant", "director"}:
+        return _err("Vai trò hiện tại không có quyền truy vết toàn kho (FR-MIS-05).", 403)
     q = request.query_params.get("q", "").strip().lower()
     emp = request.query_params.get("user", "").strip().lower()
     act = request.query_params.get("action", "").strip().lower()
@@ -712,6 +714,8 @@ async def api_export_report(request: Request) -> Response:
         return _err(str(exc), 403)
 
     kind = request.query_params.get("kind", "inventory")
+    if user.role == "packer" and kind != "shipping_label":
+        return _err("Nhân viên đóng gói chỉ có quyền xuất tem nhãn vận chuyển.", 403)
     fmt = request.query_params.get("fmt", "xlsx")
     exporter = f"{user.full_name} ({user.username})"
     label_qr = ""
@@ -727,7 +731,7 @@ async def api_export_report(request: Request) -> Response:
     elif kind == "cycle_count":
         title = "Báo cáo Kiểm kê Luân phiên & Chênh lệch"
         cols = ["Mã phiếu", "Vị trí", "Mã Lô", "Nhóm ABC", "Tồn PM (kg)", "Thực tế (kg)", "Chênh lệch", "Trạng thái"]
-        rows = [[t.id, t.bin_id, t.lot_code, t.abc_class, str(t.system_weight_kg), str(t.actual_weight_kg or "-"), str(t.diff_kg), t.status] for t in store.cycle_counts.values()]
+        rows = [[t.id, t.bin_id, t.lot_code, t.abc_class, str(t.system_weight_kg), str("-" if t.actual_weight_kg is None else t.actual_weight_kg), str(t.diff_kg), t.status] for t in store.cycle_counts.values()]
     elif kind == "disposal":
         did = request.query_params.get("id", "")
         items = [store.disposals[did]] if did and did in store.disposals else list(store.disposals.values())

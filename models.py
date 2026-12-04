@@ -1664,11 +1664,22 @@ class FrostFlowStore:
             if not lot or lot.status in {"quarantined", "expired", "disposed"} or lot.weight_kg < ln["take_kg"] - 1e-6:
                 raise ValueError(f"Lô {ln.get('lot_code', ln.get('lot_id'))} không đủ tồn khả dụng để xuất, đã hoàn tác giao dịch.")
 
-        # Deduct inventory via FR-INV-04
-        for ln in order.assigned_lots:
-            lot = self.lots.get(ln["lot_id"])
-            if lot:
-                self.apply_inventory_change(user, "OUTBOUND", lot, ln["take_kg"], f"Xuất kho đơn {order.order_code}")
+        # Deduct inventory atomically via FR-INV-04 with rollback on any error
+        deducted: list[tuple[Any, float, str]] = []
+        try:
+            for ln in order.assigned_lots:
+                lot = self.lots.get(ln["lot_id"])
+                if lot:
+                    prev_w = lot.weight_kg
+                    prev_st = lot.status
+                    self.apply_inventory_change(user, "OUTBOUND", lot, ln["take_kg"], f"Xuất kho đơn {order.order_code}")
+                    deducted.append((lot, prev_w, prev_st))
+        except Exception:
+            for lot, prev_w, prev_st in deducted:
+                lot.weight_kg = prev_w
+                lot.status = prev_st
+                self._refresh_bin_status(lot.bin_id)
+            raise
 
         order.status = "shipped"
         order.shipped_at = datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -2088,6 +2099,9 @@ class FrostFlowStore:
         bottlenecks = self.compute_bottlenecks()
         rebal = self.compute_rebalance_and_consolidation()
         role = user.role if user else ""
+        can_asns = role in {"admin", "manager", "receiver", "qc", "putaway"}
+        can_inv = role not in {"qc", "packer"}
+        can_cycle = role in {"admin", "manager", "auditor", "accountant"}
         can_orders = role in {"admin", "manager", "outbound", "picker", "packer", "director"}
         can_audit = role in {"admin", "manager", "accountant", "director"}
         can_users = role in {"admin", "manager"}
@@ -2115,8 +2129,8 @@ class FrostFlowStore:
             "skus": sku_summary,
             "food_groups": self.food_groups,
             "incompatibility_matrix": {k: sorted(list(v)) for k, v in self.incompatibility_matrix.items()},
-            "asns": [{**asdict(a), "qr_url": self._qr_url("lot", a.lot_code), "qr_content": self._asn_qr_text(a), "qr_svg": ""} for a in reversed(list(self.asns.values()))],
-            "inventory": self.search_inventory(),
+            "asns": [{**asdict(a), "qr_url": self._qr_url("lot", a.lot_code), "qr_content": self._asn_qr_text(a), "qr_svg": ""} for a in reversed(list(self.asns.values()))] if can_asns else [],
+            "inventory": self.search_inventory() if can_inv else [],
             "orders": [
                 {
                     **asdict(o),
@@ -2128,7 +2142,7 @@ class FrostFlowStore:
                 for o in reversed(list(self.orders.values()))
             ] if can_orders else [],
             "waves": list(self.waves.values()) if can_orders else [],
-            "cycle_counts": [asdict(t) for t in reversed(list(self.cycle_counts.values()))],
+            "cycle_counts": [asdict(t) for t in reversed(list(self.cycle_counts.values()))] if can_cycle else [],
             "disposals": [asdict(d) for d in reversed(list(self.disposals.values()))],
             "transfers": [asdict(tr) for tr in reversed(list(self.transfers.values()))],
             "rebalance": rebal["rebalance"],
