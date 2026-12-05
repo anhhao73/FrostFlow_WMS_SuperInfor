@@ -1,5 +1,11 @@
 # Kiểm thử nghiệm thu FrostFlow WMS
 
+## Lượt 00:00 ngày 06/12/2026 (giờ Việt Nam)
+
+- Bản đối chiếu GitHub/Render trước khi sửa: `129d835`. Trang chính và mobile trả HTTP 200; không ghi dữ liệu trên Render.
+- FR-IN-01: Tệp CSV thử có dòng hợp lệ rồi dòng khối lượng 0 trước đây báo HTTP 400 nhưng vẫn tạo một ASN, làm lần tải lại có nguy cơ tạo trùng. Nay kiểm tra tất cả bản ghi trước khi lưu; HTTP 400 chỉ rõ bản ghi số 2 và số ASN/audit lưu thêm bằng 0. CSV và XLSX hợp lệ vẫn nhập được; ASN nhập thành công vẫn in lại tem.
+- Hồi quy trên bản chạy cô lập: đăng nhập và gọi tổng quan/hồ sơ với đủ 11 vai trò; tạo ASN/QR, chênh lệch khối lượng, sai SKU, chặn QC trước đối chiếu, QC đạt và cách ly, HSD cũ/khối lượng 0, giữ ô riêng, nhập tay mã ô sai/đúng và nhả giữ chỗ. Chưa nghiệm thu UI theo từng vai trò, hiệu năng hoặc máy quét thật. Tình trạng triển khai của bản sửa được xác minh riêng trên Render.
+
 ## Tiến độ sửa trong workspace
 
 Bảng nghiệm thu bên dưới giữ kết quả trên Render tại thời điểm rà soát. Các thay đổi dưới đây nằm trong workspace, chưa triển khai lên Render.

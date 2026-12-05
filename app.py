@@ -306,17 +306,8 @@ async def api_asn_import(request: Request) -> JSONResponse:
         else:
             return _err("Định dạng tệp không hợp lệ. Chỉ hỗ trợ .csv hoặc .xlsx.")
 
-        created = []
-        for idx, row in enumerate(rows_data, start=1):
-            created.append(store.create_asn(user, {
-                "supplier": str(row.get("supplier", "NCC Import")),
-                "sku_code": str(row.get("sku_code", "")),
-                "expected_weight_kg": float(row.get("expected_weight_kg", 0)),
-                "expected_pallets": int(row.get("expected_pallets", 1)),
-                "pallet_volume_m3": float(row.get("pallet_volume_m3", 1.5)),
-                "expiry_date": str(row.get("expiry_date", "2027-01-30"))[:10],
-            }))
-        return JSONResponse({"status": "ok", "imported": len(created)})
+        imported = store.import_asns(user, rows_data)
+        return JSONResponse({"status": "ok", "imported": imported})
     except PermissionError as exc:
         return _err(str(exc), 403)
     except Exception as exc:

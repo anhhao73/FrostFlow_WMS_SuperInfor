@@ -718,6 +718,41 @@ class FrostFlowStore:
     # -----------------------------------------------------------------------
     def create_asn(self, user: Optional[UserAccount], data: dict) -> dict:
         self.require_roles(user, {"admin", "manager", "receiver"})
+        with self._global_lock:
+            asn = self._prepare_asn(data)
+            qr_text = self._asn_qr_text(asn)
+            qr_url = self._qr_url("lot", asn.lot_code)
+            result = {**asdict(asn), "qr_url": qr_url, "qr_content": qr_text, "qr_svg": generate_qr_svg(qr_url or qr_text, 96)}
+            self._record_asn(user, asn)
+            return result
+
+    def import_asns(self, user: Optional[UserAccount], rows: list[dict]) -> int:
+        self.require_roles(user, {"admin", "manager", "receiver"})
+        with self._global_lock:
+            pending = []
+            seen_ids = set(self.asns)
+            for row_number, row in enumerate(rows, start=1):
+                try:
+                    asn = self._prepare_asn({
+                        "supplier": str(row.get("supplier", "NCC Import")),
+                        "sku_code": str(row.get("sku_code", "")),
+                        "expected_weight_kg": row.get("expected_weight_kg", 0),
+                        "expected_pallets": row.get("expected_pallets", 1),
+                        "pallet_volume_m3": row.get("pallet_volume_m3", 1.5),
+                        "expiry_date": str(row.get("expiry_date", "2027-01-30"))[:10],
+                    })
+                    if asn.id in seen_ids:
+                        raise ValueError("Trùng mã nội bộ ASN, vui lòng thử lại.")
+                except (ValueError, TypeError, OverflowError) as exc:
+                    raise ValueError(f"Bản ghi dữ liệu {row_number}: {exc}. Không có ASN nào được nhập.") from exc
+                seen_ids.add(asn.id)
+                pending.append(asn)
+            # Validate the entire upload before changing inventory-facing records or audit.
+            for asn in pending:
+                self._record_asn(user, asn)
+            return len(pending)
+
+    def _prepare_asn(self, data: dict) -> ASNRecord:
         sku_code = data["sku_code"].strip()
         if sku_code not in self.skus or not self.skus[sku_code].active:
             raise ValueError(f"Mã SKU '{sku_code}' không tồn tại hoặc đã bị vô hiệu hóa.")
@@ -733,7 +768,7 @@ class FrostFlowStore:
         sku = self.skus[sku_code]
         asn_id = f"ASN-{uuid.uuid4().hex[:5].upper()}"
         lot_code = f"LOT-2611-{uuid.uuid4().hex[:4].upper()}"
-        asn = ASNRecord(
+        return ASNRecord(
             id=asn_id,
             asn_code=data.get("asn_code") or f"ASN-2611-{uuid.uuid4().hex[:3].upper()}",
             supplier=data["supplier"].strip(),
@@ -748,11 +783,10 @@ class FrostFlowStore:
             status="pending_receive",
             created_at=datetime.now().strftime("%Y-%m-%d %H:%M"),
         )
+
+    def _record_asn(self, user: Optional[UserAccount], asn: ASNRecord) -> None:
         self.asns[asn.id] = asn
-        self.log_audit(user, "Inbound", "Tiếp nhận ASN & Sinh QR (FR-IN-01/02)", asn.lot_code, f"Tạo {asn.asn_code} từ {asn.supplier}, SKU {sku_code}, {weight}kg")
-        qr_text = self._asn_qr_text(asn)
-        qr_url = self._qr_url("lot", asn.lot_code)
-        return {**asdict(asn), "qr_url": qr_url, "qr_content": qr_text, "qr_svg": generate_qr_svg(qr_url or qr_text, 96)}
+        self.log_audit(user, "Inbound", "Tiếp nhận ASN & Sinh QR (FR-IN-01/02)", asn.lot_code, f"Tạo {asn.asn_code} từ {asn.supplier}, SKU {asn.sku_code}, {asn.expected_weight_kg}kg")
 
     def _qr_url(self, kind: str, code: str) -> str:
         if not self.public_base_url:
