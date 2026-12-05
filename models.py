@@ -1462,19 +1462,26 @@ class FrostFlowStore:
         return asdict(t)
 
     def approve_cycle_count(self, user: Optional[UserAccount], task_id: str, approve: bool) -> dict:
-        self.require_roles(user, {"admin", "manager"})
-        t = self.cycle_counts.get(task_id)
-        if not t or t.status != "pending_approval":
-            raise ValueError("Phiếu kiểm kê không ở trạng thái chờ duyệt.")
-        if approve:
-            lot = self.lots.get(t.lot_id)
-            if lot and t.actual_weight_kg is not None:
+        with self._global_lock:
+            self.require_roles(user, {"admin", "manager"})
+            t = self.cycle_counts.get(task_id)
+            if not t or t.status != "pending_approval":
+                raise ValueError("Phiếu kiểm kê không ở trạng thái chờ duyệt.")
+            if approve:
+                lot = self.lots.get(t.lot_id)
+                if (
+                    lot is None or t.actual_weight_kg is None
+                    or lot.bin_id != t.bin_id
+                    or lot.status in {"disposed", "inactive"}
+                    or not math.isclose(lot.weight_kg, t.system_weight_kg, rel_tol=0.0, abs_tol=0.01)
+                ):
+                    raise ValueError("Lô hàng không còn khớp vị trí hoặc số lượng lúc lập phiếu. Hãy từ chối phiếu này và kiểm kê lại.")
                 self.apply_inventory_change(user, "ADJUST", lot, t.actual_weight_kg, f"Duyệt điều chỉnh kiểm kê {t.id}")
-            t.status = "approved"
-        else:
-            t.status = "rejected"
-            self.log_audit(user, "Inventory", "Từ chối điều chỉnh kiểm kê (FR-INV-10)", t.id, "Giữ nguyên sổ cũ, yêu cầu tái kiểm kê")
-        return asdict(t)
+                t.status = "approved"
+            else:
+                t.status = "rejected"
+                self.log_audit(user, "Inventory", "Từ chối điều chỉnh kiểm kê (FR-INV-10)", t.id, "Giữ nguyên sổ cũ, yêu cầu tái kiểm kê")
+            return asdict(t)
 
     def create_disposal(self, user: Optional[UserAccount], lot_id: str, reason: str, witnesses: str) -> dict:
         """FR-INV-14: Create disposal request for expired or quarantined lots."""

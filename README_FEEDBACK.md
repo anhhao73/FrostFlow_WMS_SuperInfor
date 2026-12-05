@@ -1,5 +1,11 @@
 # Kiểm thử nghiệm thu FrostFlow WMS
 
+## Lượt 06:00 ngày 06/12/2026 (giờ Việt Nam)
+
+- Bản đối chiếu đầu lượt: GitHub main và Render live `1575ca6`. Trang chính và mobile trả HTTP 200 sau kiểm tra lại.
+- FR-INV-09/10, NFR-INV-02: Tái hiện trên bản cô lập: kiểm kê lệch ở ô nguồn, sau đó điều chuyển lô sang ô khác; duyệt phiếu cũ trả 200 và thay tồn từ 1.250 thành 1.251 kg. Bản sửa kiểm lại vị trí và tồn dưới khóa trước khi duyệt. Cùng ca trả 400, giữ 1.250 kg và phiếu vẫn chờ để Quản lý từ chối/kiểm lại. Thử thêm tồn bị ghi giảm sau khi đếm, duyệt phiếu còn hợp lệ, và gửi duyệt lại.
+- Hồi quy: 5 unit test đạt; điều chuyển bằng mã nguồn/đích đúng và chặn sai mã đích; tra theo mã lô trả vị trí, SKU, lượng và HSD; 11/11 tài khoản demo qua đăng nhập/tổng quan/hồ sơ trong môi trường cô lập. Chưa xác nhận UI mọi vai trò, thời gian hiển thị, tranh chấp nhiều tiến trình hay máy quét thật.
+
 ## Lượt 00:00 ngày 06/12/2026 (giờ Việt Nam)
 
 - Bản đối chiếu GitHub/Render trước khi sửa: `129d835`. Trang chính và mobile trả HTTP 200; không ghi dữ liệu trên Render.
