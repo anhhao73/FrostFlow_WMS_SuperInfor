@@ -841,25 +841,29 @@ class FrostFlowStore:
     def match_asn_receiving(self, user: Optional[UserAccount], asn_id_or_lot: str, actual_weight: float, actual_sku: str, note: str = "") -> dict:
         self.require_roles(user, {"admin", "manager", "receiver"})
         ref = _extract_qr_identifier(asn_id_or_lot)
-        asn = self.asns.get(ref) or next((a for a in self.asns.values() if a.lot_code == ref or a.asn_code == ref), None)
-        if not asn:
-            raise ValueError("Không tìm thấy mã lô/ASN trên hệ thống (FR-IN-03).")
-        if actual_sku and actual_sku != asn.sku_code:
-            asn.status = "rejected"
-            asn.discrepancy_note = f"Sai mã hàng: nhận {actual_sku}, ASN yêu cầu {asn.sku_code}"
-            self.log_audit(user, "Inbound", "Từ chối sai mã hàng (FR-IN-04)", asn.lot_code, asn.discrepancy_note)
-            raise ValueError(f"CẢNH BÁO ĐỎ: Sai mã hàng ({actual_sku} ≠ {asn.sku_code})! Từ chối tiếp nhận.")
-        if actual_weight <= 0:
-            raise ValueError("Số lượng thực nhận phải > 0.")
-        asn.received_weight_kg = actual_weight
-        if abs(actual_weight - asn.expected_weight_kg) > 0.01:
-            asn.status = "discrepancy_wait_qc"
-            asn.discrepancy_note = note or f"Chênh lệch SL: thực nhận {actual_weight}kg / ASN {asn.expected_weight_kg}kg"
-        else:
-            asn.status = "matched_wait_qc"
-            asn.discrepancy_note = "Khớp 100% ASN"
-        self.log_audit(user, "Inbound", "Đối chiếu thực nhận ASN (FR-IN-04)", asn.lot_code, asn.discrepancy_note)
-        return asdict(asn)
+        # Keep receiving and final putaway serialized for the same ASN.
+        with self._global_lock:
+            asn = self.asns.get(ref) or next((a for a in self.asns.values() if a.lot_code == ref or a.asn_code == ref), None)
+            if not asn:
+                raise ValueError("Không tìm thấy mã lô/ASN trên hệ thống (FR-IN-03).")
+            if asn.status == "putaway_done":
+                raise ValueError("Lô đã cất hàng, không thể đối chiếu nhận lại. Vui lòng tra cứu lô trong Tồn kho.")
+            if actual_sku and actual_sku != asn.sku_code:
+                asn.status = "rejected"
+                asn.discrepancy_note = f"Sai mã hàng: nhận {actual_sku}, ASN yêu cầu {asn.sku_code}"
+                self.log_audit(user, "Inbound", "Từ chối sai mã hàng (FR-IN-04)", asn.lot_code, asn.discrepancy_note)
+                raise ValueError(f"CẢNH BÁO ĐỎ: Sai mã hàng ({actual_sku} ≠ {asn.sku_code})! Từ chối tiếp nhận.")
+            if actual_weight <= 0:
+                raise ValueError("Số lượng thực nhận phải > 0.")
+            asn.received_weight_kg = actual_weight
+            if abs(actual_weight - asn.expected_weight_kg) > 0.01:
+                asn.status = "discrepancy_wait_qc"
+                asn.discrepancy_note = note or f"Chênh lệch SL: thực nhận {actual_weight}kg / ASN {asn.expected_weight_kg}kg"
+            else:
+                asn.status = "matched_wait_qc"
+                asn.discrepancy_note = "Khớp 100% ASN"
+            self.log_audit(user, "Inbound", "Đối chiếu thực nhận ASN (FR-IN-04)", asn.lot_code, asn.discrepancy_note)
+            return asdict(asn)
 
     def perform_qc(
         self,

@@ -1,5 +1,11 @@
 # Kiểm thử nghiệm thu FrostFlow WMS
 
+## Lượt 00:00 ngày 07/12/2026 (giờ Việt Nam)
+
+- Đầu lượt: GitHub main và Render live `66870a6`, trang chính và mobile HTTP 200. Tất cả ca ghi dữ liệu bên dưới chỉ chạy trên bản cô lập.
+- FR-IN-04/12, FR-INV-04: Đối chiếu lại lô đã cất từng đưa ASN về chờ QC; cất thêm lần nữa làm phát sinh hai bản ghi và tổng tồn tăng từ 20 lên 40 kg. Nay từ chối đối chiếu nhận lại (HTTP 400), hướng dẫn xem Tồn kho, và giữ nguyên một bản ghi 20 kg. Kiểm lại bằng mã lô, mã ASN và ID ASN.
+- FR-IN-05/06/08: Hai đầu dải nhiệt được chấp nhận; cao hơn đầu trên 0,1°C bị cách ly và không gợi ý cất. 11 unit test đạt; 11/11 vai trò qua API đăng nhập, tổng quan và hồ sơ. Chưa xác minh thiết bị quét thật hoặc tải trên Render.
+
 ## Lượt 18:00 ngày 06/12/2026 (giờ Việt Nam)
 
 - Đầu lượt: GitHub main và Render live `156da44`; trang chính và mobile HTTP 200. Không ghi dữ liệu trên web công khai.
