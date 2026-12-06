@@ -1,5 +1,11 @@
 # Kiểm thử nghiệm thu FrostFlow WMS
 
+## Lượt 12:00 ngày 06/12/2026 (giờ Việt Nam)
+
+- Đầu lượt: GitHub main và Render live `330deba`; trang chính và mobile HTTP 200. Không ghi dữ liệu trên web công khai.
+- FR-OUT-03: Chọn một đơn đã thuộc Wave cùng một đơn mới từng trả HTTP 200, đổi mã Wave của đơn cũ nhưng vẫn để đơn đó trong danh sách Wave trước. Nay từ chối cả yêu cầu (HTTP 400), giữ nguyên Wave cũ; giao diện bỏ ô chọn cho đơn đã gom hoặc không còn đủ điều kiện. Không ghi một phần phân bổ FEFO nếu gom đơn chờ gặp lỗi. Kiểm lại bằng API, unit test và Chromium trên desktop.
+- Hồi quy cô lập: 8 unit test đạt; 11/11 vai trò đăng nhập và xem tổng quan/hồ sơ. Đã thử tạo đơn/FEFO, chặn sai lô, đóng gói, xuất tem và biên bản PDF, chặn bàn giao lệch kg và chốt trước ký; chốt hai lần không trừ tồn hay tạo thông báo giả lập lần hai. Chưa xác minh gom theo khu, in thực tế, quét thật hay thời gian phản hồi tại hiện trường.
+
 ## Lượt 06:00 ngày 06/12/2026 (giờ Việt Nam)
 
 - Bản đối chiếu đầu lượt: GitHub main và Render live `1575ca6`. Trang chính và mobile trả HTTP 200 sau kiểm tra lại.

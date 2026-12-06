@@ -1209,7 +1209,7 @@ function renderOutbound() {
 
     return `
       <tr>
-        <td>${hasRole('admin', 'manager', 'outbound') ? `<input type="checkbox" class="wave-chk" value="${o.id}" />` : ''}</td>
+        <td>${hasRole('admin', 'manager', 'outbound') && !o.wave_id && ['pending', 'fefo_assigned'].includes(o.status) ? `<input type="checkbox" class="wave-chk" aria-label="Chọn đơn để gom Wave" value="${o.id}" />` : ''}</td>
         <td><strong>${o.order_code}</strong>${o.wave_id ? `<div class="badge badge-primary">${o.wave_id}</div>` : ''}</td>
         <td>${o.customer_name}<div style="font-size:11px;color:var(--text-muted);">${o.customer_contact}</div></td>
         <td>${o.sku_name}<div style="font-size:12px;font-weight:700;">${o.requested_weight_kg} kg</div></td>

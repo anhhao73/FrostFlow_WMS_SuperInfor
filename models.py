@@ -1628,26 +1628,42 @@ class FrostFlowStore:
     def create_wave(self, user: Optional[UserAccount], order_ids: List[str], criteria: str = "sku") -> dict:
         """FR-OUT-03: Group >=2 pending/FEFO orders by SKU or Zone into a Picking Wave."""
         self.require_roles(user, {"admin", "manager", "outbound"})
-        valid_orders = [self.orders[oid] for oid in order_ids if oid in self.orders and self.orders[oid].status in {"pending", "fefo_assigned"}]
-        if len(valid_orders) < 2:
-            raise ValueError("Cần ít nhất 2 đơn xuất hợp lệ để gom Wave (FR-OUT-03).")
-        if criteria == "sku" and len({o.sku_code for o in valid_orders}) > 1:
-            raise ValueError("Gom Wave theo tiêu chí SKU yêu cầu các đơn phải cùng mã SKU (FR-OUT-03).")
-        for o in valid_orders:
-            if o.status == "pending":
-                self.assign_fefo(user, o.id)
+        with self._global_lock:
+            if len(order_ids) < 2 or len(set(order_ids)) != len(order_ids):
+                raise ValueError("Chọn ít nhất 2 đơn xuất khác nhau để gom Wave (FR-OUT-03).")
+            valid_orders = []
+            for oid in order_ids:
+                order = self.orders.get(oid)
+                if not order or order.status not in {"pending", "fefo_assigned"}:
+                    raise ValueError("Có đơn không tồn tại hoặc không còn ở bước chờ lấy. Vui lòng tải lại danh sách.")
+                if order.wave_id:
+                    raise ValueError(f"Đơn {order.order_code} đã thuộc Wave {order.wave_id}. Vui lòng bỏ chọn đơn này.")
+                valid_orders.append(order)
+            if criteria == "sku" and len({o.sku_code for o in valid_orders}) > 1:
+                raise ValueError("Gom Wave theo tiêu chí SKU yêu cầu các đơn phải cùng mã SKU (FR-OUT-03).")
 
-        wave_id = f"WAVE-{uuid.uuid4().hex[:4].upper()}"
-        for o in valid_orders:
-            o.wave_id = wave_id
-        self.waves[wave_id] = {
-            "id": wave_id,
-            "criteria": criteria,
-            "order_ids": [o.id for o in valid_orders],
-            "created_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
-        }
-        self.log_audit(user, "Outbound", "Gom đợt Wave Picking (FR-OUT-03)", wave_id, f"Gom {len(valid_orders)} đơn theo {criteria}")
-        return self.waves[wave_id]
+            pending = [(o, o.assigned_lots, o.status) for o in valid_orders if o.status == "pending"]
+            audit_length = len(self.audit_logs)
+            try:
+                for o, _, _ in pending:
+                    self.assign_fefo(user, o.id)
+            except Exception:
+                for o, old_lots, old_status in pending:
+                    o.assigned_lots, o.status = old_lots, old_status
+                del self.audit_logs[:len(self.audit_logs) - audit_length]
+                raise
+
+            wave_id = f"WAVE-{uuid.uuid4().hex[:4].upper()}"
+            for o in valid_orders:
+                o.wave_id = wave_id
+            self.waves[wave_id] = {
+                "id": wave_id,
+                "criteria": criteria,
+                "order_ids": [o.id for o in valid_orders],
+                "created_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
+            }
+            self.log_audit(user, "Outbound", "Gom đợt Wave Picking (FR-OUT-03)", wave_id, f"Gom {len(valid_orders)} đơn theo {criteria}")
+            return self.waves[wave_id]
 
     def scan_pick_lot(self, user: Optional[UserAccount], order_id: str, scanned_lot_code: str) -> dict:
         """FR-OUT-05 & FR-INV-07: Scan barcode/QR to confirm pick; block & warn on wrong FEFO lot!"""
