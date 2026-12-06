@@ -1779,7 +1779,11 @@ class FrostFlowStore:
     # MIS & ADMIN MODULE (FR-MIS-01 .. FR-MIS-17)
     # -----------------------------------------------------------------------
     def get_zone_fill_pct(self, zone_id: str) -> float:
-        z_bins = [self.get_bin_metrics(bid) for bid, b in self.bins.items() if b.zone_id == zone_id and b.max_weight_kg > 0]
+        # Use the same configured-bin rule as the Heatmap and overall capacity KPI.
+        z_bins = [
+            self.get_bin_metrics(bid) for bid, b in self.bins.items()
+            if b.zone_id == zone_id and b.max_weight_kg > 0 and b.max_volume_m3 > 0
+        ]
         if not z_bins:
             return 0.0
         used_w = sum(m["used_weight_kg"] for m in z_bins)

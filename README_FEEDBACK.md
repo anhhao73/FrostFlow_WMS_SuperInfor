@@ -1,5 +1,11 @@
 # Kiểm thử nghiệm thu FrostFlow WMS
 
+## Lượt 18:00 ngày 06/12/2026 (giờ Việt Nam)
+
+- Đầu lượt: GitHub main và Render live `156da44`; trang chính và mobile HTTP 200. Không ghi dữ liệu trên web công khai.
+- FR-MIS-01/11: Heatmap chọn đúng tỷ lệ cao hơn giữa tải trọng và thể tích. Khu thử không cảnh báo ở 79,9%, cảnh báo ở 80%. Trước sửa, thêm ô chưa khai báo thể tích làm mức đầy tụt từ 80% xuống 53,3% và ẩn cảnh báo; sau sửa, ô thiếu một định mức không tính là sức chứa khả dụng, mức đầy và cảnh báo được giữ đúng. Kiểm thêm khu chỉ có ô chưa cấu hình.
+- NFR-MIS-07: hai phiên Chromium cô lập; xác nhận xuất 50 kg ở phiên NV xuất kho, phiên Quản lý tự hiện 1.100 → 1.050 kg trong 3,87 giây (28 ô, 16 lô; một lần đo, không phải kiểm tải/vận hành thực). 11/11 tài khoản thử đăng nhập và xem tổng quan/hồ sơ; 10 unit test đạt.
+
 ## Lượt 12:00 ngày 06/12/2026 (giờ Việt Nam)
 
 - Đầu lượt: GitHub main và Render live `330deba`; trang chính và mobile HTTP 200. Không ghi dữ liệu trên web công khai.
