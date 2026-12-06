@@ -1313,7 +1313,8 @@ class FrostFlowStore:
                 continue
             days = self._days_to_expiry(lt.expiry_date)
             near_thresh = self.skus[lt.sku_code].near_expiry_days if lt.sku_code in self.skus else 7
-            new_st = "expired" if days <= 0 else ("near_expiry" if days <= near_thresh else "normal")
+            # Ngày HSD vẫn còn hiệu lực; chỉ hết hạn khi đã qua ngày này.
+            new_st = "expired" if days < 0 else ("near_expiry" if days <= near_thresh else "normal")
             if lt.status != new_st:
                 lt.status = new_st
                 changed += 1
@@ -1984,12 +1985,18 @@ class FrostFlowStore:
             if lt.status in {"near_expiry", "expired"} and lt.weight_kg > 0:
                 days = self._days_to_expiry(lt.expiry_date)
                 aid = f"EXP-{lt.id}"
+                if days < 0:
+                    expiry_message = f"Quá hạn {-days} ngày"
+                elif days == 0:
+                    expiry_message = "Hạn dùng hôm nay"
+                else:
+                    expiry_message = f"Còn {days} ngày"
                 alerts.append({
                     "id": aid,
-                    "severity": "critical" if days <= 0 else "warning",
+                    "severity": "critical" if days < 0 else "warning",
                     "type": "expiry",
-                    "title": f"{'HẾT HẠN' if days <= 0 else 'Cận Date'}: {lt.lot_code}",
-                    "message": f"{self.skus[lt.sku_code].name} tại {lt.bin_id} ({lt.weight_kg}kg) — {'Quá hạn ' + str(abs(days)) + ' ngày' if days <= 0 else 'Còn ' + str(days) + ' ngày'}.",
+                    "title": f"{'HẾT HẠN' if days < 0 else 'Cận Date'}: {lt.lot_code}",
+                    "message": f"{self.skus[lt.sku_code].name} tại {lt.bin_id} ({lt.weight_kg}kg) — {expiry_message}.",
                     "target_id": lt.bin_id,
                     "acknowledged": aid in self.acknowledged_alerts,
                 })

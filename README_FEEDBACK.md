@@ -1,5 +1,11 @@
 # Kiểm thử nghiệm thu FrostFlow WMS
 
+## Lượt 06:00 ngày 07/12/2026 (giờ Việt Nam)
+
+- Đầu lượt: GitHub main và Render live `fa5dda3`; trang chính và mobile HTTP 200. Không ghi dữ liệu kiểm thử trên web công khai.
+- FR-INV-03: Quét HSD trước đây đánh dấu lô có HSD bằng ngày hiện hành là Hết hạn. Nay lô đó hiển thị Cận Date và “Hạn dùng hôm nay”; chỉ lô qua ngày HSD là Hết hạn. Kiểm cả biên 7/8 ngày và lô cách ly/đã hủy. Chưa triển khai lịch quét 00:00 hay chuẩn hóa múi giờ.
+- FR-INV-06/12: Trên bản cô lập, cảnh báo tồn an toàn ở 49 và 50 kg nhưng không ở 51 kg với ngưỡng 50 kg. Báo cáo Aging mặc định lấy lô 91 ngày, loại lô 89/90 ngày và lô đã hủy. 12 unit test và kiểm nhanh API đăng nhập/tổng quan/hồ sơ 11/11 vai trò đạt.
+
 ## Lượt 00:00 ngày 07/12/2026 (giờ Việt Nam)
 
 - Đầu lượt: GitHub main và Render live `66870a6`, trang chính và mobile HTTP 200. Tất cả ca ghi dữ liệu bên dưới chỉ chạy trên bản cô lập.
