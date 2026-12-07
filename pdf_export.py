@@ -8,6 +8,7 @@ from datetime import datetime
 from io import BytesIO
 from pathlib import Path
 from typing import List
+from unicodedata import normalize
 from PIL import Image, ImageDraw, ImageFont
 
 from qr_util import generate_qr_image
@@ -17,6 +18,28 @@ def _load_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageF
     filename = "FrostFlowPDFSans-Bold.ttf" if bold else "FrostFlowPDFSans-Regular.ttf"
     path = Path(__file__).resolve().parent / "fonts" / filename
     return ImageFont.truetype(str(path), size=size)
+
+
+def _wrap_cell(value: str, font: ImageFont.FreeTypeFont, max_width: float) -> list[str]:
+    """Wrap by rendered width; split an overlong word instead of truncating it."""
+    lines: list[str] = []
+    current = ""
+    for word in normalize("NFC", value).split():
+        candidate = f"{current} {word}" if current else word
+        if font.getlength(candidate) <= max_width:
+            current = candidate
+            continue
+        if current:
+            lines.append(current)
+        current = ""
+        for character in word:
+            if current and font.getlength(current + character) > max_width:
+                lines.append(current)
+                current = ""
+            current += character
+    if current or not lines:
+        lines.append(current)
+    return lines
 
 
 def build_locked_pdf(
@@ -39,13 +62,36 @@ def build_locked_pdf(
     font_small = _load_font(13, bold=False)
 
     ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    rows_per_page = 26
-    chunks = [rows[i : i + rows_per_page] for i in range(0, max(1, len(rows)), rows_per_page)]
     pages: List[Image.Image] = []
-
     col_count = max(1, len(columns))
-    table_w = width - 2 * margin
-    col_w = table_w / col_count
+    col_w = (width - 2 * margin) / col_count
+    padding = 10
+    cell_width = col_w - 2 * padding
+    line_step = 21
+    table_top = 225
+    headings = [_wrap_cell(str(col), font_th, cell_width) for col in columns]
+    head_h = max(42, 20 + line_step * max((len(col) for col in headings), default=1))
+    body_top = table_top + head_h
+    footer_top = height - 80
+    qr_image = generate_qr_image(qr_code) if qr_code else None
+    qr_reserved = qr_image.height + 16 if qr_image else 0
+    body_bottom = footer_top - 16
+
+    # Keep normal rows intact; split unusually tall rows into printable sections.
+    chunks: list[list[tuple[int, list[list[str]], int]]] = [[]]
+    cursor = body_top
+    for row_idx, row in enumerate(rows):
+        cells = [_wrap_cell(str(row[c]) if c < len(row) else "", font_td, cell_width) for c in range(col_count)]
+        n_lines = max(map(len, cells))
+        for start in range(0, n_lines, 12):
+            part = [cell[start:start + 12] for cell in cells]
+            row_h = max(46, 22 + line_step * max(map(len, part)))
+            limit = body_bottom - (qr_reserved if len(chunks) == 1 else 0)
+            if len(chunks[-1]) >= 26 or cursor + row_h > limit:
+                chunks.append([])
+                cursor = body_top
+            chunks[-1].append((row_idx, part, row_h))
+            cursor += row_h
 
     for p_idx, chunk in enumerate(chunks, start=1):
         img = Image.new("RGB", (width, height), "#FFFFFF")
@@ -65,26 +111,24 @@ def build_locked_pdf(
             font=font_small,
         )
 
-        # Table header
-        y = 225
-        draw.rectangle([margin, y, width - margin, y + 42], fill="#1E3A5F")
-        for c_idx, col_name in enumerate(columns):
-            x = margin + c_idx * col_w + 10
-            draw.text((x, y + 11), str(col_name)[:28], fill="#FFFFFF", font=font_th)
-        y += 42
+        # Table header and rows share measured columns on every page.
+        draw.rectangle([margin, table_top, width - margin, body_top], fill="#1E3A5F")
+        for c_idx, column in enumerate(headings):
+            x = margin + c_idx * col_w + padding
+            for n, line in enumerate(column):
+                draw.text((x, table_top + 10 + n * line_step), line, fill="#FFFFFF", font=font_th)
 
-        # Rows
-        for r_idx, row in enumerate(chunk):
-            bg = "#FFFFFF" if r_idx % 2 == 0 else "#F8FAFC"
-            draw.rectangle([margin, y, width - margin, y + 46], fill=bg, outline="#E2E8F0")
-            for c_idx in range(col_count):
-                val = str(row[c_idx]) if c_idx < len(row) else ""
-                x = margin + c_idx * col_w + 10
-                draw.text((x, y + 13), val[:34], fill="#0F172A", font=font_td)
-            y += 46
+        y = body_top
+        for row_idx, cells, row_h in chunk:
+            bg = "#FFFFFF" if row_idx % 2 == 0 else "#F8FAFC"
+            draw.rectangle([margin, y, width - margin, y + row_h], fill=bg, outline="#E2E8F0")
+            for c_idx, cell in enumerate(cells):
+                x = margin + c_idx * col_w + padding
+                for n, line in enumerate(cell):
+                    draw.text((x, y + 10 + n * line_step), line, fill="#0F172A", font=font_td)
+            y += row_h
 
-        if qr_code and p_idx == 1:
-            qr_image = generate_qr_image(qr_code)
+        if qr_image and p_idx == 1:
             img.paste(qr_image, (margin, y + 16))
 
         # Footer watermark
@@ -93,5 +137,5 @@ def build_locked_pdf(
         pages.append(img)
 
     buf = BytesIO()
-    pages[0].save(buf, format="PDF", save_all=True, append_images=pages[1:])
+    pages[0].save(buf, format="PDF", save_all=True, append_images=pages[1:], resolution=150)
     return buf.getvalue()

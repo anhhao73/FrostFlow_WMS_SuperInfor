@@ -1,5 +1,16 @@
 # Kiểm thử nghiệm thu FrostFlow WMS
 
+## Lượt 15:00 ngày 07/12/2026 (giờ Việt Nam)
+
+- Đầu lượt: GitHub main và Render live `8490e8d`; trang chính và mobile HTTP 200. Các ca xuất tệp dưới đây chỉ chạy trên bản cô lập.
+
+| Hạng mục | Trước | Sau | Bằng chứng cô lập |
+|---|---|---|---|
+| Khổ PDF FR-OUT-06/07, FR-MIS-13 | Xuất 1240 × 1754 pt, không phải A4 | Khai báo đúng 150 DPI; mọi trang là 595,2 × 841,92 pt (~A4) | Đo biên bản, tem và ba trang PDF tồn kho qua API; giải mã QR kỹ thuật số từ ảnh tem 150 DPI. |
+| Tên và chữ ký dài | Cắt ở 34 ký tự và có thể lấn cột | Tự xuống dòng theo chiều rộng thật, tăng chiều cao dòng và chia trang | Biên bản 10 kg hiển thị đầy đủ hai tên dài có dấu, không lấn cột. Xem trang thứ hai báo cáo tồn, kiểm thêm từ dài không có dấu cách. |
+
+- Đủ 17 unit test; 11/11 vai trò qua API đăng nhập, tổng quan và hồ sơ. Excel tồn vẫn đọc được đủ mã mẫu; trình tự ký → xác nhận in → chốt xuất vẫn hoạt động. Chưa thử máy in, quét QR trên giấy hay mọi mẫu báo cáo.
+
 ## Lượt 10:00 ngày 07/12/2026 (giờ Việt Nam)
 
 - Đầu lượt: GitHub main và Render live `1dc25a4`; trang chính và mobile HTTP 200 sau một lần retry. Không ghi dữ liệu trên Render.
