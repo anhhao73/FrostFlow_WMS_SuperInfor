@@ -1259,11 +1259,16 @@ function renderOutbound() {
       actHtml += qrPreview(o.tracking_qr_svg, o.tracking_code, o.tracking_qr_content, o.tracking_qr_url);
     }
 
+    const customerName = demoCustomerDisplayName(o);
+    const originalCustomerName = customerName !== o.customer_name
+      ? `<div lang="vi" style="font-size:11px;color:var(--text-muted);">${escAttr(o.customer_name)}</div>`
+      : '';
+
     return `
       <tr>
         <td>${hasRole('admin', 'manager', 'outbound') && !o.wave_id && ['pending', 'fefo_assigned'].includes(o.status) ? `<input type="checkbox" class="wave-chk" aria-label="${t('Chọn đơn để gom Wave')}" value="${o.id}" />` : ''}</td>
         <td><strong>${o.order_code}</strong>${o.wave_id ? `<div class="badge badge-primary">${o.wave_id}</div>` : ''}</td>
-        <td>${o.customer_name}<div style="font-size:11px;color:var(--text-muted);">${o.customer_contact}</div></td>
+        <td>${escAttr(customerName)}${originalCustomerName}<div style="font-size:11px;color:var(--text-muted);">${escAttr(o.customer_contact)}</div></td>
         <td>${escAttr(skuDisplayName(o.sku_code, o.sku_name))}<div style="font-size:12px;font-weight:700;">${o.requested_weight_kg} kg</div></td>
         <td>${pickHtml}</td>
         <td><span class="badge badge-primary">${statusLabel(o.status, 'order')}</span></td>
@@ -1273,7 +1278,7 @@ function renderOutbound() {
   }).join('');
 
   document.getElementById('notif-log-list').innerHTML = appData.notifications_log.length
-    ? appData.notifications_log.map(n => `<div class="alert-item"><div><strong>${n.customer}</strong> (${n.timestamp})<div style="font-size:12px;color:var(--text-muted);">${n.message}</div></div></div>`).join('')
+    ? appData.notifications_log.map(n => `<div class="alert-item"><div><strong>${n.customer}</strong> (${n.timestamp})<div style="font-size:12px;color:var(--text-muted);">${escAttr(localizedAuditDetail({detail:n.message}))}</div></div></div>`).join('')
     : `<p style="font-size:13px;color:var(--text-muted);">${t('Chưa có thông báo xuất kho nào.')}</p>`;
 }
 
@@ -1505,12 +1510,12 @@ function renderReports() {
 function renderAuditRows(logs) {
   document.getElementById('audit-tbody').innerHTML = logs.map(l => `
     <tr>
-      <td>${l.timestamp}</td>
-      <td><strong>${l.username}</strong> (${l.role})</td>
-      <td><span class="badge badge-primary">${l.module}</span></td>
-      <td>${l.action}</td>
-      <td><strong>${l.target_id}</strong></td>
-      <td style="font-size:12px;color:var(--text-muted);">${l.detail}</td>
+      <td>${escAttr(l.timestamp)}</td>
+      <td><strong>${escAttr(l.username)}</strong> (${escAttr(localizedAuditRole(l.role))})</td>
+      <td><span class="badge badge-primary">${escAttr(language === 'vi' ? l.module : auditT(l.module))}</span></td>
+      <td>${escAttr(localizedAuditAction(l.action))}</td>
+      <td><strong>${escAttr(l.target_id)}</strong></td>
+      <td style="font-size:12px;color:var(--text-muted);">${escAttr(localizedAuditDetail(l))}</td>
     </tr>
   `).join('');
 }
