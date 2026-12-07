@@ -375,6 +375,35 @@ function t(label, params) {
   ) : result;
 }
 
+function workflowErrorText(message) {
+  if (typeof message !== 'string') return t('Lỗi thao tác');
+  if (language !== 'vi') {
+    const patterns = [
+      [/^CHẶN THAO TÁC \(FR-IN-12\): Sai vùng nhiệt độ! (?<bin>\S+) thuộc (?<zone>.+) \((?<actual>[-\d.~]+)°C\), hàng yêu cầu (?<expected>[-\d.~]+)°C\.$/,
+        'Sai vùng nhiệt độ (FR-IN-12): {bin} thuộc {zone} ({actual}°C); hàng yêu cầu {expected}°C.'],
+      [/^Mã vị trí '(?<code>.*)' không tồn tại\. Vui lòng quét lại\.$/,
+        "Mã vị trí '{code}' không tồn tại. Vui lòng quét lại."],
+      [/^CẢNH BÁO ĐỎ: Sai mã hàng \((?<actual>.+) ≠ (?<expected>.+)\)! Từ chối tiếp nhận\.$/,
+        'CẢNH BÁO ĐỎ: Sai mã hàng ({actual} ≠ {expected})! Từ chối tiếp nhận.'],
+      [/^Chênh lệch (?<percent>[\d.]+)% \(>10%\)! Bắt buộc nhập lý do nghi vấn \(FR-INV-10\)\.$/,
+        'Chênh lệch {percent}% (>10%)! Bắt buộc nhập lý do nghi vấn (FR-INV-10).'],
+      [/^Sai vị trí gợi ý! Hệ thống đã giữ chỗ ô (?<expected>[^,]+), bạn vừa quét (?<actual>[^.]+)\. Vui lòng quét đúng ô (?<required>[^ ]+) hoặc hủy để gợi ý lại\.$/,
+        'Sai vị trí gợi ý! Hệ thống đã giữ chỗ ô {expected}, bạn vừa quét {actual}. Vui lòng quét đúng ô {required} hoặc hủy để gợi ý lại.'],
+      [/^SAI LÔ FEFO \(FR-INV-07\): Bạn vừa quét '(?<code>.*)', hệ thống yêu cầu lấy đúng lô FEFO '(?<lot>[^']+)' tại ô (?<bin>[^ ]+) \(Tầng (?<level>\d+)\)!$/,
+        "SAI LÔ FEFO (FR-INV-07): Bạn vừa quét '{code}', hệ thống yêu cầu lấy đúng lô FEFO '{lot}' tại ô {bin} (Tầng {level})!"],
+    ];
+    for (const [pattern, label] of patterns) {
+      const match = message.match(pattern);
+      if (match) {
+        const args = match.groups;
+        if (args.zone) args.zone = t(args.zone);
+        return t(label, args);
+      }
+    }
+  }
+  return t(message);
+}
+
 const seedSkuNames = {
   'SKU-BO-01': ['Thịt bò Úc đông lạnh', 'Frozen Australian beef', '호주산 냉동 소고기', 'オーストラリア産冷凍牛肉', '澳大利亚冷冻牛肉'],
   'SKU-HEO-02': ['Sườn heo nhập khẩu', 'Imported pork ribs', '수입 돼지갈비', '輸入豚スペアリブ', '进口猪肋排'],

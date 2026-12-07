@@ -105,7 +105,7 @@ function playErrorBeep() {
 
 function showToast(msg, isError = false) {
   const el = document.getElementById('toast');
-  el.textContent = t(msg);
+  el.textContent = isError ? workflowErrorText(msg) : t(msg);
   el.className = `toast-banner show ${isError ? 'error' : 'ok'}`;
   if (isError) playErrorBeep();
   setTimeout(() => { el.classList.remove('show'); }, 4500);
@@ -154,7 +154,7 @@ async function api(url, opts = {}) {
 }
 
 function fieldRetry(error, input, message) {
-  error.textContent = t(message);
+  error.textContent = workflowErrorText(message);
   input.focus();
 }
 
@@ -897,25 +897,27 @@ document.getElementById('match-form').addEventListener('submit', async (e) => {
       }),
     }));
   if (!res) return;
-  showToast(`Đối chiếu hoàn tất: ${res.asn.discrepancy_note}`);
+  const note = res.asn.discrepancy_note;
+  const summary = note === 'Khớp 100% ASN' ? t(note) : note;
+  showToast(t('Đối chiếu hoàn tất: {note}', {note: summary}));
   await fetchDashboard();
 });
 
 window.openQcModal = function(asnId) {
   const a = appData.asns.find(x => x.id === asnId);
-  document.getElementById('modal-title').textContent = `Kiểm tra QC — ${a.lot_code} (${a.sku_code})`;
+  document.getElementById('modal-title').textContent = t('Kiểm tra QC — {lot} ({sku})', {lot: a.lot_code, sku: a.sku_code});
   document.getElementById('modal-body').innerHTML = `
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">Ngưỡng nhiệt độ chuẩn SKU: <strong>${a.req_temp_min}°C ~ ${a.req_temp_max}°C</strong></p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">${escAttr(t('Ngưỡng nhiệt độ chuẩn SKU:'))} <strong>${a.req_temp_min}°C ~ ${a.req_temp_max}°C</strong></p>
     <form id="qc-modal-form" style="display:flex;flex-direction:column;gap:10px;">
       <div class="form-grid">
-        <div class="field"><label>Nhiệt độ lõi đo được (°C)</label><input type="number" step="0.1" id="qc-temp" value="${a.req_temp_min + 1}" required /></div>
-        <div class="field"><label>Ngoại quan bao bì</label><select id="qc-pkg"><option value="true">Đạt (Nguyên vẹn)</option><option value="false">Không đạt (Rách/Rã đông)</option></select></div>
-        <div class="field"><label>Phạm vi lỗi (nếu có)</label><select id="qc-scope"><option value="toan_phan">Toàn phần</option><option value="cuc_bo">Cục bộ (Tách phần đạt)</option></select></div>
-        <div class="field"><label>KL lỗi cục bộ (kg)</label><input type="number" id="qc-def-w" value="0" min="0" /></div>
+        <div class="field"><label>${escAttr(t('Nhiệt độ lõi đo được (°C)'))}</label><input type="number" step="0.1" id="qc-temp" value="${a.req_temp_min + 1}" required /></div>
+        <div class="field"><label>${escAttr(t('Ngoại quan bao bì'))}</label><select id="qc-pkg"><option value="true">${escAttr(t('Đạt (Nguyên vẹn)'))}</option><option value="false">${escAttr(t('Không đạt (Rách/Rã đông)'))}</option></select></div>
+        <div class="field"><label>${escAttr(t('Phạm vi lỗi (nếu có)'))}</label><select id="qc-scope"><option value="toan_phan">${escAttr(t('Toàn phần'))}</option><option value="cuc_bo">${escAttr(t('Cục bộ (Tách phần đạt)'))}</option></select></div>
+        <div class="field"><label>${escAttr(t('KL lỗi cục bộ (kg)'))}</label><input type="number" id="qc-def-w" value="0" min="0" /></div>
       </div>
-      <div class="field"><label>Ghi chú lỗi (nếu không đạt)</label><input type="text" id="qc-note" placeholder="VD: Rách thùng carton..." /></div>
+      <div class="field"><label>${escAttr(t('Ghi chú lỗi (nếu không đạt)'))}</label><input type="text" id="qc-note" placeholder="${escAttr(t('VD: Rách thùng carton...'))}" /></div>
       <p id="qc-error" role="alert" style="color:var(--danger)"></p>
-      <button type="submit" class="btn btn-primary">Ghi nhận kết quả QC (FR-IN-05/06/07/08)</button>
+      <button type="submit" class="btn btn-primary">${escAttr(t('Ghi nhận kết quả QC (FR-IN-05/06/07/08)'))}</button>
     </form>
   `;
   document.getElementById('modal-backdrop').classList.add('open');
@@ -925,7 +927,7 @@ window.openQcModal = function(asnId) {
     const error = document.getElementById('qc-error');
     const value = window.frostDecimal(temp.value);
     if (!Number.isFinite(value) || value < -50 || value > 50) {
-      return fieldRetry(error, temp, 'Nhập nhiệt độ đo thực tế từ -50 đến 50°C.');
+      return fieldRetry(error, temp, 'Nhập lại nhiệt độ đo thực tế từ -50 đến 50°C.');
     }
     const res = await submitRetry(e.currentTarget, temp, error,
       () => api('/api/asn/qc', {
@@ -939,7 +941,7 @@ window.openQcModal = function(asnId) {
         }),
       }));
     if (!res) return;
-    showToast(`Kết quả QC: ${statusLabel(res.status)}`);
+    showToast(t('Kết quả QC: {status}', {status: statusLabel(res.status)}));
     document.getElementById('modal-backdrop').classList.remove('open');
     await fetchDashboard();
   });
@@ -947,38 +949,58 @@ window.openQcModal = function(asnId) {
 
 window.decideQuarantine = async function(asnId, decision) {
   await api('/api/asn/quarantine-decide', { method: 'POST', body: JSON.stringify({ asn_id: asnId, decision }) });
-  showToast(`Quản lý đã chốt xử lý lô cách ly: ${decision}`);
+  const action = {tra_ncc: 'Trả NCC', tai_kiem: 'Tái kiểm'};
+  showToast(t('Đã lưu phương án xử lý lô cách ly: {decision}', {decision: t(action[decision] || decision)}));
   await fetchDashboard();
 };
 
+function putawayExcludedReason(reason) {
+  if (language === 'vi') return reason;
+  const [bin, detail] = reason.split(/: (.*)/s);
+  if (!detail) return reason;
+  const patterns = [
+    [/^Đang giữ chỗ bởi (?<user>.+)$/, 'Đang giữ chỗ bởi {user}'],
+    [/^Vượt tải trọng \((?<calculation>.+)\)$/, 'Vượt tải trọng ({calculation})'],
+    [/^Xung đột lây nhiễm chéo với (?<group>.+) tại (?<bin>\S+)$/, 'Xung đột lây nhiễm chéo với {group} tại {bin}'],
+  ];
+  for (const [pattern, key] of patterns) {
+    const match = detail.match(pattern);
+    if (match) {
+      if (match.groups.group) match.groups.group = t(match.groups.group);
+      return `${bin}: ${t(key, match.groups)}`;
+    }
+  }
+  return `${bin}: ${t(detail)}`;
+}
+
 window.openPutawayModal = async function(asnId) {
   const res = await api('/api/putaway/suggest', { method: 'POST', body: JSON.stringify({ asn_id: asnId, reserve: true }) });
-  document.getElementById('modal-title').textContent = 'Gợi ý Vị trí Putaway, Giữ chỗ 20p & Quét QR xác nhận';
+  document.getElementById('modal-title').textContent = t('Gợi ý vị trí cất hàng · Giữ chỗ 20 phút · Xác nhận bằng QR');
   if (res.status === 'no_space') {
     document.getElementById('modal-body').innerHTML = `
-      <div class="alert-item critical"><div><strong>Cảnh báo hết chỗ (FR-IN-13)!</strong><div style="font-size:12px;">Lý do loại: ${res.rejected_sample.join(' | ')}</div></div></div>
+      <div class="alert-item critical"><div><strong>${escAttr(t('Không còn vị trí phù hợp (FR-IN-13)!'))}</strong><div style="font-size:12px;">${escAttr(t('Lý do loại:'))} ${res.rejected_sample.map(reason => escAttr(putawayExcludedReason(reason))).join(' | ')}</div></div></div>
       <div style="display:flex;gap:8px;margin-top:10px;">
-        <button class="btn btn-danger btn-sm" onclick="handlePutawayExc('${asnId}', 'tu_choi')">Từ chối nhận</button>
-        <button class="btn btn-sm" onclick="handlePutawayExc('${asnId}', 'cho')">Giữ ở khu chờ</button>
+        <button class="btn btn-danger btn-sm" onclick="handlePutawayExc('${asnId}', 'tu_choi')">${escAttr(t('Từ chối nhận'))}</button>
+        <button class="btn btn-sm" onclick="handlePutawayExc('${asnId}', 'cho')">${escAttr(t('Giữ ở khu chờ'))}</button>
       </div>
     `;
     document.getElementById('modal-backdrop').classList.add('open');
     return;
   }
   document.getElementById('modal-body').innerHTML = `
-    ${res.zone_near_full_warning ? `<div class="alert-item warning"><div><strong>Khu vực đang đạt &ge; 80% sức chứa (FR-IN-13)</strong></div></div>` : ''}
-    <div style="margin-bottom:10px;font-size:13px;">Đã giữ chỗ thời gian thực ô <strong>${res.reserved.bin_id}</strong> đến <strong>${res.reserved.expires_at}</strong> (20 phút — FR-IN-11).</div>
+    ${res.zone_near_full_warning ? `<div class="alert-item warning"><div><strong>${escAttr(t('Khu vực đang đạt ≥ 80% sức chứa (FR-IN-13)'))}</strong></div></div>` : ''}
+    <div style="margin-bottom:10px;font-size:13px;">${escAttr(t('Giữ chỗ ô {bin} đến {time} (20 phút, FR-IN-11).', {bin: res.reserved.bin_id, time: res.reserved.expires_at}))}</div>
     ${res.suggestions.map((s, idx) => `
       <div class="suggestion-card ${idx === 0 ? 'best' : ''}">
         <div>
-          <strong>${idx === 0 ? '[Tốt nhất] ' : ''}${s.bin_id}</strong> (${s.zone_name} • Tầng ${s.level_num}) — Điểm: <strong>${s.total_score}/100</strong>
-          <div style="font-size:12px;color:var(--text-muted);">Tải dự kiến: ${s.projected_fill_pct}% | Cân bằng: ${s.breakdown.balance} • Gần cửa: ${s.breakdown.door} • Tầng: ${s.breakdown.level_weight} • Nhóm: ${s.breakdown.same_group}</div>
+          <strong>${idx === 0 ? '[' + escAttr(t('Tốt nhất')) + '] ' : ''}${escAttr(s.bin_id)}</strong> (${escAttr(t('{zone} • Tầng {level}', {zone: t(s.zone_name), level: s.level_num}))}) · <strong>${escAttr(t('Điểm: {score}/100', {score: s.total_score}))}</strong>
+          <div style="font-size:12px;color:var(--text-muted);">${escAttr(t('Tải dự kiến: {fill}% · Cân bằng: {balance} · Gần cửa: {door} · Tầng: {level} · Nhóm: {group}', {fill: s.projected_fill_pct, balance: s.breakdown.balance, door: s.breakdown.door, level: s.breakdown.level_weight, group: s.breakdown.same_group}))}</div>
         </div>
       </div>
     `).join('')}
-    <form id="putaway-confirm-form" style="margin-top:14px;display:flex;gap:8px;">
-      <input type="text" id="putaway-scan-bin" aria-label="Mã ô kệ" placeholder="Quét hoặc nhập mã ô kệ" style="flex:1;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);" required />
-      <button type="submit" class="btn btn-primary">Quét QR &amp; Cất hàng (FR-IN-12)</button>
+    <form id="putaway-confirm-form" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;">
+      <input type="text" id="putaway-scan-bin" aria-label="${escAttr(t('Mã ô kệ'))}" placeholder="${escAttr(t('Quét hoặc nhập mã ô kệ'))}" style="flex:1 1 12rem;min-width:0;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);" required />
+      <button type="submit" class="btn btn-primary">${escAttr(t('Quét QR & Cất hàng (FR-IN-12)'))}</button>
     </form>
     <p id="putaway-error" role="alert" style="color:var(--danger)"></p>
   `;
@@ -998,7 +1020,8 @@ window.openPutawayModal = async function(asnId) {
 
 window.handlePutawayExc = async function(asnId, decision) {
   await api('/api/putaway/exception', { method: 'POST', body: JSON.stringify({ asn_id: asnId, decision }) });
-  showToast(`Đã áp dụng xử lý ngoại lệ: ${decision}`);
+  const action = {tu_choi: 'Từ chối nhận', cho: 'Giữ ở khu chờ'};
+  showToast(t('Đã lưu phương án xử lý ngoại lệ: {decision}', {decision: t(action[decision] || decision)}));
   document.getElementById('modal-backdrop').classList.remove('open');
   await fetchDashboard();
 };
@@ -1172,7 +1195,7 @@ window.toggleSku = async function(code) {
 
 document.getElementById('btn-gen-cycle').addEventListener('click', async () => {
   const res = await api('/api/cycle/generate', { method: 'POST' });
-  showToast(`Đã tạo ${res.tasks.length} nhiệm vụ kiểm kê luân phiên ABC.`);
+  showToast(t('Đã tạo {count} nhiệm vụ kiểm kê luân phiên ABC.', {count: res.tasks.length}));
   await fetchDashboard();
 });
 
@@ -1189,7 +1212,7 @@ window.submitCycle = async function(taskId, binId) {
   } catch (err) {
     return fieldRetry(error, /nhập lý do/.test(err.message) ? reason : weight, err.message || 'Chưa lưu được kiểm kê.');
   }
-  showToast(`Kiểm kê ${statusLabel(res.task.status)}: lệch ${res.task.diff_kg} kg.`);
+  showToast(t('Kiểm kê {status}: lệch {weight} kg.', {status: statusLabel(res.task.status), weight: res.task.diff_kg}));
   await fetchDashboard();
 };
 

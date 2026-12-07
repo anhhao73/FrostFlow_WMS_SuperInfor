@@ -26,32 +26,10 @@ function playErrorBeep() {
 }
 
 
-function mErrorText(message) {
-  if (typeof message !== 'string') return t('Lỗi thao tác');
-  if (language !== 'vi') {
-    const patterns = [
-      [/^Mã vị trí '(?<code>.*)' không tồn tại\. Vui lòng quét lại\.$/,
-        "Mã vị trí '{code}' không tồn tại. Vui lòng quét lại."],
-      [/^CẢNH BÁO ĐỎ: Sai mã hàng \((?<actual>.+) ≠ (?<expected>.+)\)! Từ chối tiếp nhận\.$/,
-        'CẢNH BÁO ĐỎ: Sai mã hàng ({actual} ≠ {expected})! Từ chối tiếp nhận.'],
-      [/^Chênh lệch (?<percent>[\d.]+)% \(>10%\)! Bắt buộc nhập lý do nghi vấn \(FR-INV-10\)\.$/,
-        'Chênh lệch {percent}% (>10%)! Bắt buộc nhập lý do nghi vấn (FR-INV-10).'],
-      [/^Sai vị trí gợi ý! Hệ thống đã giữ chỗ ô (?<expected>[^,]+), bạn vừa quét (?<actual>[^.]+)\. Vui lòng quét đúng ô (?<required>[^ ]+) hoặc hủy để gợi ý lại\.$/,
-        'Sai vị trí gợi ý! Hệ thống đã giữ chỗ ô {expected}, bạn vừa quét {actual}. Vui lòng quét đúng ô {required} hoặc hủy để gợi ý lại.'],
-      [/^SAI LÔ FEFO \(FR-INV-07\): Bạn vừa quét '(?<code>.*)', hệ thống yêu cầu lấy đúng lô FEFO '(?<lot>[^']+)' tại ô (?<bin>[^ ]+) \(Tầng (?<level>\d+)\)!$/,
-        "SAI LÔ FEFO (FR-INV-07): Bạn vừa quét '{code}', hệ thống yêu cầu lấy đúng lô FEFO '{lot}' tại ô {bin} (Tầng {level})!"],
-    ];
-    for (const [pattern, label] of patterns) {
-      const match = message.match(pattern);
-      if (match) return t(label, match.groups);
-    }
-  }
-  return t(message);
-}
 
 function mToast(msg, isError = false) {
   const el = document.getElementById('m-toast');
-  el.textContent = isError ? mErrorText(msg) : t(msg);
+  el.textContent = isError ? workflowErrorText(msg) : t(msg);
   el.className = `toast-banner show ${isError ? 'error' : 'ok'}`;
   if (isError) playErrorBeep();
   setTimeout(() => el.classList.remove('show'), 4500);
@@ -303,7 +281,7 @@ document.getElementById('m-match-form').addEventListener('submit', async (e) => 
   const weight = document.getElementById('m-match-w');
   const error = document.getElementById('m-match-error');
   const fail = (input, msg) => {
-    error.textContent = mErrorText(msg);
+    error.textContent = workflowErrorText(msg);
     input.focus();
   };
   error.textContent = '';
@@ -338,7 +316,7 @@ function mobileAsk(label, initial, parse, isValid, message) {
   let value = initial;
   let error = '';
   for (;;) {
-    const input = prompt(error ? `${mErrorText(error)}\n\n${mErrorText(label)}` : mErrorText(label), value);
+    const input = prompt(error ? `${workflowErrorText(error)}\n\n${workflowErrorText(label)}` : workflowErrorText(label), value);
     if (input === null) return null;
     const parsed = parse(input);
     if (isValid(parsed)) return parsed;
@@ -350,7 +328,7 @@ function mobileAsk(label, initial, parse, isValid, message) {
 async function mobileScanRetry(label, submit, canRetry) {
   let error = '';
   for (;;) {
-    const code = mobileAsk(error ? `${mErrorText(error)}\n\n${label}` : label, '',
+    const code = mobileAsk(error ? `${workflowErrorText(error)}\n\n${label}` : label, '',
       input => input.trim(), value => value.length > 0, 'Mã không được để trống. Nhập hoặc quét lại.');
     if (code === null) return null;
     try {
@@ -364,7 +342,7 @@ async function mobileScanRetry(label, submit, canRetry) {
 
 window.mDoQc = async function(asnId, defTemp) {
   const value = mobileAsk('Nhập nhiệt độ lõi đo được (°C):', defTemp, window.frostDecimal,
-    n => Number.isFinite(n) && n >= -50 && n <= 50, 'Nhiệt độ phải từ -50 đến 50°C. Nhập lại số đo.');
+    n => Number.isFinite(n) && n >= -50 && n <= 50, 'Nhập lại nhiệt độ đo thực tế từ -50 đến 50°C.');
   if (value === null) return;
   try {
     await mApi('/api/asn/qc', { method: 'POST', body: JSON.stringify({ asn_id: asnId, core_temp: value, packaging_ok: true }) });
