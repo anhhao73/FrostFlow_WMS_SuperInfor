@@ -57,7 +57,8 @@ Các mục tiêu chính:
 | Màn hình | Địa chỉ | Mục đích |
 |---|---|---|
 | Dashboard quản lý | `http://127.0.0.1:8000/` | Tổng quan, nhập hàng, tồn kho, xuất hàng, cảnh báo và báo cáo |
-| Giao diện nhân viên | `http://127.0.0.1:8000/mobile` | Giao diện gọn cho thao tác nhận hàng, QC, cất hàng, picking và kiểm kê |
+| Giao diện mobile đầy đủ | `http://127.0.0.1:8000/mobile` | Cùng Dashboard và chức năng theo vai trò với bản desktop, bố cục thích ứng màn hình nhỏ |
+| Thao tác nhanh cho nhân viên | `http://127.0.0.1:8000/mobile/staff` | Nhận hàng, QC, cất hàng, picking, kiểm kê và hàng chờ ngoại tuyến |
 
 Giao diện nhân viên là trang web responsive chạy trong trình duyệt; không phải ứng dụng iOS/Android độc lập.
 
@@ -148,7 +149,7 @@ PDF được dựng thành trang ảnh để hạn chế sửa nội dung trực
 
 ### 3.6 Giao diện nhân viên trên thiết bị nhỏ
 
-Giao diện `/mobile` có năm khu vực thao tác:
+Giao diện thao tác nhanh `/mobile/staff` có năm khu vực thao tác:
 
 1. **Tổng quan:** KPI và tóm tắt khu vực.
 2. **Nhận & QC:** đối chiếu nhận hàng, hàng chờ QC và hàng chờ đồng bộ.
@@ -501,7 +502,8 @@ Các endpoint dưới đây phục vụ giao diện web và nhận JSON/biểu m
 | Method | Đường dẫn | Mục đích |
 |---|---|---|
 | `GET` | `/` | Dashboard |
-| `GET` | `/mobile` | Giao diện nhân viên |
+| `GET` | `/mobile` | Dashboard đầy đủ với bố cục thích ứng |
+| `GET` | `/mobile/staff` | Giao diện thao tác nhanh cho nhân viên |
 | `GET` | `/qr` | Trang thông tin QR |
 | `GET` | `/api/qr-svg` | Tạo QR SVG theo yêu cầu |
 | `POST` | `/api/login` | Đăng nhập và tạo session token |

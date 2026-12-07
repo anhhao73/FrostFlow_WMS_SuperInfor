@@ -65,7 +65,7 @@ async def dashboard_page(request: Request) -> HTMLResponse:
     return HTMLResponse((TEMPLATES_DIR / "dashboard.html").read_text(encoding="utf-8"))
 
 
-async def mobile_page(request: Request) -> HTMLResponse:
+async def mobile_staff_page(request: Request) -> HTMLResponse:
     _sync_base_url(request)
     return HTMLResponse((TEMPLATES_DIR / "mobile.html").read_text(encoding="utf-8"))
 
@@ -901,7 +901,8 @@ async def lifespan(app: Starlette):
 
 routes = [
     Route("/", dashboard_page),
-    Route("/mobile", mobile_page),
+    Route("/mobile", dashboard_page),
+    Route("/mobile/staff", mobile_staff_page),
     Route("/qr", qr_info_page),
     Route("/api/qr-svg", api_qr_svg),
     Route("/api/login", api_login, methods=["POST"]),

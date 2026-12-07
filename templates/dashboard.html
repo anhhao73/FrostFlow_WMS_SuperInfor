@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261207-fixed-toolbar" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261207-responsive" />
 </head>
 <body class="dashboard-page">
   <div class="topbar-actions">
@@ -85,7 +85,7 @@
         </button>
       </nav>
 
-      <div style="border-top: 1px solid var(--border); padding-top: 12px; margin-top: auto;">
+      <div class="sidebar-account">
         <!-- User avatar button -->
         <button id="profile-btn" style="width:100%; display:flex; align-items:center; gap:10px; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:10px 12px; cursor:pointer; color:var(--text); text-align:left;">
           <div style="width:36px;height:36px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;color:#fff;flex-shrink:0;" id="avatar-initials">?</div>
@@ -98,6 +98,7 @@
           <button class="btn" id="theme-toggle" style="flex:1;font-size:11px;padding:6px;">🌙 Dark</button>
           <button class="btn btn-danger btn-sm" id="logout-btn" style="flex:1;font-size:11px;padding:6px;">Đăng xuất</button>
         </div>
+        <a class="btn btn-sm staff-shortcut" href="/mobile/staff">Thao tác nhanh trên mobile</a>
         <div style="font-size:10px;color:var(--text-muted);margin-top:6px;text-align:center;">Hết phiên sau: <strong id="idle-countdown">15:00</strong></div>
       </div>
     </aside>

@@ -140,6 +140,12 @@ body {
 .brand span { font-size: 12px; color: var(--text-muted); display: block; }
 
 .nav-list { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.sidebar-account {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  margin-top: auto;
+}
+.staff-shortcut { display: flex; margin-top: 8px; }
 .nav-group-label {
   font-size: 10px;
   font-weight: 700;
@@ -557,9 +563,28 @@ tr.row-danger { background: var(--danger-soft); }
 
 @media (max-width: 860px) {
   .app-shell { flex-direction: column; }
-  .sidebar { width: 100%; height: auto; position: static; flex-direction: row; flex-wrap: wrap; padding: 12px; }
-  .nav-list { flex-direction: row; overflow-x: auto; }
+  .sidebar {
+    width: 100%;
+    height: auto;
+    position: static;
+    display: grid;
+    gap: 12px;
+    padding: 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar .brand { padding: 0; }
+  .sidebar .nav-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 6px; }
+  .sidebar .nav-group-label { display: none !important; }
+  .sidebar .nav-btn { min-height: 44px; border: 1px solid var(--border); padding-inline: 10px; }
+  .sidebar-account { margin: 0; }
+  .dashboard-page .topbar { padding-inline: 14px; }
   .content { padding: 14px; }
+  .dashboard-page .section-header { flex-wrap: wrap; gap: 8px; }
+  .dashboard-page .card, .dashboard-page .table-wrap { min-width: 0; }
+  .dashboard-page .table-wrap { max-width: 100%; }
+  .dashboard-page .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr)); }
+  .dashboard-page .grid-2, .dashboard-page .grid-3 { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Mobile App Shell (/mobile) */
