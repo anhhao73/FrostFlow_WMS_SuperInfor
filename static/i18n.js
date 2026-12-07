@@ -362,7 +362,11 @@ const labels = [
   ["Phiên đăng nhập không hợp lệ hoặc đã bị thu hồi.", "Session is invalid or has been revoked.", "세션이 유효하지 않거나 취소되었습니다.", "セッションが無効か取り消されています。", "会话无效或已撤销。"],
   ["Phiên đăng nhập đã hết hạn sau 15 phút không thao tác (NFR-MIS-04).", "Your session expired after 15 minutes of inactivity (NFR-MIS-04).", "15분간 활동이 없어 세션이 만료되었습니다 (NFR-MIS-04).", "15分間操作がなかったためセッションが終了しました (NFR-MIS-04)。", "15 分钟无操作，会话已过期（NFR-MIS-04）。"],
 ];
-const dictionary = new Map(labels.map(row => [row[0], row]));
+const dictionary = new Map([...labels,
+  ...(typeof overviewLabels === 'undefined' ? [] : overviewLabels),
+  ...(typeof workflowLabels === 'undefined' ? [] : workflowLabels),
+  ...(typeof staffLabels === 'undefined' ? [] : staffLabels),
+].map(row => [row[0], row]));
 const localeIndex = languages.indexOf(language);
 function t(label, params) {
   const result = dictionary.get(label)?.[localeIndex] ?? label;

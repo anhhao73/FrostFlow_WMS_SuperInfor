@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 import csv
 from datetime import datetime
 import html
+import json
 from io import BytesIO, StringIO
 import os
 from pathlib import Path
@@ -89,6 +90,7 @@ async def qr_info_page(request: Request) -> HTMLResponse:
     title = "Thông tin Mã QR — FrostFlow WMS"
     badge = "FROSTFLOW WMS"
     rows: list[tuple[str, str]] = []
+    qr_view = {}
 
     if kind == "bin":
         clean_id = code.replace("QR-BIN-", "").strip().upper()
@@ -96,6 +98,11 @@ async def qr_info_page(request: Request) -> HTMLResponse:
             m = store.get_bin_metrics(clean_id)
             title = f"Vị trí Ô kệ {m['id']}"
             badge = f"Khu {m['zone_id']} • Dãy {m['row_num']} • Tầng {m['level_num']}"
+            qr_view = {"title": "Vị trí Ô kệ {code}", "code": m["id"],
+                       "bin": {"zone": m["zone_id"], "row": m["row_num"], "level": m["level_num"]},
+                       "bin_status": m["status"],
+                       "lots": [{key: lot[key] for key in ("lot_code", "sku_code", "sku_name", "weight_kg")}
+                                for lot in m["lots"]]}
             lots_str = ", ".join(f"{l['lot_code']} ({l['sku_name']}, {l['weight_kg']} kg)" for l in m["lots"]) or "Ô trống"
             rows = [
                 ("Mã QR vị trí", m["qr_code"]),
@@ -111,6 +118,8 @@ async def qr_info_page(request: Request) -> HTMLResponse:
             sku = store.skus.get(lot.sku_code)
             title = f"Lô hàng {lot.lot_code}"
             badge = f"Tồn kho • {lot.status}"
+            qr_view = {"title": "Lô hàng {code}", "code": lot.lot_code, "badge": "Tồn kho", "status": lot.status,
+                       "sku": {"code": lot.sku_code, "name": sku.name if sku else lot.sku_code}}
             rows = [
                 ("Mã lô", lot.lot_code),
                 ("Sản phẩm (SKU)", f"{lot.sku_code} — {sku.name if sku else lot.sku_code}"),
@@ -123,6 +132,8 @@ async def qr_info_page(request: Request) -> HTMLResponse:
             sku = store.skus.get(asn.sku_code)
             title = f"Lô nhập {asn.lot_code}"
             badge = f"ASN {asn.asn_code} • {asn.status}"
+            qr_view = {"title": "Lô nhập {code}", "code": asn.lot_code, "badge": f"ASN {asn.asn_code}",
+                       "status": asn.status, "sku": {"code": asn.sku_code, "name": sku.name if sku else asn.sku_code}}
             rows = [
                 ("Mã lô", asn.lot_code),
                 ("Mã ASN", asn.asn_code),
@@ -138,6 +149,9 @@ async def qr_info_page(request: Request) -> HTMLResponse:
             sku = store.skus.get(order.sku_code)
             title = f"Tem Vận chuyển {order.tracking_code or order.order_code}"
             badge = f"Đơn xuất {order.order_code} • {order.status}"
+            qr_view = {"title": "Tem Vận chuyển {code}", "code": order.tracking_code or order.order_code,
+                       "badge": "Đơn xuất", "order_code": order.order_code, "status": order.status,
+                       "sku": {"code": order.sku_code, "name": sku.name if sku else order.sku_code}}
             rows = [
                 ("Mã vận đơn", order.tracking_code or "--"),
                 ("Mã đơn xuất", order.order_code),
@@ -151,7 +165,7 @@ async def qr_info_page(request: Request) -> HTMLResponse:
         rows = [("Mã tra cứu", code or "--"), ("Thông báo", "Không tìm thấy dữ liệu hoặc phiên dữ liệu mẫu vừa khởi động lại.")]
 
     rows_html = "".join(
-        f'<div class="kv"><span>{html.escape(k)}</span><strong>{html.escape(v)}</strong></div>'
+        f'<div class="kv" data-qr-row="{html.escape(k)}"><span>{html.escape(k)}</span><strong>{html.escape(v)}</strong></div>'
         for k, v in rows
     )
     page_html = f"""<!DOCTYPE html>
@@ -167,7 +181,13 @@ h1{{margin:0 0 14px;font-size:20px;color:#0e7490;}}
 .kv strong{{text-align:right;word-break:break-word;}}
 .btn{{display:block;margin-top:18px;text-align:center;padding:11px;border-radius:10px;background:#0e7490;color:#fff;text-decoration:none;font-weight:700;font-size:14px;}}
 </style></head>
-<body><div class="card"><div class="badge">{html.escape(badge)}</div><h1>{html.escape(title)}</h1>{rows_html}<a class="btn" href="/">Mở hệ thống FrostFlow WMS</a></div></body></html>"""
+<body><div class="card" data-qr-view="{html.escape(json.dumps(qr_view, ensure_ascii=False))}">
+<div class="badge" id="qr-badge">{html.escape(badge)}</div><h1>{html.escape(title)}</h1>{rows_html}
+<a class="btn" href="/">Mở hệ thống FrostFlow WMS</a></div>
+<script src="/static/i18n-overview.js?v=20261207-overview"></script>
+<script src="/static/i18n-workflows.js?v=20261207-overview"></script>
+<script src="/static/i18n.js?v=20261207-overview"></script>
+<script src="/static/qr-localization.js?v=20261207-overview"></script></body></html>"""
     return HTMLResponse(page_html)
 
 

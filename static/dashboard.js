@@ -406,30 +406,30 @@ function renderAll(isBackground = false) {
 function renderKPIs() {
   const k = appData.kpi;
   const okZones = appData.zones.filter(z => z.in_temp_range).length;
-  const badZones = appData.zones.filter(z => !z.in_temp_range).map(z => `Khu ${z.id} ${z.current_temp}°C`).join(', ');
+  const badZones = appData.zones.filter(z => !z.in_temp_range).map(z => t('Khu {id} {temp}°C', {id:z.id, temp:z.current_temp})).join(', ');
   const cards = [
     {
       label: 'Tổng Tồn kho',
-      val: `${k.total_weight_kg.toLocaleString()} kg`,
-      badge: `${k.fill_rate_pct}% sức chứa • ${k.total_volume_m3} / ${k.max_volume_m3} m³`,
+      val: `${k.total_weight_kg.toLocaleString(language)} kg`,
+      badge: t('{fill}% sức chứa • {vol} / {max} m³', {fill:k.fill_rate_pct, vol:k.total_volume_m3, max:k.max_volume_m3}),
       cls: 'badge-primary',
     },
     {
       label: 'Trạng thái 3 Vùng Nhiệt',
-      val: `${okZones} / ${appData.zones.length} Khu chuẩn`,
-      badge: badZones ? `${badZones} (Vượt ngưỡng)` : 'Tất cả đạt chuẩn nhiệt',
+      val: t('{count} / {total} Khu chuẩn', {count:okZones, total:appData.zones.length}),
+      badge: badZones ? t('{zones} (Vượt ngưỡng)', {zones:badZones}) : t('Tất cả đạt chuẩn nhiệt'),
       cls: badZones ? 'badge-danger' : 'badge-success',
     },
     {
       label: 'Việc cần xử lý',
-      val: `${k.active_alerts} cảnh báo`,
-      badge: `${appData.rebalance.length} đề xuất cân bằng • ${k.expiring_lots} lô cận/hết HSD`,
+      val: t('{count} cảnh báo', {count:k.active_alerts}),
+      badge: t('{count} đề xuất cân bằng • {lots} lô cận/hết HSD', {count:appData.rebalance.length, lots:k.expiring_lots}),
       cls: k.active_alerts > 0 ? 'badge-warning' : 'badge-success',
     },
   ];
   document.getElementById('kpi-grid').innerHTML = cards.map(c => `
     <div class="card">
-      <div class="kpi-label">${c.label}</div>
+      <div class="kpi-label">${t(c.label)}</div>
       <div class="kpi-val">${c.val}</div>
       <span class="badge ${c.cls}" style="margin-top:4px;">${c.badge}</span>
     </div>
@@ -498,21 +498,22 @@ const HEAT_STATUS_INFO = {
 window.showHeatLegendDetail = function(key) {
   const info = HEAT_STATUS_INFO[key];
   if (!info) return;
-  document.getElementById('modal-title').textContent = 'Giải thích Trạng thái Heatmap';
+  document.getElementById('modal-title').textContent = t('Giải thích Trạng thái Heatmap');
+  const detail = (field, row) => escAttr(overviewDetails[key]?.[row]?.[localeIndex - 1] || info[field]);
   document.getElementById('modal-body').innerHTML = `
     <div style="display:flex;flex-direction:column;gap:12px;">
-      <div><span class="legend-pill ${info.badgeClass}" style="cursor:default;font-size:13px;">${info.title}</span></div>
+      <div><span class="legend-pill ${info.badgeClass}" style="cursor:default;font-size:13px;">${detail('title', 0)}</span></div>
       <div class="zone-card">
-        <div class="kpi-label">Điều kiện hiển thị</div>
-        <div style="font-size:13px;margin-top:4px;font-weight:600;">${info.condition}</div>
+        <div class="kpi-label">${escAttr(t('Điều kiện hiển thị'))}</div>
+        <div style="font-size:13px;margin-top:4px;font-weight:600;">${detail('condition', 1)}</div>
       </div>
       <div class="zone-card">
-        <div class="kpi-label">Ý nghĩa &amp; Tác động thực tế</div>
-        <div style="font-size:13px;margin-top:4px;line-height:1.55;">${info.meaning}</div>
+        <div class="kpi-label">${escAttr(t('Ý nghĩa & Tác động thực tế'))}</div>
+        <div style="font-size:13px;margin-top:4px;line-height:1.55;">${detail('meaning', 2)}</div>
       </div>
       <div class="zone-card" style="border-left: 4px solid var(--primary);">
-        <div class="kpi-label">Hướng dẫn xử lý cho người dùng</div>
-        <div style="font-size:13px;margin-top:4px;line-height:1.55;">${info.action}</div>
+        <div class="kpi-label">${escAttr(t('Hướng dẫn xử lý cho người dùng'))}</div>
+        <div style="font-size:13px;margin-top:4px;line-height:1.55;">${detail('action', 3)}</div>
       </div>
     </div>
   `;
@@ -524,21 +525,21 @@ function renderHeatmapLegend() {
   if (!el) return;
   if (heatmapMode === 'temp') {
     el.innerHTML = `
-      <span style="font-size:12px;font-weight:600;">Chú thích (bấm vào từng ô để xem chi tiết):</span>
-      <span class="legend-pill rack-optimal" onclick="showHeatLegendDetail('temp_ok')">Đạt chuẩn nhiệt độ</span>
-      <span class="legend-pill rack-overload" onclick="showHeatLegendDetail('temp_bad')">Vượt ngưỡng nhiệt độ (Báo động)</span>
-      <span class="legend-pill rack-quarantine" onclick="showHeatLegendDetail('quarantine')">Cách ly</span>
-      <span class="legend-pill rack-unconfigured" onclick="showHeatLegendDetail('unconfigured')">Chưa cấu hình</span>
+      <span style="font-size:12px;font-weight:600;">${escAttr(t('Chú thích (bấm vào từng ô để xem chi tiết):'))}</span>
+      <span class="legend-pill rack-optimal" onclick="showHeatLegendDetail('temp_ok')">${escAttr(t('Đạt chuẩn nhiệt độ'))}</span>
+      <span class="legend-pill rack-overload" onclick="showHeatLegendDetail('temp_bad')">${escAttr(t('Vượt ngưỡng nhiệt độ (Báo động)'))}</span>
+      <span class="legend-pill rack-quarantine" onclick="showHeatLegendDetail('quarantine')">${escAttr(t('Cách ly'))}</span>
+      <span class="legend-pill rack-unconfigured" onclick="showHeatLegendDetail('unconfigured')">${escAttr(t('Chưa cấu hình'))}</span>
     `;
   } else {
     el.innerHTML = `
-      <span style="font-size:12px;font-weight:600;">Chú thích (bấm vào từng màu để xem giải thích chi tiết):</span>
-      <span class="legend-pill rack-empty" onclick="showHeatLegendDetail('empty')">Trống (0%)</span>
-      <span class="legend-pill rack-low" onclick="showHeatLegendDetail('low')">Ổn định (&lt; 60%)</span>
-      <span class="legend-pill rack-optimal" onclick="showHeatLegendDetail('optimal')">Tối ưu (60–79%)</span>
-      <span class="legend-pill rack-overload" onclick="showHeatLegendDetail('overload')">Quá tải (≥ 80%)</span>
-      <span class="legend-pill rack-quarantine" onclick="showHeatLegendDetail('quarantine')">Cách ly (Khóa)</span>
-      <span class="legend-pill rack-unconfigured" onclick="showHeatLegendDetail('unconfigured')">Chưa cấu hình</span>
+      <span style="font-size:12px;font-weight:600;">${escAttr(t('Chú thích (bấm vào từng màu để xem giải thích chi tiết):'))}</span>
+      <span class="legend-pill rack-empty" onclick="showHeatLegendDetail('empty')">${escAttr(t('Trống (0%)'))}</span>
+      <span class="legend-pill rack-low" onclick="showHeatLegendDetail('low')">${escAttr(t('Ổn định (< 60%)'))}</span>
+      <span class="legend-pill rack-optimal" onclick="showHeatLegendDetail('optimal')">${escAttr(t('Tối ưu (60–79%)'))}</span>
+      <span class="legend-pill rack-overload" onclick="showHeatLegendDetail('overload')">${escAttr(t('Quá tải (≥ 80%)'))}</span>
+      <span class="legend-pill rack-quarantine" onclick="showHeatLegendDetail('quarantine')">${escAttr(t('Cách ly (Khóa)'))}</span>
+      <span class="legend-pill rack-unconfigured" onclick="showHeatLegendDetail('unconfigured')">${escAttr(t('Chưa cấu hình'))}</span>
     `;
   }
 }
@@ -560,10 +561,10 @@ function renderHeatmap() {
 
     const aislesHtml = rowNums.map(rNum => {
       const aisleBins = bins.filter(b => b.row_num === rNum);
-      const aisleLabel = (z.aisle_labels && z.aisle_labels[rNum]) || `Dãy ${z.id}${rNum}`;
+      const aisleLabel = (z.aisle_labels && z.aisle_labels[rNum]) || t('Dãy {code}', {code:z.id + rNum});
       return `
         <div class="aisle-col">
-          <div class="aisle-title">${aisleLabel}</div>
+          <div class="aisle-title">${escAttr(t(aisleLabel))}</div>
           <div class="rack-grid">
             ${aisleBins.map(b => {
               let cls = `rack-${b.heat_level}`;
@@ -571,26 +572,26 @@ function renderHeatmap() {
                 cls = b.temp_ok ? 'rack-optimal' : 'rack-overload';
               }
               const metric = !b.configured
-                ? 'Chưa cấu hình'
+                ? t('Chưa cấu hình')
                 : b.status === 'quarantine'
-                  ? 'Cách ly'
+                  ? t('Cách ly')
                   : heatmapMode === 'load'
                     ? `${b.fill_pct}%`
                     : heatmapMode === 'temp'
                       ? `${b.current_temp}°C`
-                      : (b.food_groups.length ? b.food_groups.map(g => appData.food_groups[g]?.split(' ')[0]).join(',') : 'Trống');
+                      : (b.food_groups.length ? b.food_groups.map(g => t(appData.food_groups[g] || g)).join(', ') : t('Trống'));
               const sub = !b.configured
-                ? 'Cần khai báo'
+                ? t('Cần khai báo')
                 : b.status === 'reserved'
-                  ? `Giữ chỗ (${b.reserved_expires})`
+                  ? t('Giữ chỗ ({time})', {time:b.reserved_expires})
                   : b.status === 'quarantine'
-                    ? 'Không tính cân bằng'
-                    : `T${b.level_num} • ${b.used_weight_kg}kg`;
+                    ? t('Không tính cân bằng')
+                    : t('T{level} • {kg} kg', {level:b.level_num, kg:b.used_weight_kg});
               return `
                 <div class="rack-cell ${cls}" onclick="openBinModal('${b.id}')">
                   <div class="rack-id">${b.id}</div>
-                  <div class="rack-metric" style="${!b.configured ? 'font-size:11px;' : ''}">${metric}</div>
-                  <div class="rack-sub">${sub}</div>
+                  <div class="rack-metric" style="${!b.configured ? 'font-size:11px;' : ''}">${escAttr(metric)}</div>
+                  <div class="rack-sub">${escAttr(sub)}</div>
                 </div>
               `;
             }).join('')}
@@ -603,12 +604,12 @@ function renderHeatmap() {
       <div class="zone-card ${wideCls}">
         <div class="zone-head">
           <div>
-            <h4>${z.name}</h4>
-            <small>${z.description}</small>
+            <h4>${escAttr(t(z.name))}</h4>
+            <small>${escAttr(t(z.description))}</small>
           </div>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-            <span class="badge mono ${z.in_temp_range ? 'badge-success' : 'badge-danger'}">${z.current_temp}°C ${z.in_temp_range ? '' : 'Vượt ngưỡng'}</span>
-            <span class="badge mono ${z.fill_pct >= 80 ? 'badge-danger' : 'badge-primary'}">${z.fill_pct}% đầy</span>
+            <span class="badge mono ${z.in_temp_range ? 'badge-success' : 'badge-danger'}">${z.current_temp}°C ${z.in_temp_range ? '' : t('Vượt ngưỡng')}</span>
+            <span class="badge mono ${z.fill_pct >= 80 ? 'badge-danger' : 'badge-primary'}">${t('{value}% đầy', {value:z.fill_pct})}</span>
           </div>
         </div>
         <div class="aisle-grid">${aislesHtml}</div>
@@ -621,7 +622,7 @@ function renderHeatmap() {
 window.openBinModal = function(binId) {
   const b = appData.zones.flatMap(z => z.bins).find(x => x.id === binId);
   if (!b) return;
-  document.getElementById('modal-title').textContent = `Chi tiết Vị trí ${b.id} (Khu ${b.zone_id} - Dãy ${b.row_num} - Tầng ${b.level_num})`;
+  document.getElementById('modal-title').textContent = t('Chi tiết Vị trí {id} (Khu {zone} - Dãy {row} - Tầng {level})', {id:b.id, zone:b.zone_id, row:b.row_num, level:b.level_num});
   const allValidTargets = appData.zones.flatMap(z => z.bins).filter(x => x.id !== b.id && x.configured && x.status !== 'quarantine');
 
   document.getElementById('modal-body').innerHTML = `
@@ -629,50 +630,50 @@ window.openBinModal = function(binId) {
       ${qrPreview(b.qr_svg, b.qr_code, b.qr_content, b.qr_url)}
       <div style="flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
         <div class="zone-card">
-          <div class="kpi-label">Max(Thể tích, KL)</div>
-          <div style="font-size: 18px; font-weight: 800;">${b.configured ? b.fill_pct + '%' : 'Chưa cấu hình'}</div>
-          <small>KL: ${b.weight_pct}% | TT: ${b.volume_pct}%</small>
+          <div class="kpi-label">${escAttr(t('Max(Thể tích, KL)'))}</div>
+          <div style="font-size: 18px; font-weight: 800;">${b.configured ? b.fill_pct + '%' : t('Chưa cấu hình')}</div>
+          <small>${t('KL: {weight}% | TT: {volume}%', {weight:b.weight_pct, volume:b.volume_pct})}</small>
         </div>
         <div class="zone-card">
-          <div class="kpi-label">Nhiệt độ ô</div>
+          <div class="kpi-label">${escAttr(t('Nhiệt độ ô'))}</div>
           <div style="font-size: 18px; font-weight: 800; color: ${b.temp_ok ? 'var(--success)' : 'var(--danger)'}">${b.current_temp}°C</div>
-          <small>${b.temp_ok ? 'Đạt chuẩn' : 'Bất thường'}</small>
+          <small>${b.temp_ok ? t('Đạt chuẩn') : t('Bất thường')}</small>
         </div>
         <div class="zone-card">
-          <div class="kpi-label">Ô liền kề</div>
+          <div class="kpi-label">${escAttr(t('Ô liền kề'))}</div>
           <div style="font-size: 12px; font-weight: 700;">${b.adjacent_ids.join(', ')}</div>
         </div>
       </div>
     </div>
     <div style="display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap;">
       ${hasRole('admin', 'manager') ? (b.status === 'quarantine'
-        ? `<button class="btn btn-primary btn-sm" onclick="toggleQuarantine('${b.id}', 'unquarantine')">Mở khóa Cách ly</button>`
-        : `<button class="btn btn-danger btn-sm" onclick="toggleQuarantine('${b.id}', 'quarantine')">Khóa Cách ly vị trí (FR-INV-08)</button>`) : ''
+        ? `<button class="btn btn-primary btn-sm" onclick="toggleQuarantine('${b.id}', 'unquarantine')">${escAttr(t('Mở khóa Cách ly'))}</button>`
+        : `<button class="btn btn-danger btn-sm" onclick="toggleQuarantine('${b.id}', 'quarantine')">${escAttr(t('Khóa Cách ly vị trí (FR-INV-08)'))}</button>`) : ''
       }
       ${b.status === 'reserved' && hasRole('admin', 'manager', 'putaway')
-        ? `<button class="btn btn-sm" onclick="releaseBin('${b.id}')">Hủy giữ chỗ 20p</button>`
+        ? `<button class="btn btn-sm" onclick="releaseBin('${b.id}')">${escAttr(t('Hủy giữ chỗ 20p'))}</button>`
         : ''
       }
     </div>
-    <h4 style="font-size: 14px; margin-bottom: 8px;">Các lô hàng đang lưu (${b.lots.length})</h4>
+    <h4 style="font-size: 14px; margin-bottom: 8px;">${t('Các lô hàng đang lưu ({count})', {count:b.lots.length})}</h4>
     ${b.lots.length ? b.lots.map(lt => `
       <div class="suggestion-card">
         <div>
-          <strong>${lt.sku_name}</strong> (${lt.lot_code})
-          <div style="font-size: 12px; color: var(--text-muted);">${lt.weight_kg}kg • ${lt.volume_m3}m³ • HSD: ${lt.expiry_date} (${lt.days_to_expiry} ngày) • Trạng thái: <strong>${statusLabel(lt.status)}</strong></div>
+          <strong>${escAttr(skuDisplayName(lt.sku_code, lt.sku_name))}</strong> (${lt.lot_code})
+          <div style="font-size: 12px; color: var(--text-muted);">${t('{kg} kg • {vol} m³ • HSD: {date} ({days} ngày) • Trạng thái:', {kg:lt.weight_kg, vol:lt.volume_m3, date:lt.expiry_date, days:lt.days_to_expiry})} <strong>${statusLabel(lt.status)}</strong></div>
         </div>
         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
           ${hasRole('manager') ? `<select id="trf-tgt-${lt.id}" style="padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12px;">
             ${allValidTargets.map(t => `<option value="${t.id}">${t.id} (${t.fill_pct}%)</option>`).join('')}
           </select>
-          <button class="btn btn-sm" onclick="transferLot('${lt.id}')">Lập lệnh luân chuyển</button>` : ''}
+          <button class="btn btn-sm" onclick="transferLot('${lt.id}')">${escAttr(t('Lập lệnh luân chuyển'))}</button>` : ''}
           ${hasRole('admin', 'manager') && ['expired', 'quarantined'].includes(lt.status)
-            ? `<button class="btn btn-danger btn-sm" onclick="createDisposal('${lt.id}')">Lập phiếu hủy</button>`
+            ? `<button class="btn btn-danger btn-sm" onclick="createDisposal('${lt.id}')">${escAttr(t('Lập phiếu hủy'))}</button>`
             : ''
           }
         </div>
       </div>
-    `).join('') : '<p style="font-size: 13px; color: var(--text-muted);">Ô kệ hiện đang trống.</p>'}
+    `).join('') : `<p style="font-size: 13px; color: var(--text-muted);">${t('Ô kệ hiện đang trống.')}</p>`}
   `;
   document.getElementById('modal-backdrop').classList.add('open');
 };
@@ -680,16 +681,16 @@ window.openBinModal = function(binId) {
 document.getElementById('modal-close').addEventListener('click', () => document.getElementById('modal-backdrop').classList.remove('open'));
 
 window.toggleQuarantine = async function(binId, action) {
-  const reason = action === 'quarantine' ? (prompt('Nhập lý do khóa cách ly vị trí:', 'Sai lệch nhiệt độ dàn lạnh') || 'Sự cố chất lượng') : '';
+  const reason = action === 'quarantine' ? (prompt(t('Nhập lý do khóa cách ly vị trí:'), t('Sai lệch nhiệt độ dàn lạnh')) || 'Sự cố chất lượng') : '';
   await api('/api/bin/quarantine', { method: 'POST', body: JSON.stringify({ bin_id: binId, action, reason }) });
-  showToast(action === 'quarantine' ? `Đã khóa cách ly ô ${binId}.` : `Đã mở khóa ô ${binId}.`);
+  showToast(action === 'quarantine' ? t('Đã khóa cách ly ô {id}.', {id:binId}) : t('Đã mở khóa ô {id}.', {id:binId}));
   document.getElementById('modal-backdrop').classList.remove('open');
   await fetchDashboard();
 };
 
 window.releaseBin = async function(binId) {
   await api('/api/putaway/release', { method: 'POST', body: JSON.stringify({ bin_id: binId }) });
-  showToast(`Đã nhả giữ chỗ ô ${binId}.`);
+  showToast(t('Đã nhả giữ chỗ ô {id}.', {id:binId}));
   document.getElementById('modal-backdrop').classList.remove('open');
   await fetchDashboard();
 };
@@ -697,13 +698,13 @@ window.releaseBin = async function(binId) {
 window.transferLot = async function(lotId) {
   const toBin = document.getElementById(`trf-tgt-${lotId}`).value;
   await api('/api/transfer/create', { method: 'POST', body: JSON.stringify({ lot_id: lotId, to_bin: toBin, execute_now: false }) });
-  showToast(`Đã lập lệnh chuyển sang ô ${toBin}. Nhân viên cất hàng cần xác nhận hai mã ô.`);
+  showToast(t('Đã lập lệnh chuyển sang ô {id}. Nhân viên cất hàng cần xác nhận hai mã ô.', {id:toBin}));
   document.getElementById('modal-backdrop').classList.remove('open');
   await fetchDashboard();
 };
 
 window.createDisposal = async function(lotId) {
-  const reason = prompt('Lý do tiêu hủy (Quá hạn sử dụng / Hư hỏng nhiệt độ / Hư hỏng bao bì):', 'Quá hạn sử dụng');
+  const reason = prompt(t('Lý do tiêu hủy (Quá hạn sử dụng / Hư hỏng nhiệt độ / Hư hỏng bao bì):'), 'Quá hạn sử dụng');
   if (!reason) return;
   await api('/api/disposal/create', { method: 'POST', body: JSON.stringify({ lot_id: lotId, reason, witnesses: 'Quản lý kho & NV QC' }) });
   showToast('Đã lập Phiếu đề nghị tiêu hủy (FR-INV-14). Vào mục Tồn kho -> Tiêu hủy để phê duyệt.');
@@ -739,20 +740,20 @@ function renderInbound() {
   const skuSel = document.getElementById('asn-sku');
   const prevVal = skuSel.value;
   skuSel.innerHTML = allSkus.map(s =>
-    `<option value="${s.sku_code}">${s.sku_code} — ${s.name} (${s.temp_min}~${s.temp_max}°C)</option>`
-  ).join('') + `<option value="__OTHER__">+ Khác (Nhập sản phẩm / SKU mới)...</option>`;
+    `<option value="${s.sku_code}">${s.sku_code} — ${escAttr(skuDisplayName(s.sku_code, s.name))} (${s.temp_min}~${s.temp_max}°C)</option>`
+  ).join('') + `<option value="__OTHER__">${escAttr(t('+ Khác (Nhập sản phẩm / SKU mới)...'))}</option>`;
   if (prevVal && [...skuSel.options].some(o => o.value === prevVal)) skuSel.value = prevVal;
 
   const dl = document.getElementById('asn-sku-datalist');
   if (dl) {
     dl.innerHTML = allSkus.map(s =>
-      `<option value="${s.sku_code} — ${s.name}"></option><option value="${s.name} (${s.sku_code})"></option>`
+      `<option value="${s.sku_code} — ${escAttr(skuDisplayName(s.sku_code, s.name))}"></option><option value="${escAttr(skuDisplayName(s.sku_code, s.name))} (${s.sku_code})"></option>`
     ).join('');
   }
 
   const grpSel = document.getElementById('asn-new-sku-group');
   if (grpSel && appData.food_groups) {
-    grpSel.innerHTML = Object.entries(appData.food_groups).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+    grpSel.innerHTML = Object.entries(appData.food_groups).map(([k, v]) => `<option value="${k}">${escAttr(t(v))}</option>`).join('');
   }
   toggleCustomSkuBox();
 
@@ -764,23 +765,23 @@ function renderInbound() {
   document.getElementById('asn-tbody').innerHTML = appData.asns.map(a => {
     let actionHtml = '';
     if (a.status === 'pending_receive' && hasRole('admin', 'manager', 'receiver')) {
-      actionHtml = `<button class="btn btn-sm" onclick="fillMatch('${a.lot_code}', ${a.expected_weight_kg})">Đối chiếu nhận</button>
-                    <button class="btn btn-sm" onclick="reprintQR('${a.id}')">In lại QR (${a.qr_reprint_count})</button>`;
+      actionHtml = `<button class="btn btn-sm" onclick="fillMatch('${a.lot_code}', ${a.expected_weight_kg})">${escAttr(t('Đối chiếu nhận'))}</button>
+                    <button class="btn btn-sm" onclick="reprintQR('${a.id}')">${t('In lại QR ({count})', {count:a.qr_reprint_count})}</button>`;
     } else if (['matched_wait_qc', 'discrepancy_wait_qc'].includes(a.status) && hasRole('qc')) {
-      actionHtml = `<button class="btn btn-primary btn-sm" onclick="openQcModal('${a.id}')">Kiểm tra QC (FR-IN-05)</button>`;
+      actionHtml = `<button class="btn btn-primary btn-sm" onclick="openQcModal('${a.id}')">${escAttr(t('Kiểm tra QC (FR-IN-05)'))}</button>`;
     } else if (a.status === 'quarantined' && hasRole('manager')) {
-      actionHtml = `<button class="btn btn-danger btn-sm" onclick="decideQuarantine('${a.id}', 'tra_ncc')">Trả NCC</button>
-                    <button class="btn btn-sm" onclick="decideQuarantine('${a.id}', 'tai_kiem')">Tái kiểm</button>`;
+      actionHtml = `<button class="btn btn-danger btn-sm" onclick="decideQuarantine('${a.id}', 'tra_ncc')">${escAttr(t('Trả NCC'))}</button>
+                    <button class="btn btn-sm" onclick="decideQuarantine('${a.id}', 'tai_kiem')">${escAttr(t('Tái kiểm'))}</button>`;
     } else if (a.status === 'qc_passed' && hasRole('admin', 'manager', 'putaway')) {
-      actionHtml = `<button class="btn btn-primary btn-sm" onclick="openPutawayModal('${a.id}')">Gợi ý &amp; Cất hàng (FR-IN-09..12)</button>`;
+      actionHtml = `<button class="btn btn-primary btn-sm" onclick="openPutawayModal('${a.id}')">${escAttr(t('Gợi ý & Cất hàng (FR-IN-09..12)'))}</button>`;
     } else if (a.status === 'putaway_done') {
-      actionHtml = `<span class="badge badge-success">Hoàn tất</span>`;
+      actionHtml = `<span class="badge badge-success">${escAttr(t('Hoàn tất'))}</span>`;
     }
     return `
       <tr>
         <td><div style="display:flex;align-items:center;gap:8px;">${qrPreview(a.qr_svg, a.lot_code, a.qr_content, a.qr_url)}<div><strong>${a.lot_code}</strong></div></div></td>
         <td><strong>${a.asn_code}</strong><div style="font-size:12px;color:var(--text-muted);">${a.supplier}</div></td>
-        <td>${a.sku_code}<div style="font-size:12px;color:var(--text-muted);">${a.received_weight_kg || a.expected_weight_kg} kg • ${a.pallet_volume_m3} m³ • HSD ${a.expiry_date}</div></td>
+        <td>${a.sku_code}<div style="font-size:12px;color:var(--text-muted);">${a.received_weight_kg || a.expected_weight_kg} kg • ${a.pallet_volume_m3} m³ • ${t('HSD')} ${a.expiry_date}</div></td>
         <td><span class="badge ${a.status === 'quarantined' || a.status === 'rejected' ? 'badge-danger' : a.status === 'putaway_done' ? 'badge-success' : 'badge-primary'}">${statusLabel(a.status)}</span>
             <div style="font-size:11px;color:var(--text-muted);">${a.discrepancy_note || a.defect_note || ''}</div>
         </td>
@@ -1024,28 +1025,28 @@ function renderInventory(isBackground = false) {
   // Safety Stock red banner (FR-INV-06)
   const lowSkus = appData.skus.filter(s => s.below_safety);
   document.getElementById('safety-alert-banner').innerHTML = lowSkus.length
-    ? `<div class="alert-item critical"><div><strong>CẢNH BÁO ĐỎ SAFETY STOCK (FR-INV-06):</strong> ${lowSkus.map(s => `${s.name} (${s.available_kg}/${s.safety_stock_kg}kg)`).join(' • ')}</div></div>`
+    ? `<div class="alert-item critical"><div><strong>${escAttr(t('CẢNH BÁO ĐỎ SAFETY STOCK (FR-INV-06):'))}</strong> ${lowSkus.map(s => `${escAttr(skuDisplayName(s.sku_code, s.name))} (${s.available_kg}/${s.safety_stock_kg}kg)`).join(' • ')}</div></div>`
     : '';
 
   renderInventoryRows(appData.inventory);
 
   // SKU Form groups & incompatibility checkboxes
   const fgEntries = Object.entries(appData.food_groups);
-  document.getElementById('sku-group').innerHTML = fgEntries.map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  document.getElementById('sku-group').innerHTML = fgEntries.map(([k, v]) => `<option value="${k}">${escAttr(t(v))}</option>`).join('');
   document.getElementById('sku-incompat-boxes').innerHTML = fgEntries.map(([k, v]) => `
-    <label style="display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" name="incompat" value="${k}" /> ${v}</label>
+    <label style="display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" name="incompat" value="${k}" /> ${escAttr(t(v))}</label>
   `).join('');
 
   document.getElementById('sku-tbody').innerHTML = appData.skus.map(s => `
     <tr class="${s.below_safety ? 'row-danger' : ''}">
       <td><strong>${s.sku_code}</strong></td>
-      <td>${s.name} <span class="badge badge-primary">ABC: ${s.abc_class}</span></td>
-      <td>${s.food_group_label}<div style="font-size:11px;color:var(--text-muted);">Cấm cạnh: ${s.incompatible_groups.join(', ') || 'Không'}</div></td>
+      <td>${escAttr(skuDisplayName(s.sku_code, s.name))} <span class="badge badge-primary">ABC: ${s.abc_class}</span></td>
+      <td>${escAttr(t(s.food_group_label))}<div style="font-size:11px;color:var(--text-muted);">${escAttr(t('Cấm cạnh: {groups}', {groups:s.incompatible_groups.map(g => t(appData.food_groups[g] || g)).join(', ') || t('Không')}))}</div></td>
       <td>${s.temp_min}°C ~ ${s.temp_max}°C</td>
       <td><strong>${s.available_kg} kg</strong></td>
       <td>${s.safety_stock_kg} kg</td>
-      <td><span class="badge ${s.active ? 'badge-success' : 'badge-danger'}">${s.active ? 'Active' : 'Inactive'}</span></td>
-      <td><button class="btn btn-sm" onclick="toggleSku('${s.sku_code}')">${s.active ? 'Vô hiệu hóa' : 'Kích hoạt'}</button></td>
+      <td><span class="badge ${s.active ? 'badge-success' : 'badge-danger'}">${statusLabel(s.active ? 'active' : 'inactive')}</span></td>
+      <td><button class="btn btn-sm" onclick="toggleSku('${s.sku_code}')">${t(s.active ? 'Vô hiệu hóa' : 'Kích hoạt')}</button></td>
     </tr>
   `).join('');
 
@@ -1053,20 +1054,20 @@ function renderInventory(isBackground = false) {
   const cycleBody = document.getElementById('cycle-tbody');
   // Background updates must not remove the inline correction fields while editing.
   if (!isBackground || !cycleBody.contains(document.activeElement)) {
-    cycleBody.innerHTML = appData.cycle_counts.map(t => `
+    cycleBody.innerHTML = appData.cycle_counts.map(task => `
     <tr>
-      <td><strong>${t.id}</strong></td>
-      <td>${t.bin_id}</td>
-      <td>${t.lot_code} (Nhóm ${t.abc_class})</td>
-      <td>${t.actual_weight_kg !== null ? t.actual_weight_kg + ' kg' : `<input type="number" id="cc-w-${t.id}" placeholder="Nhập SL đếm" style="width:95px;padding:4px;" />`}</td>
-      <td>${t.status === 'pending' ? 'Ẩn (Kiểm mù)' : `${t.diff_kg} kg (${t.diff_pct}%)`}</td>
-      <td>${t.status === 'pending' ? `<input type="text" id="cc-r-${t.id}" placeholder="Lý do nếu lệch" style="width:120px;padding:4px;" />` : (t.reason || '-')}</td>
-      <td><span class="badge ${t.status === 'pending_approval' ? 'badge-warning' : t.status === 'approved' || t.status === 'matched' ? 'badge-success' : 'badge-primary'}">${statusLabel(t.status)}</span></td>
+      <td><strong>${task.id}</strong></td>
+      <td>${task.bin_id}</td>
+      <td>${task.lot_code} (${t('Nhóm {group}', {group:task.abc_class})})</td>
+      <td>${task.actual_weight_kg !== null ? task.actual_weight_kg + ' kg' : `<input type="number" id="cc-w-${task.id}" placeholder="${escAttr(t('Nhập SL đếm'))}" style="width:95px;padding:4px;" />`}</td>
+      <td>${task.status === 'pending' ? t('Ẩn (Kiểm mù)') : `${task.diff_kg} kg (${task.diff_pct}%)`}</td>
+      <td>${task.status === 'pending' ? `<input type="text" id="cc-r-${task.id}" placeholder="${escAttr(t('Lý do nếu lệch'))}" style="width:120px;padding:4px;" />` : (task.reason || '-')}</td>
+      <td><span class="badge ${task.status === 'pending_approval' ? 'badge-warning' : task.status === 'approved' || task.status === 'matched' ? 'badge-success' : 'badge-primary'}">${statusLabel(task.status)}</span></td>
       <td>
-        ${t.status === 'pending' && hasRole('admin', 'manager', 'auditor') ? `<button class="btn btn-primary btn-sm" onclick="submitCycle('${t.id}', '${t.bin_id}')">Gửi đếm</button><p id="cc-error-${t.id}" role="alert" style="color:var(--danger)"></p>` : ''}
-        ${t.status === 'pending_approval' && hasRole('admin', 'manager') ? `
-          <button class="btn btn-primary btn-sm" onclick="approveCycle('${t.id}', true)">Duyệt</button>
-          <button class="btn btn-danger btn-sm" onclick="approveCycle('${t.id}', false)">Từ chối</button>
+        ${task.status === 'pending' && hasRole('admin', 'manager', 'auditor') ? `<button class="btn btn-primary btn-sm" onclick="submitCycle('${task.id}', '${task.bin_id}')">${escAttr(t('Gửi đếm'))}</button><p id="cc-error-${task.id}" role="alert" style="color:var(--danger)"></p>` : ''}
+        ${task.status === 'pending_approval' && hasRole('admin', 'manager') ? `
+          <button class="btn btn-primary btn-sm" onclick="approveCycle('${task.id}', true)">${escAttr(t('Duyệt'))}</button>
+          <button class="btn btn-danger btn-sm" onclick="approveCycle('${task.id}', false)">${escAttr(t('Từ chối'))}</button>
         ` : ''}
       </td>
     </tr>
@@ -1077,21 +1078,21 @@ function renderInventory(isBackground = false) {
   // Transfers & Disposals
   document.getElementById('transfers-list').innerHTML = appData.transfers.length
     ? appData.transfers.map(tr => `<div class="suggestion-card" style="margin-top:0;"><div><strong>${tr.id}</strong>: ${tr.lot_code} (${tr.sku_name}) — ${tr.from_bin} &rarr; ${tr.to_bin} (${tr.weight_kg}kg)</div><span class="badge badge-success">${statusLabel(tr.status)}</span></div>`).join('')
-    : `<p style="font-size:13px;color:var(--text-muted);">Chưa có lệnh luân chuyển nội bộ nào.</p>`;
+    : `<p style="font-size:13px;color:var(--text-muted);">${t('Chưa có lệnh luân chuyển nội bộ nào.')}</p>`;
 
   document.getElementById('disposal-tbody').innerHTML = appData.disposals.map(d => `
     <tr>
       <td><strong>${d.id}</strong></td>
-      <td>${d.lot_code} (${d.sku_name})</td>
+      <td>${d.lot_code} (${escAttr(skuDisplayName(d.sku_code, d.sku_name))})</td>
       <td>${d.bin_id}</td>
       <td>${d.weight_kg} kg</td>
       <td>${d.reason}</td>
       <td><span class="badge ${d.status === 'approved' ? 'badge-success' : d.status === 'rejected' ? 'badge-danger' : 'badge-warning'}">${statusLabel(d.status)}</span></td>
       <td>
         ${d.status === 'pending' ? `
-          <button class="btn btn-primary btn-sm" onclick="approveDisposal('${d.id}', true)">Duyệt hủy</button>
-          <button class="btn btn-sm" onclick="approveDisposal('${d.id}', false)">Từ chối</button>
-        ` : `<button class="btn btn-sm" onclick="downloadReport('disposal', 'pdf', '${d.id}')">Tải PDF</button>`}
+          <button class="btn btn-primary btn-sm" onclick="approveDisposal('${d.id}', true)">${escAttr(t('Duyệt hủy'))}</button>
+          <button class="btn btn-sm" onclick="approveDisposal('${d.id}', false)">${escAttr(t('Từ chối'))}</button>
+        ` : `<button class="btn btn-sm" onclick="downloadReport('disposal', 'pdf', '${d.id}')">${escAttr(t('Tải PDF'))}</button>`}
       </td>
     </tr>
   `).join('');
@@ -1116,12 +1117,12 @@ function renderInventoryRows(rows) {
       <tr>
         <td>${qrPreview(r.qr_svg, r.lot_code, r.qr_content, r.qr_url)}</td>
         <td><strong>${r.lot_code}</strong><div style="font-size:11px;color:var(--text-muted);">${r.sku_code} (ABC: ${r.abc_class})</div></td>
-        <td>${r.sku_name}<div style="font-size:11px;color:var(--text-muted);">${r.food_group}</div></td>
-        <td><span class="badge badge-primary">${r.bin_id}</span><div style="font-size:11px;color:var(--text-muted);">Khu ${r.zone_id} • Dãy ${r.row_num} • Tầng ${r.level_num}</div></td>
-        <td><strong>${r.weight_kg} kg</strong><div style="font-size:11px;color:var(--text-muted);">${r.volume_m3} m³ • Lưu ${r.days_in_storage} ngày</div></td>
-        <td>${r.expiry_date}<div style="font-size:11px;color:var(--text-muted);">Còn ${r.days_to_expiry} ngày</div></td>
-        <td><span class="badge ${stBadge}">${statusLabel(r.status)}</span> ${r.bin_quarantined ? '<span class="badge badge-purple">Ô Cách ly</span>' : ''}</td>
-        <td><button class="btn btn-sm" onclick="openBinModal('${r.bin_id}')">Chi tiết ô</button></td>
+        <td>${escAttr(skuDisplayName(r.sku_code, r.sku_name))}<div style="font-size:11px;color:var(--text-muted);">${escAttr(t(appData.food_groups[r.food_group] || r.food_group))}</div></td>
+        <td><span class="badge badge-primary">${r.bin_id}</span><div style="font-size:11px;color:var(--text-muted);">${t('Khu {zone} • Dãy {row} • Tầng {level}', {zone:r.zone_id, row:r.row_num, level:r.level_num})}</div></td>
+        <td><strong>${r.weight_kg} kg</strong><div style="font-size:11px;color:var(--text-muted);">${r.volume_m3} m³ • ${t('Lưu {days} ngày', {days:r.days_in_storage})}</div></td>
+        <td>${r.expiry_date}<div style="font-size:11px;color:var(--text-muted);">${t('Còn {days} ngày', {days:r.days_to_expiry})}</div></td>
+        <td><span class="badge ${stBadge}">${statusLabel(r.status)}</span> ${r.bin_quarantined ? `<span class="badge badge-purple">${t('Ô Cách ly')}</span>` : ''}</td>
+        <td><button class="btn btn-sm" onclick="openBinModal('${r.bin_id}')">${escAttr(t('Chi tiết ô'))}</button></td>
       </tr>
     `;
   }).join('');
@@ -1416,16 +1417,16 @@ window.shipOrder = async function(oid) {
 // ---------------------------------------------------------------------------
 function renderBottlenecks() {
   const bn = appData.bottlenecks;
-  document.getElementById('dock-time-label').textContent = `Thời gian nhận hàng trung bình toàn kho (Cửa nhận): ${bn.dock_avg_receiving_sec} giây`;
+  document.getElementById('dock-time-label').textContent = t('Thời gian nhận hàng trung bình toàn kho (Cửa nhận): {sec} giây', {sec:bn.dock_avg_receiving_sec});
 
   const bnHtml = bn.zones.map(z => `
     <div class="alert-item ${z.has_bottleneck ? 'critical' : ''}" style="border-left-color: ${z.has_bottleneck ? 'var(--danger)' : 'var(--success)'};">
       <div>
-        <strong>${z.zone_name}</strong> — Đầy: ${z.fill_pct}% | TB Cất/Lấy: ${z.avg_ops_sec}s | Lỗi nhiệt: ${z.temp_anomaly_count}
+        <strong>${escAttr(t(z.zone_name))}</strong> — ${t('Đầy: {fill}% | TB Cất/Lấy: {sec}s | Lỗi nhiệt: {faults}', {fill:z.fill_pct, sec:z.avg_ops_sec, faults:z.temp_anomaly_count})}
         <div style="margin-top:4px;">
           ${z.bottleneck_types.length
-            ? z.bottleneck_types.map(t => `<span class="badge badge-danger" style="margin-right:4px;">${t}</span>`).join('')
-            : '<span class="badge badge-success">Vận hành ổn định</span>'}
+            ? z.bottleneck_types.map(kind => `<span class="badge badge-danger" style="margin-right:4px;">${escAttr(t(kind))}</span>`).join('')
+            : `<span class="badge badge-success">${t('Vận hành ổn định')}</span>`}
         </div>
       </div>
     </div>
@@ -1438,36 +1439,36 @@ function renderBottlenecks() {
     ? appData.rebalance.map(r => `
         <div class="suggestion-card" style="margin-top:0;">
           <div><strong>${r.sku_name}</strong> (${r.lot_code}, ${r.weight_kg}kg)<div style="font-size:12px;color:var(--text-muted);">${r.from_bin} (${r.from_fill}%) &rarr; ${r.to_bin} (${r.to_fill}%)</div></div>
-          ${hasRole('manager') ? `<button class="btn btn-primary btn-sm" onclick="quickRebalance('${r.lot_id}','${r.to_bin}')">Lập lệnh điều chuyển</button>` : ''}
+          ${hasRole('manager') ? `<button class="btn btn-primary btn-sm" onclick="quickRebalance('${r.lot_id}','${r.to_bin}')">${t('Lập lệnh điều chuyển')}</button>` : ''}
         </div>
       `).join('')
-    : '<p style="font-size:13px;color:var(--text-muted);">Tải trọng các kệ đang cân bằng.</p>';
+    : `<p style="font-size:13px;color:var(--text-muted);">${t('Tải trọng các kệ đang cân bằng.')}</p>`;
 
   document.getElementById('low-fill-list').innerHTML = appData.low_fill_consolidation.length
     ? appData.low_fill_consolidation.map(c => `
         <div class="suggestion-card" style="margin-top:0;">
-          <div><strong>Ô ${c.from_bin} (${c.from_fill}% &lt; 30%)</strong><div style="font-size:12px;color:var(--text-muted);">${c.sku_name} (${c.weight_kg}kg)${c.to_bin ? ` &rarr; Gợi ý dồn sang ${c.to_bin} (${c.to_fill}%)` : ''}</div></div>
-          ${c.to_bin && hasRole('manager') ? `<button class="btn btn-sm" onclick="quickRebalance('${c.lot_id}','${c.to_bin}')">Lập lệnh dồn hàng</button>` : ''}
+          <div><strong>${escAttr(t('Ô {bin} ({fill}% < 30%)', {bin:c.from_bin, fill:c.from_fill}))}</strong><div style="font-size:12px;color:var(--text-muted);">${c.sku_name} (${c.weight_kg}kg)${c.to_bin ? ` &rarr; ${t('Gợi ý dồn sang {bin} ({fill}%)', {bin:c.to_bin, fill:c.to_fill})}` : ''}</div></div>
+          ${c.to_bin && hasRole('manager') ? `<button class="btn btn-sm" onclick="quickRebalance('${c.lot_id}','${c.to_bin}')">${t('Lập lệnh dồn hàng')}</button>` : ''}
         </div>
       `).join('')
-    : '<p style="font-size:13px;color:var(--text-muted);">Không có ô kệ lấp đầy dưới 30%.</p>';
+    : `<p style="font-size:13px;color:var(--text-muted);">${t('Không có ô kệ lấp đầy dưới 30%.')}</p>`;
 }
 
 window.quickRebalance = async function(lotId, toBin) {
   await api('/api/transfer/create', { method: 'POST', body: JSON.stringify({ lot_id: lotId, to_bin: toBin, execute_now: false }) });
-  showToast(`Đã lập lệnh chuyển sang ô ${toBin}.`);
+  showToast(t('Đã lập lệnh chuyển sang ô {id}.', {id:toBin}));
   await fetchDashboard();
 };
 
 function renderAlerts() {
   const renderList = (list) => list.length
-    ? list.map(a => `
+    ? list.map(a => { const label = localizedWarehouseAlert(a); return `
         <div class="alert-item ${a.severity} ${a.acknowledged ? 'acked' : ''}">
-          <div><strong>${a.title}</strong><div style="font-size:12px;color:var(--text-muted);">${a.message}</div></div>
-          ${a.acknowledged ? '<span class="badge badge-success">Đã xử lý</span>' : hasRole('admin', 'manager') ? `<button class="btn btn-sm" onclick="ackAlert('${a.id}')">Xác nhận</button>` : ''}
+          <div><strong>${escAttr(label.title)}</strong><div style="font-size:12px;color:var(--text-muted);">${escAttr(label.message)}</div></div>
+          ${a.acknowledged ? `<span class="badge badge-success">${t('Đã xử lý')}</span>` : hasRole('admin', 'manager') ? `<button class="btn btn-sm" onclick="ackAlert('${a.id}')">${t('Xác nhận')}</button>` : ''}
         </div>
-      `).join('')
-    : '<p style="font-size:13px;color:var(--text-muted);">Không có cảnh báo.</p>';
+      `; }).join('')
+    : `<p style="font-size:13px;color:var(--text-muted);">${t('Không có cảnh báo.')}</p>`;
 
   document.getElementById('overview-alerts-list').innerHTML = renderList(appData.alerts.filter(a => !a.acknowledged).slice(0, 4));
   document.getElementById('full-alerts-list').innerHTML = renderList(appData.alerts);

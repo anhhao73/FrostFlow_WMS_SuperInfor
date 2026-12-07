@@ -25,9 +25,33 @@ function playErrorBeep() {
   } catch (_) {}
 }
 
+
+function mErrorText(message) {
+  if (typeof message !== 'string') return t('Lỗi thao tác');
+  if (language !== 'vi') {
+    const patterns = [
+      [/^Mã vị trí '(?<code>.*)' không tồn tại\. Vui lòng quét lại\.$/,
+        "Mã vị trí '{code}' không tồn tại. Vui lòng quét lại."],
+      [/^CẢNH BÁO ĐỎ: Sai mã hàng \((?<actual>.+) ≠ (?<expected>.+)\)! Từ chối tiếp nhận\.$/,
+        'CẢNH BÁO ĐỎ: Sai mã hàng ({actual} ≠ {expected})! Từ chối tiếp nhận.'],
+      [/^Chênh lệch (?<percent>[\d.]+)% \(>10%\)! Bắt buộc nhập lý do nghi vấn \(FR-INV-10\)\.$/,
+        'Chênh lệch {percent}% (>10%)! Bắt buộc nhập lý do nghi vấn (FR-INV-10).'],
+      [/^Sai vị trí gợi ý! Hệ thống đã giữ chỗ ô (?<expected>[^,]+), bạn vừa quét (?<actual>[^.]+)\. Vui lòng quét đúng ô (?<required>[^ ]+) hoặc hủy để gợi ý lại\.$/,
+        'Sai vị trí gợi ý! Hệ thống đã giữ chỗ ô {expected}, bạn vừa quét {actual}. Vui lòng quét đúng ô {required} hoặc hủy để gợi ý lại.'],
+      [/^SAI LÔ FEFO \(FR-INV-07\): Bạn vừa quét '(?<code>.*)', hệ thống yêu cầu lấy đúng lô FEFO '(?<lot>[^']+)' tại ô (?<bin>[^ ]+) \(Tầng (?<level>\d+)\)!$/,
+        "SAI LÔ FEFO (FR-INV-07): Bạn vừa quét '{code}', hệ thống yêu cầu lấy đúng lô FEFO '{lot}' tại ô {bin} (Tầng {level})!"],
+    ];
+    for (const [pattern, label] of patterns) {
+      const match = message.match(pattern);
+      if (match) return t(label, match.groups);
+    }
+  }
+  return t(message);
+}
+
 function mToast(msg, isError = false) {
   const el = document.getElementById('m-toast');
-  el.textContent = t(msg);
+  el.textContent = isError ? mErrorText(msg) : t(msg);
   el.className = `toast-banner show ${isError ? 'error' : 'ok'}`;
   if (isError) playErrorBeep();
   setTimeout(() => el.classList.remove('show'), 4500);
@@ -58,7 +82,7 @@ async function mApi(url, opts = {}) {
 // Offline Toggle & Queue (NFR-MIS-09)
 document.getElementById('m-offline-toggle').addEventListener('click', async () => {
   isOffline = !isOffline;
-  document.getElementById('m-offline-toggle').textContent = isOffline ? 'Offline' : 'Online';
+  document.getElementById('m-offline-toggle').textContent = isOffline ? t('Offline') : t('Online');
   document.getElementById('m-offline-banner').style.display = isOffline ? 'block' : 'none';
   if (!isOffline) await syncOfflineQueue();
   renderOfflineQueue();
@@ -74,8 +98,8 @@ function renderOfflineQueue() {
   if (!q.length) { box.innerHTML = ''; return; }
   box.innerHTML = `
     <div class="alert-item warning">
-      <div><strong>${q.length} lượt quét chờ đồng bộ (NFR-MIS-09)</strong></div>
-      ${!isOffline ? `<button class="btn btn-primary btn-sm" onclick="syncOfflineQueue()">Đồng bộ ngay</button>` : ''}
+      <div><strong>${t('{count} lượt quét chờ đồng bộ (NFR-MIS-09)', {count: q.length})}</strong></div>
+      ${!isOffline ? `<button class="btn btn-primary btn-sm" onclick="syncOfflineQueue()">${t('Đồng bộ ngay')}</button>` : ''}
     </div>
   `;
 }
@@ -95,10 +119,10 @@ window.syncOfflineQueue = async function() {
   }
   if (remaining.length) {
     localStorage.setItem('frostflow_offline_queue', JSON.stringify(remaining));
-    mToast(`Đã đồng bộ ${synced} bản ghi, còn ${remaining.length} bản ghi lỗi được giữ lại!`, true);
+    mToast(t('Đã đồng bộ {done} bản ghi, còn {failed} bản ghi lỗi được giữ lại!', {done: synced, failed: remaining.length}), true);
   } else {
     localStorage.removeItem('frostflow_offline_queue');
-    mToast(`Đã đồng bộ ${synced} bản ghi quét nhận hàng ngoại tuyến!`);
+    mToast(t('Đã đồng bộ {count} bản ghi quét nhận hàng ngoại tuyến!', {count: synced}));
   }
   renderOfflineQueue();
   await loadMobileData();
@@ -107,7 +131,7 @@ window.syncOfflineQueue = async function() {
 window.addEventListener('online', async () => {
   if (isOffline) {
     isOffline = false;
-    document.getElementById('m-offline-toggle').textContent = 'Online';
+    document.getElementById('m-offline-toggle').textContent = t('Online');
     document.getElementById('m-offline-banner').style.display = 'none';
     await syncOfflineQueue();
   }
@@ -115,7 +139,7 @@ window.addEventListener('online', async () => {
 
 window.addEventListener('offline', () => {
   isOffline = true;
-  document.getElementById('m-offline-toggle').textContent = 'Offline';
+  document.getElementById('m-offline-toggle').textContent = t('Offline');
   document.getElementById('m-offline-banner').style.display = 'block';
   renderOfflineQueue();
 });
@@ -191,48 +215,48 @@ function renderMobile() {
   document.getElementById('m-role-info').textContent = `${mData.user.full_name} (${t(mData.user.role_label)})`;
   const kpi = mData.kpi;
   document.getElementById('m-kpi-grid').innerHTML = `
-    <div class="card" style="padding: 12px;"><div class="kpi-label">Lấp đầy</div><div class="kpi-val" style="font-size: 21px;">${kpi.fill_rate_pct}%</div></div>
-    <div class="card" style="padding: 12px;"><div class="kpi-label">Cảnh báo</div><div class="kpi-val" style="font-size: 21px; color: var(--danger);">${kpi.active_alerts}</div></div>
+    <div class="card" style="padding: 12px;"><div class="kpi-label">${t('Lấp đầy')}</div><div class="kpi-val" style="font-size: 21px;">${kpi.fill_rate_pct}%</div></div>
+    <div class="card" style="padding: 12px;"><div class="kpi-label">${t('Cảnh báo')}</div><div class="kpi-val" style="font-size: 21px; color: var(--danger);">${kpi.active_alerts}</div></div>
   `;
 
   document.getElementById('m-zone-summary').innerHTML = mData.zones.map(z => `
     <div class="suggestion-card" style="margin-top: 0;">
-      <div><strong>${z.name}</strong><div style="font-size: 12px; color: var(--text-muted);">Nhiệt: ${z.current_temp}°C</div></div>
+      <div><strong>${t(z.name)}</strong><div style="font-size: 12px; color: var(--text-muted);">${t('Nhiệt:')} ${z.current_temp}°C</div></div>
       <span class="badge ${z.fill_pct >= 80 ? 'badge-danger' : 'badge-primary'}">${z.fill_pct}%</span>
     </div>
   `).join('');
 
   const pendingTrf = mData.transfers.filter(t => allowed.putaway && t.status === 'pending');
   document.getElementById('m-transfer-list').innerHTML = pendingTrf.length
-    ? pendingTrf.map(t => `
+    ? pendingTrf.map(transfer => `
         <div class="suggestion-card">
-          <div><strong>${t.lot_code}</strong>: ${t.from_bin} &rarr; ${t.to_bin}</div>
-          <button class="btn btn-primary btn-touch" onclick="mCompleteTrf('${t.id}','${t.from_bin}','${t.to_bin}')">Xác nhận chuyển</button>
+          <div><strong>${transfer.lot_code}</strong>: ${transfer.from_bin} &rarr; ${transfer.to_bin}</div>
+          <button class="btn btn-primary btn-touch" onclick="mCompleteTrf('${transfer.id}','${transfer.from_bin}','${transfer.to_bin}')">${t('Xác nhận chuyển')}</button>
         </div>
       `).join('')
-    : '<p style="font-size:12px;color:var(--text-muted);">Không có lệnh luân chuyển chờ.</p>';
+    : `<p style="font-size:12px;color:var(--text-muted);">${t('Không có lệnh luân chuyển chờ.')}</p>`;
 
   // QC List
   const waitQc = mData.asns.filter(a => role === 'qc' && ['matched_wait_qc', 'discrepancy_wait_qc'].includes(a.status));
   document.getElementById('m-qc-list').innerHTML = waitQc.length
     ? waitQc.map(a => `
         <div class="suggestion-card" style="margin-top:0;">
-          <div><strong>${a.lot_code}</strong> (${a.sku_code})<div style="font-size:12px;color:var(--text-muted);">Chuẩn: ${a.req_temp_min}~${a.req_temp_max}°C</div></div>
-          <button class="btn btn-primary btn-touch" onclick="mDoQc('${a.id}', ${a.req_temp_min + 1})">Đo QC</button>
+          <div><strong>${a.lot_code}</strong> (${a.sku_code})<div style="font-size:12px;color:var(--text-muted);">${t('Chuẩn:')} ${a.req_temp_min}~${a.req_temp_max}°C</div></div>
+          <button class="btn btn-primary btn-touch" onclick="mDoQc('${a.id}', ${a.req_temp_min + 1})">${t('Đo QC')}</button>
         </div>
       `).join('')
-    : '<p style="font-size:12px;color:var(--text-muted);">Không có lô chờ QC.</p>';
+    : `<p style="font-size:12px;color:var(--text-muted);">${t('Không có lô chờ QC.')}</p>`;
 
   // Putaway List
   const waitPut = mData.asns.filter(a => a.status === 'qc_passed');
   document.getElementById('m-putaway-list').innerHTML = waitPut.length
     ? waitPut.map(a => `
         <div class="suggestion-card" style="margin-top:0;">
-          <div><strong>${a.lot_code}</strong> (${a.sku_code} • ${a.received_weight_kg || a.expected_weight_kg}kg)</div>
-          <button class="btn btn-primary btn-touch" onclick="mSuggestAndPut('${a.id}')">Gợi ý &amp; Cất kệ</button>
+          <div><strong>${a.lot_code}</strong> (${a.sku_code} • ${a.received_weight_kg || a.expected_weight_kg} kg)</div>
+          <button class="btn btn-primary btn-touch" onclick="mSuggestAndPut('${a.id}')">${t('Gợi ý & Cất kệ')}</button>
         </div>
       `).join('')
-    : '<p style="font-size:12px;color:var(--text-muted);">Không có lô Đạt QC chờ cất.</p>';
+    : `<p style="font-size:12px;color:var(--text-muted);">${t('Không có lô Đạt QC chờ cất.')}</p>`;
 
   // Picking FEFO List (>=48px touch)
   const pickOrders = mData.orders.filter(o => o.status === 'fefo_assigned');
@@ -244,28 +268,29 @@ function renderMobile() {
           <div class="suggestion-card" style="margin-top:0;">
             <div>
               <strong>${o.order_code}</strong> — ${t('Ô')} <strong>${nx.bin_id}</strong> (${t('Tầng')} ${nx.level_num})
-              <div style="font-size:12px;color:var(--text-muted);">Lô FEFO: <strong>${nx.lot_code}</strong> (${nx.take_kg}kg)</div>
+              <div style="font-size:12px;color:var(--text-muted);">${t('Lô FEFO:')} <strong>${nx.lot_code}</strong> (${nx.take_kg} kg)</div>
             </div>
-            <button class="btn btn-primary btn-touch" onclick="mPick('${o.id}', '${nx.lot_code}')">Quét Lấy</button>
+            <button class="btn btn-primary btn-touch" onclick="mPick('${o.id}', '${nx.lot_code}')">${t('Quét Lấy')}</button>
           </div>
         `;
       }).join('')
-    : '<p style="font-size:12px;color:var(--text-muted);">Không có đơn chờ lấy hàng.</p>';
+    : `<p style="font-size:12px;color:var(--text-muted);">${t('Không có đơn chờ lấy hàng.')}</p>`;
 
   // Cycle Count
   const ccPending = mData.cycle_counts.filter(c => c.status === 'pending');
   document.getElementById('m-cycle-list').innerHTML = ccPending.length
     ? ccPending.map(c => `
         <div class="suggestion-card" style="margin-top:0;">
-          <div><strong>${c.bin_id}</strong> • ${c.lot_code} (Nhóm ${c.abc_class})</div>
-          <button class="btn btn-touch" onclick="mCycle('${c.id}','${c.bin_id}')">Nhập SL đếm</button>
+          <div><strong>${c.bin_id}</strong> • ${c.lot_code} (${t('Nhóm')} ${c.abc_class})</div>
+          <button class="btn btn-touch" onclick="mCycle('${c.id}','${c.bin_id}')">${t('Nhập SL đếm')}</button>
         </div>
       `).join('')
-    : '<p style="font-size:12px;color:var(--text-muted);">Đã hoàn tất kiểm kê ca này.</p>';
+    : `<p style="font-size:12px;color:var(--text-muted);">${t('Đã hoàn tất kiểm kê ca này.')}</p>`;
 
-  document.getElementById('m-alerts-list').innerHTML = mData.alerts.filter(a => !a.acknowledged).map(a => `
-    <div class="alert-item ${a.severity}"><div><strong>${a.title}</strong><div style="font-size:12px;">${a.message}</div></div></div>
-  `).join('');
+  document.getElementById('m-alerts-list').innerHTML = mData.alerts.filter(a => !a.acknowledged).map(a => {
+    const text = typeof localizedWarehouseAlert === 'function' ? localizedWarehouseAlert(a) : a;
+    return `<div class="alert-item ${a.severity}"><div><strong>${t(text.title)}</strong><div style="font-size:12px;">${text.message}</div></div></div>`;
+  }).join('');
 
   renderOfflineQueue();
 }
@@ -278,7 +303,7 @@ document.getElementById('m-match-form').addEventListener('submit', async (e) => 
   const weight = document.getElementById('m-match-w');
   const error = document.getElementById('m-match-error');
   const fail = (input, msg) => {
-    error.textContent = msg;
+    error.textContent = mErrorText(msg);
     input.focus();
   };
   error.textContent = '';
@@ -313,7 +338,7 @@ function mobileAsk(label, initial, parse, isValid, message) {
   let value = initial;
   let error = '';
   for (;;) {
-    const input = prompt(error ? `${error}\n\n${label}` : label, value);
+    const input = prompt(error ? `${mErrorText(error)}\n\n${mErrorText(label)}` : mErrorText(label), value);
     if (input === null) return null;
     const parsed = parse(input);
     if (isValid(parsed)) return parsed;
@@ -325,7 +350,7 @@ function mobileAsk(label, initial, parse, isValid, message) {
 async function mobileScanRetry(label, submit, canRetry) {
   let error = '';
   for (;;) {
-    const code = mobileAsk(error ? `${error}\n\n${label}` : label, '',
+    const code = mobileAsk(error ? `${mErrorText(error)}\n\n${label}` : label, '',
       input => input.trim(), value => value.length > 0, 'Mã không được để trống. Nhập hoặc quét lại.');
     if (code === null) return null;
     try {
@@ -353,16 +378,16 @@ window.mSuggestAndPut = async function(asnId) {
   const res = await mApi('/api/putaway/suggest', { method: 'POST', body: JSON.stringify({ asn_id: asnId, reserve: true }) });
   if (res.status !== 'ok') return mToast('Không còn vị trí phù hợp (FR-IN-13)!', true);
   const top = res.reserved.bin_id;
-  const result = await mobileScanRetry(`Nhập/Quét mã ô đã giữ chỗ ${top} để xác nhận:`,
+  const result = await mobileScanRetry(t('Nhập/Quét mã ô đã giữ chỗ {code} để xác nhận:', {code: top}),
     scanned => mApi('/api/putaway/confirm', { method: 'POST', body: JSON.stringify({ asn_id: asnId, scanned_bin: scanned }) }),
     msg => /Mã vị trí.*không tồn tại|Sai vùng nhiệt|Sai vị trí gợi ý/i.test(msg));
   if (!result) return;
-  mToast(`Đã cất hàng vào ô ${top}!`);
+  mToast(t('Đã cất hàng vào ô {code}!', {code: top}));
   await loadMobileData();
 };
 
 window.mPick = async function(orderId, expectedLot) {
-  const result = await mobileScanRetry(`Quét mã vạch lô FEFO (Kỳ vọng: ${expectedLot}):`,
+  const result = await mobileScanRetry(t('Quét mã vạch lô FEFO (Kỳ vọng: {code}):', {code: expectedLot}),
     scanned => mApi('/api/order/pick', { method: 'POST', body: JSON.stringify({ order_id: orderId, scanned_lot: scanned }) }),
     msg => /SAI LÔ FEFO|Hết hạn\/Cách ly|đang ở trạng thái/i.test(msg));
   if (!result) return;
@@ -380,10 +405,10 @@ function mobileBinCode(raw) {
 }
 
 window.mCycle = async function(taskId, binId) {
-  const scannedBin = mobileAsk(`Quét hoặc nhập mã ô kiểm kê (${binId}):`, '', mobileBinCode,
-    code => code === binId, `Mã ô không khớp. Nhập hoặc quét lại ô ${binId}.`);
+  const scannedBin = mobileAsk(t('Quét hoặc nhập mã ô kiểm kê ({code}):', {code: binId}), '', mobileBinCode,
+    code => code === binId, t('Mã ô không khớp. Nhập hoặc quét lại ô {code}.', {code: binId}));
   if (scannedBin === null) return;
-  const actualWeight = mobileAsk(`Kiểm đếm mù tại ô ${binId}. Nhập khối lượng thực tế (kg):`, '', window.frostDecimal,
+  const actualWeight = mobileAsk(t('Kiểm đếm mù tại ô {code}. Nhập khối lượng thực tế (kg):', {code: binId}), '', window.frostDecimal,
     n => Number.isFinite(n) && n >= 0, 'Nhập lại khối lượng thực tế từ 0 kg trở lên.');
   if (actualWeight === null) return;
   const send = reason => mApi('/api/cycle/submit', { method: 'POST', body: JSON.stringify({ task_id: taskId, scanned_bin: scannedBin, actual_weight: actualWeight, reason }) });
@@ -400,11 +425,11 @@ window.mCycle = async function(taskId, binId) {
 };
 
 window.mCompleteTrf = async function(tid, fBin, tBin) {
-  const source = mobileAsk(`Quét hoặc nhập mã ô nguồn (${fBin}):`, '', mobileBinCode,
-    code => code === fBin, `Mã ô nguồn không khớp. Nhập hoặc quét lại ô ${fBin}.`);
+  const source = mobileAsk(t('Quét hoặc nhập mã ô nguồn ({code}):', {code: fBin}), '', mobileBinCode,
+    code => code === fBin, t('Mã ô nguồn không khớp. Nhập hoặc quét lại ô {code}.', {code: fBin}));
   if (source === null) return;
-  const destination = mobileAsk(`Quét hoặc nhập mã ô đích (${tBin}):`, '', mobileBinCode,
-    code => code === tBin, `Mã ô đích không khớp. Nhập hoặc quét lại ô ${tBin}.`);
+  const destination = mobileAsk(t('Quét hoặc nhập mã ô đích ({code}):', {code: tBin}), '', mobileBinCode,
+    code => code === tBin, t('Mã ô đích không khớp. Nhập hoặc quét lại ô {code}.', {code: tBin}));
   if (destination === null) return;
   try {
     await mApi('/api/transfer/complete', {
