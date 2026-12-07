@@ -16,7 +16,7 @@ function escAttr(str) {
 }
 
 function qrPreview(svg, code, detail = '', url = '') {
-  const inner = svg ? `${svg}<span>Phóng to QR</span>` : `<span>Xem QR</span>`;
+  const inner = svg ? `${svg}<span>${t('Phóng to QR')}</span>` : `<span>${t('Xem QR')}</span>`;
   return `<button type="button" class="qr-preview" data-code="${escAttr(code)}" data-detail="${escAttr(detail || code)}" data-url="${escAttr(url)}">
     ${inner}
   </button>`;
@@ -68,15 +68,7 @@ document.getElementById('qr-print').addEventListener('click', () => window.print
 function updateLiveClock() {
   const el = document.getElementById('live-clock');
   if (!el) return;
-  const now = new Date();
-  const days = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-  const dd = String(now.getDate()).padStart(2, '0');
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const yyyy = now.getFullYear();
-  const hh = String(now.getHours()).padStart(2, '0');
-  const mi = String(now.getMinutes()).padStart(2, '0');
-  const ss = String(now.getSeconds()).padStart(2, '0');
-  el.textContent = `${days[now.getDay()]}, ${dd}/${mm}/${yyyy} • ${hh}:${mi}:${ss}`;
+  el.textContent = localizedClock(new Date());
 }
 updateLiveClock();
 setInterval(updateLiveClock, 1000);
@@ -88,7 +80,7 @@ function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   localStorage.setItem('coldchain_theme', theme);
   const btn = document.getElementById('theme-toggle');
-  if (btn) btn.textContent = theme === 'dark' ? '☀️ Light' : '🌙 Dark';
+  if (btn) btn.textContent = theme === 'dark' ? `☀️ ${t('Light')}` : `🌙 ${t('Dark')}`;
 }
 applyTheme(localStorage.getItem('coldchain_theme') || 'light');
 document.getElementById('theme-toggle').addEventListener('click', () => {
@@ -113,7 +105,7 @@ function playErrorBeep() {
 
 function showToast(msg, isError = false) {
   const el = document.getElementById('toast');
-  el.textContent = msg;
+  el.textContent = t(msg);
   el.className = `toast-banner show ${isError ? 'error' : 'ok'}`;
   if (isError) playErrorBeep();
   setTimeout(() => { el.classList.remove('show'); }, 4500);
@@ -162,7 +154,7 @@ async function api(url, opts = {}) {
 }
 
 function fieldRetry(error, input, message) {
-  error.textContent = message;
+  error.textContent = t(message);
   input.focus();
 }
 
@@ -198,7 +190,7 @@ async function loadDemoAccounts() {
   const res = await fetch('/api/demo-accounts');
   const { accounts } = await res.json();
   document.getElementById('demo-role-pills').innerHTML = accounts.map(a => `
-    <button type="button" class="demo-pill" onclick="quickLogin('${a.username}')">${a.role_label} (${a.username})</button>
+    <button type="button" class="demo-pill" onclick="quickLogin('${a.username}')">${t(a.role_label)} (${a.username})</button>
   `).join('');
 }
 
@@ -393,7 +385,7 @@ function renderAll(isBackground = false) {
   const u = appData.user;
   const initials = getInitials(u.full_name);
   document.getElementById('user-display').textContent = u.full_name;
-  document.getElementById('role-display').textContent = u.role_label;
+  document.getElementById('role-display').textContent = t(u.role_label);
   const avatarEl = document.getElementById('avatar-initials');
   if (avatarEl) avatarEl.textContent = initials;
   document.getElementById('nav-rebalance-count').textContent = appData.rebalance.length;
@@ -1222,14 +1214,14 @@ document.getElementById('btn-export-disposal-pdf').addEventListener('click', (e)
 // ---------------------------------------------------------------------------
 function renderOutbound() {
   document.getElementById('ord-sku').innerHTML = appData.skus.filter(s => s.active).map(s =>
-    `<option value="${s.sku_code}">${s.sku_code} — ${s.name} (Khả dụng: ${s.available_kg} kg)</option>`
+    `<option value="${s.sku_code}">${s.sku_code} — ${escAttr(skuDisplayName(s.sku_code, s.name))} (${t('Khả dụng: {kg} kg', {kg: s.available_kg})})</option>`
   ).join('');
 
   document.getElementById('orders-tbody').innerHTML = appData.orders.map(o => {
     const pickHtml = o.assigned_lots.length
       ? o.assigned_lots.map(ln => `
           <div style="font-size:12px;">
-            Kệ <strong>${ln.bin_id}</strong> (Tầng ${ln.level_num}) • Lô <strong>${ln.lot_code}</strong> • ${ln.take_kg}kg (HSD ${ln.expiry_date})
+            ${t('Kệ')} <strong>${ln.bin_id}</strong> (${t('Tầng')} ${ln.level_num}) • ${t('Lô')} <strong>${ln.lot_code}</strong> • ${ln.take_kg} kg (${t('HSD')} ${ln.expiry_date})
             ${ln.picked ? `<span class="badge badge-success">${t('Đã lấy')}</span>` : `<span class="badge badge-warning">${t('Chờ lấy')}</span>`}
           </div>
         `).join('')
@@ -1268,10 +1260,10 @@ function renderOutbound() {
 
     return `
       <tr>
-        <td>${hasRole('admin', 'manager', 'outbound') && !o.wave_id && ['pending', 'fefo_assigned'].includes(o.status) ? `<input type="checkbox" class="wave-chk" aria-label="Chọn đơn để gom Wave" value="${o.id}" />` : ''}</td>
+        <td>${hasRole('admin', 'manager', 'outbound') && !o.wave_id && ['pending', 'fefo_assigned'].includes(o.status) ? `<input type="checkbox" class="wave-chk" aria-label="${t('Chọn đơn để gom Wave')}" value="${o.id}" />` : ''}</td>
         <td><strong>${o.order_code}</strong>${o.wave_id ? `<div class="badge badge-primary">${o.wave_id}</div>` : ''}</td>
         <td>${o.customer_name}<div style="font-size:11px;color:var(--text-muted);">${o.customer_contact}</div></td>
-        <td>${o.sku_name}<div style="font-size:12px;font-weight:700;">${o.requested_weight_kg} kg</div></td>
+        <td>${escAttr(skuDisplayName(o.sku_code, o.sku_name))}<div style="font-size:12px;font-weight:700;">${o.requested_weight_kg} kg</div></td>
         <td>${pickHtml}</td>
         <td><span class="badge badge-primary">${statusLabel(o.status, 'order')}</span></td>
         <td><div style="display:flex;gap:6px;flex-wrap:wrap;">${actHtml}</div></td>
@@ -1281,7 +1273,7 @@ function renderOutbound() {
 
   document.getElementById('notif-log-list').innerHTML = appData.notifications_log.length
     ? appData.notifications_log.map(n => `<div class="alert-item"><div><strong>${n.customer}</strong> (${n.timestamp})<div style="font-size:12px;color:var(--text-muted);">${n.message}</div></div></div>`).join('')
-    : '<p style="font-size:13px;color:var(--text-muted);">Chưa có thông báo xuất kho nào.</p>';
+    : `<p style="font-size:13px;color:var(--text-muted);">${t('Chưa có thông báo xuất kho nào.')}</p>`;
 }
 
 document.getElementById('order-form').addEventListener('submit', async (e) => {
@@ -1295,14 +1287,14 @@ document.getElementById('order-form').addEventListener('submit', async (e) => {
       requested_weight_kg: document.getElementById('ord-qty').value,
     }),
   });
-  showToast(`Đã tạo đơn ${res.order.order_code} & tự động gán lô FEFO.`);
+  showToast(t('Đã tạo đơn {code} & tự động gán lô FEFO.', {code: res.order.order_code}));
   await fetchDashboard();
 });
 
 document.getElementById('btn-create-wave').addEventListener('click', async () => {
   const ids = [...document.querySelectorAll('.wave-chk:checked')].map(el => el.value);
   const res = await api('/api/order/wave', { method: 'POST', body: JSON.stringify({ order_ids: ids, criteria: 'sku' }) });
-  showToast(`Đã gom Wave ${res.wave.id} cho ${res.wave.order_ids.length} đơn.`);
+  showToast(t('Đã gom Wave {code} cho {count} đơn.', {code: res.wave.id, count: res.wave.order_ids.length}));
   await fetchDashboard();
 });
 
@@ -1310,15 +1302,15 @@ window.openPickModal = function(orderId) {
   const o = appData.orders.find(x => x.id === orderId);
   const next = o.assigned_lots.find(x => !x.picked);
   if (!next) return;
-  document.getElementById('modal-title').textContent = `Picking List — ${o.order_code} (FR-OUT-05 / FR-INV-07)`;
+  document.getElementById('modal-title').textContent = `${t('Picking List')} — ${o.order_code} (FR-OUT-05 / FR-INV-07)`;
   document.getElementById('modal-body').innerHTML = `
     <div class="zone-card" style="margin-bottom:12px;">
-      <div>Đến: <strong>Khu ${next.zone_id} &rarr; Dãy ${next.row_num} &rarr; Tầng ${next.level_num} &rarr; Ô ${next.bin_id}</strong></div>
-      <div>Lô FEFO yêu cầu: <strong>${next.lot_code}</strong> (${next.take_kg} kg • HSD ${next.expiry_date})</div>
+      <div>${t('Đến:')} <strong>${t('Khu')} ${next.zone_id} &rarr; ${t('Dãy')} ${next.row_num} &rarr; ${t('Tầng')} ${next.level_num} &rarr; ${t('Ô')} ${next.bin_id}</strong></div>
+      <div>${t('Lô FEFO yêu cầu:')} <strong>${next.lot_code}</strong> (${next.take_kg} kg • ${t('HSD')} ${next.expiry_date})</div>
     </div>
     <form id="pick-scan-form" style="display:flex;gap:8px;flex-wrap:wrap;">
-      <input type="text" id="pick-scan-code" aria-label="Mã lô FEFO" placeholder="Quét hoặc nhập mã lô" style="flex:1;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);" required />
-      <button type="submit" class="btn btn-primary btn-touch">Xác nhận Lấy hàng</button>
+      <input type="text" id="pick-scan-code" aria-label="${t('Mã lô FEFO')}" placeholder="${t('Quét hoặc nhập mã lô')}" style="flex:1;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);" required />
+      <button type="submit" class="btn btn-primary btn-touch">${t('Xác nhận Lấy hàng')}</button>
     </form>
     <p id="pick-error" role="alert" style="color:var(--danger)"></p>
   `;
@@ -1338,24 +1330,24 @@ window.openPickModal = function(orderId) {
 
 window.packOrder = async function(oid) {
   const res = await api('/api/order/pack', { method: 'POST', body: JSON.stringify({ order_id: oid }) });
-  showToast(`Đã đóng gói & sinh vận đơn ${res.order.tracking_code}.`);
+  showToast(t('Đã đóng gói & sinh vận đơn {code}.', {code: res.order.tracking_code}));
   await fetchDashboard();
 };
 
 window.handoverOrder = function(oid, expectedKg) {
-  document.getElementById('modal-title').textContent = 'Bàn giao Tài xế';
+  document.getElementById('modal-title').textContent = t('Bàn giao Tài xế');
   document.getElementById('modal-body').innerHTML = `
     <form id="handover-form" novalidate>
-      <p>Khối lượng dự kiến: <strong>${expectedKg} kg</strong></p>
-      <div class="field"><label for="handover-driver">Tên tài xế xe tải</label><input id="handover-driver" required /></div>
-      <div class="field"><label for="handover-weight">Khối lượng thực giao (kg)</label>
+      <p>${t('Khối lượng dự kiến:')} <strong>${expectedKg} kg</strong></p>
+      <div class="field"><label for="handover-driver">${t('Tên tài xế xe tải')}</label><input id="handover-driver" required /></div>
+      <div class="field"><label for="handover-weight">${t('Khối lượng thực giao (kg)')}</label>
         <input id="handover-weight" inputmode="decimal" aria-describedby="handover-error" required /></div>
       <p id="handover-error" role="alert" style="color:var(--danger);font-size:13px;"></p>
-      <button id="handover-next" type="submit" class="btn btn-primary">Tiếp tục ký</button>
+      <button id="handover-next" type="submit" class="btn btn-primary">${t('Tiếp tục ký')}</button>
       <div id="handover-sign-stage" hidden>
-        <div class="field"><label for="handover-signature">Chữ ký xác nhận điện tử</label>
+        <div class="field"><label for="handover-signature">${t('Chữ ký xác nhận điện tử')}</label>
           <input id="handover-signature" aria-describedby="handover-error" /></div>
-        <button id="handover-save" type="submit" class="btn btn-primary">Lưu bàn giao</button>
+        <button id="handover-save" type="submit" class="btn btn-primary">${t('Lưu bàn giao')}</button>
       </div>
     </form>
   `;
@@ -1383,7 +1375,7 @@ window.handoverOrder = function(oid, expectedKg) {
     if (!driver.value.trim()) return fieldRetry(error, driver, 'Nhập tên tài xế.');
     const actualKg = window.frostDecimal(weight.value);
     if (!Number.isFinite(actualKg) || actualKg <= 0) return fieldRetry(error, weight, 'Nhập khối lượng thực giao lớn hơn 0.');
-    if (actualKg !== expectedKg) return fieldRetry(error, weight, `Khối lượng thực giao ${actualKg} kg không khớp đơn ${expectedKg} kg. Kiểm tra cân và nhập lại; chưa thể ký.`);
+    if (actualKg !== expectedKg) return fieldRetry(error, weight, t('Khối lượng thực giao {actual} kg không khớp đơn {expected} kg. Kiểm tra cân và nhập lại; chưa thể ký.', {actual: actualKg, expected: expectedKg}));
     if (stage.hidden) {
       stage.hidden = false;
       next.style.display = 'none';
@@ -1407,7 +1399,7 @@ window.handoverOrder = function(oid, expectedKg) {
 };
 
 window.confirmHandoverPrint = async function(oid) {
-  if (!window.confirm('Bạn đã in biên bản bàn giao cho tài xế? Chỉ xác nhận sau khi in xong.')) return;
+  if (!window.confirm(t('Bạn đã in biên bản bàn giao cho tài xế? Chỉ xác nhận sau khi in xong.'))) return;
   await api('/api/order/handover/confirm-print', { method: 'POST', body: JSON.stringify({ order_id: oid }) });
   showToast('Đã lưu xác nhận in biên bản. Có thể chốt xuất kho.');
   await fetchDashboard();
@@ -1554,7 +1546,7 @@ function renderAdmin() {
       <td>${u.id}</td>
       <td><strong>${u.username}</strong></td>
       <td>${u.full_name}</td>
-      <td><span class="badge badge-primary">${u.role_label}</span></td>
+      <td><span class="badge badge-primary">${t(u.role_label)}</span></td>
       <td>${u.active_sessions}</td>
       <td><span class="badge ${u.status === 'active' ? 'badge-success' : 'badge-danger'}">${statusLabel(u.status)}</span></td>
       <td><button class="btn btn-sm ${u.status === 'active' ? 'btn-danger' : ''}" onclick="lockUser('${u.id}')">${u.status === 'active' ? 'Khóa & Đăng xuất' : 'Mở khóa'}</button></td>
@@ -1666,13 +1658,13 @@ window.openProfile = async function() {
 
   // Fill info panel
   document.getElementById('drawer-name').textContent = res.full_name;
-  document.getElementById('drawer-role-badge').textContent = res.role_label;
+  document.getElementById('drawer-role-badge').textContent = t(res.role_label);
   const initials = getInitials(res.full_name);
   document.getElementById('drawer-avatar').textContent = initials;
   document.getElementById('dp-username').textContent = res.username;
   document.getElementById('dp-fullname').textContent = res.full_name;
   document.getElementById('dp-email').textContent = res.email || '(chưa cập nhật)';
-  document.getElementById('dp-role').textContent = res.role_label;
+  document.getElementById('dp-role').textContent = t(res.role_label);
   document.getElementById('dp-status').innerHTML = res.is_locked
     ? '<span class="badge badge-danger">Đã khóa</span>'
     : '<span class="badge" style="background:var(--success);color:#fff">Hoạt động</span>';
@@ -1698,7 +1690,7 @@ window.openProfile = async function() {
     const userSel = document.getElementById('rbac-user-select');
     const users = appData.users || [];
     userSel.innerHTML = users.map(u =>
-      `<option value="${u.id}">${u.full_name} (${u.username}) — ${u.role_label}</option>`
+      `<option value="${u.id}">${u.full_name} (${u.username}) — ${t(u.role_label)}</option>`
     ).join('');
     renderRbacUsersList(users, res.role);
   }
@@ -1727,7 +1719,7 @@ function renderRbacUsersList(users, myRole) {
       <div style="width:36px;height:36px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff;flex-shrink:0;">${getInitials(u.full_name)}</div>
       <div style="flex:1;">
         <div style="font-weight:700;font-size:13px;">${u.full_name}</div>
-        <div style="font-size:11px;color:var(--text-muted);">${u.username} · <span class="badge badge-primary" style="font-size:10px;">${u.role_label}</span></div>
+        <div style="font-size:11px;color:var(--text-muted);">${u.username} · <span class="badge badge-primary" style="font-size:10px;">${t(u.role_label)}</span></div>
       </div>
       ${u.is_locked ? '<span class="badge badge-danger" style="font-size:10px;">Khóa</span>' : ''}
     </div>

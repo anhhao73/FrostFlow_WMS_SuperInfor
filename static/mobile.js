@@ -6,7 +6,7 @@ let isOffline = false;
 function applyMobileTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   localStorage.setItem('coldchain_theme', theme);
-  document.getElementById('m-theme-toggle').textContent = theme === 'dark' ? 'Light' : 'Dark';
+  document.getElementById('m-theme-toggle').textContent = theme === 'dark' ? t('Light') : t('Dark');
 }
 applyMobileTheme(localStorage.getItem('coldchain_theme') || 'light');
 document.getElementById('m-theme-toggle').addEventListener('click', () => {
@@ -27,7 +27,7 @@ function playErrorBeep() {
 
 function mToast(msg, isError = false) {
   const el = document.getElementById('m-toast');
-  el.textContent = msg;
+  el.textContent = t(msg);
   el.className = `toast-banner show ${isError ? 'error' : 'ok'}`;
   if (isError) playErrorBeep();
   setTimeout(() => el.classList.remove('show'), 4500);
@@ -135,7 +135,7 @@ async function loadMobileDemo() {
   const res = await fetch('/api/demo-accounts');
   const { accounts } = await res.json();
   document.getElementById('m-demo-pills').innerHTML = accounts.map(a =>
-    `<button type="button" class="demo-pill" onclick="mQuickLogin('${a.username}')">${a.role_label}</button>`
+    `<button type="button" class="demo-pill" onclick="mQuickLogin('${a.username}')">${t(a.role_label)}</button>`
   ).join('');
 }
 
@@ -188,7 +188,7 @@ function renderMobile() {
   });
   document.getElementById('m-match-form').hidden = !receive;
   document.getElementById('m-offline-toggle').hidden = !receive;
-  document.getElementById('m-role-info').textContent = `${mData.user.full_name} (${mData.user.role_label})`;
+  document.getElementById('m-role-info').textContent = `${mData.user.full_name} (${t(mData.user.role_label)})`;
   const kpi = mData.kpi;
   document.getElementById('m-kpi-grid').innerHTML = `
     <div class="card" style="padding: 12px;"><div class="kpi-label">Lấp đầy</div><div class="kpi-val" style="font-size: 21px;">${kpi.fill_rate_pct}%</div></div>
@@ -243,7 +243,7 @@ function renderMobile() {
         return `
           <div class="suggestion-card" style="margin-top:0;">
             <div>
-              <strong>${o.order_code}</strong> — Ô <strong>${nx.bin_id}</strong> (Tầng ${nx.level_num})
+              <strong>${o.order_code}</strong> — ${t('Ô')} <strong>${nx.bin_id}</strong> (${t('Tầng')} ${nx.level_num})
               <div style="font-size:12px;color:var(--text-muted);">Lô FEFO: <strong>${nx.lot_code}</strong> (${nx.take_kg}kg)</div>
             </div>
             <button class="btn btn-primary btn-touch" onclick="mPick('${o.id}', '${nx.lot_code}')">Quét Lấy</button>
