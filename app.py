@@ -598,6 +598,17 @@ async def api_order_handover(request: Request) -> JSONResponse:
         return _err(str(exc), 400)
 
 
+async def api_order_handover_print(request: Request) -> JSONResponse:
+    user = _current_user(request)
+    data = await request.json()
+    try:
+        return JSONResponse({"status": "ok", "order": store.confirm_handover_print(user, data["order_id"])})
+    except PermissionError as exc:
+        return _err(str(exc), 403)
+    except Exception as exc:
+        return _err(str(exc), 400)
+
+
 async def api_order_ship(request: Request) -> JSONResponse:
     user = _current_user(request)
     data = await request.json()
@@ -929,6 +940,7 @@ routes = [
     Route("/api/order/pick", api_order_pick, methods=["POST"]),
     Route("/api/order/pack", api_order_pack, methods=["POST"]),
     Route("/api/order/handover", api_order_handover, methods=["POST"]),
+    Route("/api/order/handover/confirm-print", api_order_handover_print, methods=["POST"]),
     Route("/api/order/ship", api_order_ship, methods=["POST"]),
     Route("/api/mis/weights", api_putaway_weights, methods=["POST"]),
     Route("/api/mis/temp-sim", api_temp_simulate, methods=["POST"]),

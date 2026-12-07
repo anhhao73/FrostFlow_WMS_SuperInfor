@@ -1,5 +1,16 @@
 # Kiểm thử nghiệm thu FrostFlow WMS
 
+## Lượt 10:00 ngày 07/12/2026 (giờ Việt Nam)
+
+- Đầu lượt: GitHub main và Render live `1dc25a4`; trang chính và mobile HTTP 200 sau một lần retry. Không ghi dữ liệu trên Render.
+
+| Hạng mục | Trước | Sau | Bằng chứng cô lập |
+|---|---|---|---|
+| Chốt xuất FR-OUT-08/09 | Đã ký là chốt được, chưa xác nhận in vẫn trừ tồn | Tải PDF không tự tính đã in; NV xuất/Quản lý xác nhận đã in trước khi thấy nút chốt. API chặn chốt sớm, không trừ tồn hoặc gửi thông báo. | Đơn 10 kg: hủy xác nhận thì không hiện nút chốt, xác nhận xong mới chốt được; trừ đúng 10 kg và ghi một thông báo giả lập kể cả chốt lặp. |
+| Biên bản FR-OUT-07/FR-MIS-13 | PDF trên Linux lỗi dấu do thiếu phông chữ | Gói phông Việt vào ứng dụng; tải PDF thấy dự kiến/thực giao 10 kg, tên tài xế và chữ ký có dấu. | Chromium tải một trang PDF, xem ảnh trang PDF; nhập 11 kg cho đơn 10 kg bị từ chối, 10 kg mới ký được. |
+
+- 15 unit test đạt; Chromium 158 chạy luồng Xuất hàng, 11/11 vai trò qua API đăng nhập/tổng quan/hồ sơ, trang mobile mở. Chưa xác minh máy in thật; nút ghi xác nhận của nhân viên, không phải tín hiệu máy in. Thông báo là giả lập.
+
 ## Lượt 06:00 ngày 07/12/2026 (giờ Việt Nam)
 
 - Đầu lượt: GitHub main và Render live `fa5dda3`; trang chính và mobile HTTP 200. Không ghi dữ liệu kiểm thử trên web công khai.

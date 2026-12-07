@@ -1198,7 +1198,12 @@ function renderOutbound() {
         actHtml = `<button class="btn btn-sm" onclick="downloadReport('handover','pdf','${o.id}')">Tải biên bản bàn giao</button>`;
       }
       if (hasRole('manager', 'outbound')) {
-        actHtml += `<button class="btn btn-primary btn-sm" onclick="shipOrder('${o.id}')">Xác nhận Đã xuất kho (FR-OUT-09)</button>`;
+        if (o.handover_printed_at) {
+          actHtml += `<span class="badge badge-success">Đã xác nhận in</span>
+            <button class="btn btn-primary btn-sm" onclick="shipOrder('${o.id}')">Xác nhận Đã xuất kho (FR-OUT-09)</button>`;
+        } else {
+          actHtml += `<button class="btn btn-sm" onclick="confirmHandoverPrint('${o.id}')">Xác nhận đã in biên bản</button>`;
+        }
       }
     } else if (o.status === 'shipped') {
       actHtml = `<span class="badge badge-success">Đã xuất (${o.tracking_code})</span>`;
@@ -1291,6 +1296,13 @@ window.handoverOrder = async function(oid, expectedKg) {
   if (!sig) return;
   await api('/api/order/handover', { method: 'POST', body: JSON.stringify({ order_id: oid, driver_name: driver, signature: sig, actual_kg: actualKg }) });
   showToast('Tài xế đã ký biên bản bàn giao (FR-OUT-07).');
+  await fetchDashboard();
+};
+
+window.confirmHandoverPrint = async function(oid) {
+  if (!window.confirm('Bạn đã in biên bản bàn giao cho tài xế? Chỉ xác nhận sau khi in xong.')) return;
+  await api('/api/order/handover/confirm-print', { method: 'POST', body: JSON.stringify({ order_id: oid }) });
+  showToast('Đã lưu xác nhận in biên bản. Có thể chốt xuất kho.');
   await fetchDashboard();
 };
 

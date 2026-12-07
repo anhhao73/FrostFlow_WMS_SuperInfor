@@ -208,6 +208,8 @@ class OutboundOrder:
     driver_name: str = ""
     driver_signature: str = ""
     handover_actual_kg: float = 0.0
+    handover_printed_at: str = ""
+    handover_printed_by: str = ""
     notified_customer: bool = False
     created_at: str = ""
     shipped_at: str = ""
@@ -1729,6 +1731,22 @@ class FrostFlowStore:
         self.log_audit(user, "Outbound", "Ký biên bản bàn giao (FR-OUT-07)", order.order_code, f"Tài xế {driver_name} đã ký nhận {actual_kg}kg")
         return asdict(order)
 
+    def confirm_handover_print(self, user: Optional[UserAccount], order_id: str) -> dict:
+        """Record the operator's explicit confirmation, not a printer signal."""
+        self.require_roles(user, {"outbound", "manager"})
+        with self._global_lock:
+            order = self.orders.get(order_id)
+            if not order or order.status not in {"handed_over", "shipped"} or not order.driver_signature:
+                raise ValueError("Đơn chưa có biên bản bàn giao đã ký.")
+            if order.handover_printed_at:
+                return asdict(order)
+            if order.status != "handed_over":
+                raise ValueError("Đơn đã xuất; không thể bổ sung xác nhận in cho lần xuất cũ.")
+            order.handover_printed_at = datetime.now().isoformat(timespec="seconds")
+            order.handover_printed_by = user.id
+            self.log_audit(user, "Outbound", "Xác nhận đã in biên bản (FR-OUT-09)", order.order_code, "Nhân viên xác nhận đã in biên bản bàn giao.")
+            return asdict(order)
+
     def confirm_shipped(self, user: Optional[UserAccount], order_id: str) -> dict:
         """FR-OUT-08, FR-OUT-09, NFR-OUT-03: Only outbound/manager can finalize & deduct stock."""
         self.require_roles(user, {"outbound", "manager"})
@@ -1743,6 +1761,8 @@ class FrostFlowStore:
             return asdict(order)
         if order.status != "handed_over":
             raise ValueError("Đơn chưa có biên bản bàn giao đã ký của tài xế (FR-OUT-09).")
+        if not order.handover_printed_at:
+            raise ValueError("Cần xác nhận đã in biên bản bàn giao trước khi chốt xuất (FR-OUT-09).")
 
         # Pre-validate all lots before deducting any stock (atomic check)
         for ln in order.assigned_lots:

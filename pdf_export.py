@@ -14,15 +14,9 @@ from qr_util import generate_qr_image
 
 
 def _load_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    candidates = (
-        [r"C:\Windows\Fonts\arialbd.ttf", r"C:\Windows\Fonts\segoeuib.ttf"]
-        if bold
-        else [r"C:\Windows\Fonts\arial.ttf", r"C:\Windows\Fonts\segoeui.ttf", r"C:\Windows\Fonts\tahoma.ttf"]
-    )
-    for path in candidates:
-        if Path(path).exists():
-            return ImageFont.truetype(path, size=size)
-    return ImageFont.load_default()
+    filename = "FrostFlowPDFSans-Bold.ttf" if bold else "FrostFlowPDFSans-Regular.ttf"
+    path = Path(__file__).resolve().parent / "fonts" / filename
+    return ImageFont.truetype(str(path), size=size)
 
 
 def build_locked_pdf(
