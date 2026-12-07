@@ -1538,7 +1538,6 @@ window.lockUser = async function(uid) {
 // Filters & Refresh
 document.getElementById('hm-zone-filter').addEventListener('change', renderHeatmap);
 document.getElementById('hm-level-filter').addEventListener('change', renderHeatmap);
-document.getElementById('refresh-btn').addEventListener('click', fetchDashboard);
 
 // ---------------------------------------------------------------------------
 // Profile Drawer
