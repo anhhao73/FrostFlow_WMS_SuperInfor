@@ -691,3 +691,26 @@ tr.row-danger { background: var(--danger-soft); }
   }
 }
 [hidden] { display: none !important; }
+
+.language-picker {
+  max-width: 100%;
+  min-height: 34px;
+  padding: 5px 8px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+}
+.mobile-header { flex-wrap: wrap; gap: 8px; }
+.mobile-header > div:last-child { flex-wrap: wrap; }
+.topbar-title { min-width: 0; }
+#orders-tbody .badge {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+:lang(ko) body, :lang(ja) body, :lang(zh-Hans) body {
+  font-family: Inter, 'Malgun Gothic', 'Yu Gothic UI', 'Microsoft YaHei UI', system-ui, sans-serif;
+}

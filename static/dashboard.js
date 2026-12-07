@@ -227,10 +227,14 @@ const tabTitles = {
   reports: 'Báo cáo, Truy vết (D7) & Cài đặt',
 };
 
+function translateTabTitle(tab) {
+  return t(tabTitles[tab] || 'FrostFlow WMS');
+}
+
 function activateTab(t) {
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${t}`));
-  document.getElementById('page-title').textContent = tabTitles[t] || 'FrostFlow WMS';
+  document.getElementById('page-title').textContent = translateTabTitle(t);
 }
 
 document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -641,7 +645,7 @@ window.openBinModal = function(binId) {
       <div class="suggestion-card">
         <div>
           <strong>${lt.sku_name}</strong> (${lt.lot_code})
-          <div style="font-size: 12px; color: var(--text-muted);">${lt.weight_kg}kg • ${lt.volume_m3}m³ • HSD: ${lt.expiry_date} (${lt.days_to_expiry} ngày) • Trạng thái: <strong>${lt.status}</strong></div>
+          <div style="font-size: 12px; color: var(--text-muted);">${lt.weight_kg}kg • ${lt.volume_m3}m³ • HSD: ${lt.expiry_date} (${lt.days_to_expiry} ngày) • Trạng thái: <strong>${statusLabel(lt.status)}</strong></div>
         </div>
         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
           ${hasRole('manager') ? `<select id="trf-tgt-${lt.id}" style="padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12px;">
@@ -763,7 +767,7 @@ function renderInbound() {
         <td><div style="display:flex;align-items:center;gap:8px;">${qrPreview(a.qr_svg, a.lot_code, a.qr_content, a.qr_url)}<div><strong>${a.lot_code}</strong></div></div></td>
         <td><strong>${a.asn_code}</strong><div style="font-size:12px;color:var(--text-muted);">${a.supplier}</div></td>
         <td>${a.sku_code}<div style="font-size:12px;color:var(--text-muted);">${a.received_weight_kg || a.expected_weight_kg} kg • ${a.pallet_volume_m3} m³ • HSD ${a.expiry_date}</div></td>
-        <td><span class="badge ${a.status === 'quarantined' || a.status === 'rejected' ? 'badge-danger' : a.status === 'putaway_done' ? 'badge-success' : 'badge-primary'}">${a.status}</span>
+        <td><span class="badge ${a.status === 'quarantined' || a.status === 'rejected' ? 'badge-danger' : a.status === 'putaway_done' ? 'badge-success' : 'badge-primary'}">${statusLabel(a.status)}</span>
             <div style="font-size:11px;color:var(--text-muted);">${a.discrepancy_note || a.defect_note || ''}</div>
         </td>
         <td><div style="display:flex;gap:6px;flex-wrap:wrap;">${actionHtml}</div></td>
@@ -905,7 +909,7 @@ window.openQcModal = function(asnId) {
         defect_note: document.getElementById('qc-note').value,
       }),
     });
-    showToast(`Kết quả QC: ${res.status}`);
+    showToast(`Kết quả QC: ${statusLabel(res.status)}`);
     document.getElementById('modal-backdrop').classList.remove('open');
     await fetchDashboard();
   });
@@ -1025,7 +1029,7 @@ function renderInventory() {
       <td>${t.actual_weight_kg !== null ? t.actual_weight_kg + ' kg' : `<input type="number" id="cc-w-${t.id}" placeholder="Nhập SL đếm" style="width:95px;padding:4px;" />`}</td>
       <td>${t.status === 'pending' ? 'Ẩn (Kiểm mù)' : `${t.diff_kg} kg (${t.diff_pct}%)`}</td>
       <td>${t.status === 'pending' ? `<input type="text" id="cc-r-${t.id}" placeholder="Lý do nếu lệch" style="width:120px;padding:4px;" />` : (t.reason || '-')}</td>
-      <td><span class="badge ${t.status === 'pending_approval' ? 'badge-warning' : t.status === 'approved' || t.status === 'matched' ? 'badge-success' : 'badge-primary'}">${t.status}</span></td>
+      <td><span class="badge ${t.status === 'pending_approval' ? 'badge-warning' : t.status === 'approved' || t.status === 'matched' ? 'badge-success' : 'badge-primary'}">${statusLabel(t.status)}</span></td>
       <td>
         ${t.status === 'pending' && hasRole('admin', 'manager', 'auditor') ? `<button class="btn btn-primary btn-sm" onclick="submitCycle('${t.id}', '${t.bin_id}')">Gửi đếm</button>` : ''}
         ${t.status === 'pending_approval' && hasRole('admin', 'manager') ? `
@@ -1038,7 +1042,7 @@ function renderInventory() {
 
   // Transfers & Disposals
   document.getElementById('transfers-list').innerHTML = appData.transfers.length
-    ? appData.transfers.map(tr => `<div class="suggestion-card" style="margin-top:0;"><div><strong>${tr.id}</strong>: ${tr.lot_code} (${tr.sku_name}) — ${tr.from_bin} &rarr; ${tr.to_bin} (${tr.weight_kg}kg)</div><span class="badge badge-success">${tr.status}</span></div>`).join('')
+    ? appData.transfers.map(tr => `<div class="suggestion-card" style="margin-top:0;"><div><strong>${tr.id}</strong>: ${tr.lot_code} (${tr.sku_name}) — ${tr.from_bin} &rarr; ${tr.to_bin} (${tr.weight_kg}kg)</div><span class="badge badge-success">${statusLabel(tr.status)}</span></div>`).join('')
     : `<p style="font-size:13px;color:var(--text-muted);">Chưa có lệnh luân chuyển nội bộ nào.</p>`;
 
   document.getElementById('disposal-tbody').innerHTML = appData.disposals.map(d => `
@@ -1048,7 +1052,7 @@ function renderInventory() {
       <td>${d.bin_id}</td>
       <td>${d.weight_kg} kg</td>
       <td>${d.reason}</td>
-      <td><span class="badge ${d.status === 'approved' ? 'badge-success' : d.status === 'rejected' ? 'badge-danger' : 'badge-warning'}">${d.status}</span></td>
+      <td><span class="badge ${d.status === 'approved' ? 'badge-success' : d.status === 'rejected' ? 'badge-danger' : 'badge-warning'}">${statusLabel(d.status)}</span></td>
       <td>
         ${d.status === 'pending' ? `
           <button class="btn btn-primary btn-sm" onclick="approveDisposal('${d.id}', true)">Duyệt hủy</button>
@@ -1082,7 +1086,7 @@ function renderInventoryRows(rows) {
         <td><span class="badge badge-primary">${r.bin_id}</span><div style="font-size:11px;color:var(--text-muted);">Khu ${r.zone_id} • Dãy ${r.row_num} • Tầng ${r.level_num}</div></td>
         <td><strong>${r.weight_kg} kg</strong><div style="font-size:11px;color:var(--text-muted);">${r.volume_m3} m³ • Lưu ${r.days_in_storage} ngày</div></td>
         <td>${r.expiry_date}<div style="font-size:11px;color:var(--text-muted);">Còn ${r.days_to_expiry} ngày</div></td>
-        <td><span class="badge ${stBadge}">${r.status}</span> ${r.bin_quarantined ? '<span class="badge badge-purple">Ô Cách ly</span>' : ''}</td>
+        <td><span class="badge ${stBadge}">${statusLabel(r.status)}</span> ${r.bin_quarantined ? '<span class="badge badge-purple">Ô Cách ly</span>' : ''}</td>
         <td><button class="btn btn-sm" onclick="openBinModal('${r.bin_id}')">Chi tiết ô</button></td>
       </tr>
     `;
@@ -1142,7 +1146,7 @@ window.submitCycle = async function(taskId, binId) {
   const r = document.getElementById(`cc-r-${taskId}`).value;
   if (!w) return showToast('Vui lòng nhập số lượng thực tế.', true);
   const res = await api('/api/cycle/submit', { method: 'POST', body: JSON.stringify({ task_id: taskId, scanned_bin: binId, actual_weight: w, reason: r }) });
-  showToast(`Kiểm kê ${res.task.status}: lệch ${res.task.diff_kg} kg.`);
+  showToast(`Kiểm kê ${statusLabel(res.task.status)}: lệch ${res.task.diff_kg} kg.`);
   await fetchDashboard();
 };
 
@@ -1176,37 +1180,37 @@ function renderOutbound() {
       ? o.assigned_lots.map(ln => `
           <div style="font-size:12px;">
             Kệ <strong>${ln.bin_id}</strong> (Tầng ${ln.level_num}) • Lô <strong>${ln.lot_code}</strong> • ${ln.take_kg}kg (HSD ${ln.expiry_date})
-            ${ln.picked ? '<span class="badge badge-success">Đã lấy</span>' : '<span class="badge badge-warning">Chờ lấy</span>'}
+            ${ln.picked ? `<span class="badge badge-success">${t('Đã lấy')}</span>` : `<span class="badge badge-warning">${t('Chờ lấy')}</span>`}
           </div>
         `).join('')
-      : '<span style="color:var(--text-muted);font-size:12px;">Chưa gán FEFO</span>';
+      : `<span style="color:var(--text-muted);font-size:12px;">${t('Chưa gán FEFO')}</span>`;
 
     let actHtml = '';
     if (o.status === 'fefo_assigned' && hasRole('admin', 'manager', 'picker', 'outbound')) {
-      actHtml = `<button class="btn btn-primary btn-sm" onclick="openPickModal('${o.id}')">Quét lấy hàng FEFO (FR-OUT-05)</button>`;
+      actHtml = `<button class="btn btn-primary btn-sm" onclick="openPickModal('${o.id}')">${t('Quét lấy hàng FEFO (FR-OUT-05)')}</button>`;
     } else if (o.status === 'picked' && hasRole('admin', 'manager', 'packer', 'outbound')) {
-      actHtml = `<button class="btn btn-primary btn-sm" onclick="packOrder('${o.id}')">Đóng gói &amp; Sinh QR (FR-OUT-06)</button>`;
+      actHtml = `<button class="btn btn-primary btn-sm" onclick="packOrder('${o.id}')">${t('Đóng gói & Sinh QR (FR-OUT-06)')}</button>`;
     } else if (o.status === 'packed') {
       if (hasRole('admin', 'manager', 'outbound')) {
-        actHtml = `<button class="btn btn-primary btn-sm" onclick="handoverOrder('${o.id}', ${o.requested_weight_kg})">Bàn giao Tài xế (FR-OUT-07)</button>`;
+        actHtml = `<button class="btn btn-primary btn-sm" onclick="handoverOrder('${o.id}', ${o.requested_weight_kg})">${t('Bàn giao Tài xế (FR-OUT-07)')}</button>`;
       }
       if (hasRole('admin', 'manager', 'packer', 'outbound')) {
-        actHtml += `<button class="btn btn-sm" onclick="downloadReport('shipping_label','pdf','${o.id}')">In Tem PDF</button>`;
+        actHtml += `<button class="btn btn-sm" onclick="downloadReport('shipping_label','pdf','${o.id}')">${t('In Tem PDF')}</button>`;
       }
     } else if (o.status === 'handed_over') {
       if (hasRole('admin', 'manager', 'outbound')) {
-        actHtml = `<button class="btn btn-sm" onclick="downloadReport('handover','pdf','${o.id}')">Tải biên bản bàn giao</button>`;
+        actHtml = `<button class="btn btn-sm" onclick="downloadReport('handover','pdf','${o.id}')">${t('Tải biên bản bàn giao')}</button>`;
       }
       if (hasRole('manager', 'outbound')) {
         if (o.handover_printed_at) {
-          actHtml += `<span class="badge badge-success">Đã xác nhận in</span>
-            <button class="btn btn-primary btn-sm" onclick="shipOrder('${o.id}')">Xác nhận Đã xuất kho (FR-OUT-09)</button>`;
+          actHtml += `<span class="badge badge-success">${t('Đã xác nhận in')}</span>
+            <button class="btn btn-primary btn-sm" onclick="shipOrder('${o.id}')">${t('Xác nhận Đã xuất kho (FR-OUT-09)')}</button>`;
         } else {
-          actHtml += `<button class="btn btn-sm" onclick="confirmHandoverPrint('${o.id}')">Xác nhận đã in biên bản</button>`;
+          actHtml += `<button class="btn btn-sm" onclick="confirmHandoverPrint('${o.id}')">${t('Xác nhận đã in biên bản')}</button>`;
         }
       }
     } else if (o.status === 'shipped') {
-      actHtml = `<span class="badge badge-success">Đã xuất (${o.tracking_code})</span>`;
+      actHtml = `<span class="badge badge-success">${statusLabel('shipped')} (${o.tracking_code})</span>`;
     }
     if (o.tracking_qr_svg) {
       actHtml += qrPreview(o.tracking_qr_svg, o.tracking_code, o.tracking_qr_content, o.tracking_qr_url);
@@ -1219,7 +1223,7 @@ function renderOutbound() {
         <td>${o.customer_name}<div style="font-size:11px;color:var(--text-muted);">${o.customer_contact}</div></td>
         <td>${o.sku_name}<div style="font-size:12px;font-weight:700;">${o.requested_weight_kg} kg</div></td>
         <td>${pickHtml}</td>
-        <td><span class="badge badge-primary">${o.status}</span></td>
+        <td><span class="badge badge-primary">${statusLabel(o.status, 'order')}</span></td>
         <td><div style="display:flex;gap:6px;flex-wrap:wrap;">${actHtml}</div></td>
       </tr>
     `;
@@ -1449,7 +1453,7 @@ function renderAdmin() {
       <td>${u.full_name}</td>
       <td><span class="badge badge-primary">${u.role_label}</span></td>
       <td>${u.active_sessions}</td>
-      <td><span class="badge ${u.status === 'active' ? 'badge-success' : 'badge-danger'}">${u.status}</span></td>
+      <td><span class="badge ${u.status === 'active' ? 'badge-success' : 'badge-danger'}">${statusLabel(u.status)}</span></td>
       <td><button class="btn btn-sm ${u.status === 'active' ? 'btn-danger' : ''}" onclick="lockUser('${u.id}')">${u.status === 'active' ? 'Khóa & Đăng xuất' : 'Mở khóa'}</button></td>
     </tr>
   `).join('');
