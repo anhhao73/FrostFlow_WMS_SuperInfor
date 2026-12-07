@@ -1,5 +1,17 @@
 # Kiểm thử nghiệm thu FrostFlow WMS
 
+## Sửa theo phản hồi người dùng, 07/12/2026 (giờ Việt Nam)
+
+- Bản đối chiếu: main và Render live `7cd4766`. Các ca ghi chỉ chạy trên bản thử cô lập.
+
+| Hạng mục | Trước | Sau và kiểm thử |
+|---|---|---|
+| FR-OUT-07: cân bàn giao | Đơn 10 kg nhập 11 kg vẫn đi tới hỏi chữ ký, đến lúc gửi mới báo sai. | Báo tại ô cân trước chữ ký; nhập lại sai vẫn ở bước cân. 11/10,1/0/trống không gọi API, 10,0 mới mở chữ ký; chữ ký trống không lưu; gửi đúng lưu một lần. Máy chủ cũng yêu cầu cân thực giao khớp đơn. |
+| FR-IN-03/04/05/12, FR-OUT-05: nhập và quét | Có ca chỉ báo thoáng qua hoặc phải mở lại thao tác để nhập. | Giữ form và lỗi để chỉnh mã nhận, nhiệt độ QC, ô cất, lô FEFO; mobile hỏi lại ở bước quét. Chromium kiểm mã lô nhận sai rồi đúng, 60°C rồi nhiệt hợp lệ, ô cất sai rồi đúng, quét FEFO sai rồi đúng trên hai giao diện. Số đo có thật ngoài ngưỡng sản phẩm vẫn xử lý QC đúng nghiệp vụ. |
+| FR-INV-10: kiểm kê | Lệch trên 10% không lý do có thể để lại số đếm trên phiếu chờ dù gửi bị từ chối; tải nền có thể thay ô nhập. | Kiểm lý do trước khi thay phiếu, giữ ô nhập khi tải nền; mobile hỏi lại từng mục, chấp nhận đếm 0 nếu hợp lệ và có lý do khi bắt buộc. |
+
+- 19 unit test đạt, kiểm Chromium desktop/mobile và API đăng nhập/tổng quan/hồ sơ đủ 11 vai trò. Chưa nghiệm thu mọi biểu mẫu, ngôn ngữ giao diện, lỗi ngoại tuyến hoặc máy quét thật.
+
 ## Lượt 15:00 ngày 07/12/2026 (giờ Việt Nam)
 
 - Đầu lượt: GitHub main và Render live `8490e8d`; trang chính và mobile HTTP 200. Các ca xuất tệp dưới đây chỉ chạy trên bản cô lập.

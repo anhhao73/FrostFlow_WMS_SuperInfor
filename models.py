@@ -850,13 +850,13 @@ class FrostFlowStore:
                 raise ValueError("Không tìm thấy mã lô/ASN trên hệ thống (FR-IN-03).")
             if asn.status == "putaway_done":
                 raise ValueError("Lô đã cất hàng, không thể đối chiếu nhận lại. Vui lòng tra cứu lô trong Tồn kho.")
+            if not math.isfinite(actual_weight) or actual_weight <= 0:
+                raise ValueError("Khối lượng thực nhận phải là số hữu hạn và lớn hơn 0.")
             if actual_sku and actual_sku != asn.sku_code:
                 asn.status = "rejected"
                 asn.discrepancy_note = f"Sai mã hàng: nhận {actual_sku}, ASN yêu cầu {asn.sku_code}"
                 self.log_audit(user, "Inbound", "Từ chối sai mã hàng (FR-IN-04)", asn.lot_code, asn.discrepancy_note)
                 raise ValueError(f"CẢNH BÁO ĐỎ: Sai mã hàng ({actual_sku} ≠ {asn.sku_code})! Từ chối tiếp nhận.")
-            if actual_weight <= 0:
-                raise ValueError("Số lượng thực nhận phải > 0.")
             asn.received_weight_kg = actual_weight
             if abs(actual_weight - asn.expected_weight_kg) > 0.01:
                 asn.status = "discrepancy_wait_qc"
@@ -885,7 +885,7 @@ class FrostFlowStore:
             raise ValueError("Không tìm thấy ASN.")
         if asn.status not in {"matched_wait_qc", "discrepancy_wait_qc"}:
             raise ValueError("Chỉ được kiểm tra QC sau khi đã đối chiếu thực nhận (FR-IN-04).")
-        if core_temp < -50 or core_temp > 50:
+        if not math.isfinite(core_temp) or not -50 <= core_temp <= 50:
             raise ValueError("Nhiệt độ lõi nằm ngoài khoảng đo hợp lý (-50°C ~ 50°C) (NFR-IN-04).")
         asn.qc_temp = core_temp
         temp_ok = asn.req_temp_min <= core_temp <= asn.req_temp_max
@@ -1451,9 +1451,13 @@ class FrostFlowStore:
         if not math.isfinite(actual_weight) or actual_weight < 0:
             raise ValueError("Khối lượng thực tế phải là số hữu hạn và không âm.")
 
+        diff_kg = round(actual_weight - t.system_weight_kg, 1)
+        diff_pct = round((abs(diff_kg) / t.system_weight_kg) * 100, 1) if t.system_weight_kg > 0 else 0.0
+        if abs(diff_kg) >= 0.01 and diff_pct > 10 and not reason.strip():
+            raise ValueError(f"Chênh lệch {diff_pct}% (>10%)! Bắt buộc nhập lý do nghi vấn (FR-INV-10).")
         t.actual_weight_kg = actual_weight
-        t.diff_kg = round(actual_weight - t.system_weight_kg, 1)
-        t.diff_pct = round((abs(t.diff_kg) / t.system_weight_kg) * 100, 1) if t.system_weight_kg > 0 else 0.0
+        t.diff_kg = diff_kg
+        t.diff_pct = diff_pct
         t.reason = reason
 
         if abs(t.diff_kg) < 0.01:
@@ -1462,8 +1466,6 @@ class FrostFlowStore:
                 self.lots[t.lot_id].last_counted_at = datetime.now().strftime("%Y-%m-%d %H:%M")
             self.log_audit(user, "Inventory", "Kiểm kê khớp 100% (FR-INV-10)", t.lot_code, f"Tại {t.bin_id}: {actual_weight}kg")
         else:
-            if t.diff_pct > 10 and not reason.strip():
-                raise ValueError(f"Chênh lệch {t.diff_pct}% (>10%)! Bắt buộc nhập lý do nghi vấn (FR-INV-10).")
             t.status = "pending_approval"
             self.log_audit(user, "Inventory", "Sinh phiếu chênh lệch kiểm kê (FR-INV-10)", t.lot_code, f"Thực tế {actual_weight}kg vs Hệ thống {t.system_weight_kg}kg (Lệch {t.diff_kg}kg)")
         return asdict(t)
@@ -1722,7 +1724,7 @@ class FrostFlowStore:
             raise ValueError("Bắt buộc nhập tên tài xế và chữ ký xác nhận.")
         if not math.isfinite(actual_kg) or actual_kg <= 0:
             raise ValueError("Khối lượng thực giao phải lớn hơn 0.")
-        if abs(actual_kg - order.requested_weight_kg) > 0.1:
+        if actual_kg != order.requested_weight_kg:
             raise ValueError(f"Số lượng bàn giao thực tế ({actual_kg}kg) không khớp đơn ({order.requested_weight_kg}kg). Tài xế từ chối ký.")
         order.driver_name = driver_name.strip()
         order.driver_signature = signature.strip()

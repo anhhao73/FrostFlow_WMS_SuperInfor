@@ -48,7 +48,9 @@ async function mApi(url, opts = {}) {
   }
   if (!res.ok) {
     mToast(data.message || 'Lỗi thao tác', true);
-    throw new Error(data.message);
+    const error = new Error(data.message || 'Lỗi thao tác');
+    error.status = res.status;
+    throw error;
   }
   return data;
 }
@@ -271,11 +273,19 @@ function renderMobile() {
 // Actions
 document.getElementById('m-match-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const payload = {
-    asn_ref: document.getElementById('m-match-ref').value,
-    actual_sku: document.getElementById('m-match-sku').value.trim(),
-    actual_weight: Number(document.getElementById('m-match-w').value),
+  const ref = document.getElementById('m-match-ref');
+  const sku = document.getElementById('m-match-sku');
+  const weight = document.getElementById('m-match-w');
+  const error = document.getElementById('m-match-error');
+  const fail = (input, msg) => {
+    error.textContent = msg;
+    input.focus();
   };
+  error.textContent = '';
+  const value = window.frostDecimal(weight.value);
+  if (!ref.value.trim()) return fail(ref, 'Nhập mã lô hoặc ASN.');
+  if (!Number.isFinite(value) || value <= 0) return fail(weight, 'Nhập khối lượng thực nhận lớn hơn 0.');
+  const payload = {asn_ref: ref.value.trim(), actual_sku: sku.value.trim(), actual_weight: value};
   if (isOffline) {
     const q = getOfflineQueue();
     q.push(payload);
@@ -284,15 +294,56 @@ document.getElementById('m-match-form').addEventListener('submit', async (e) => 
     renderOfflineQueue();
     return;
   }
-  await mApi('/api/asn/match', { method: 'POST', body: JSON.stringify(payload) });
+  const form = e.currentTarget;
+  const submit = form.querySelector('button[type="submit"]');
+  if (submit.disabled) return;
+  submit.disabled = true;
+  try {
+    await mApi('/api/asn/match', { method: 'POST', body: JSON.stringify(payload) });
+  } catch (err) {
+    return fail(/Sai mã hàng/i.test(err.message) ? sku : ref, err.message || 'Chưa lưu được kết quả. Vui lòng thử lại.');
+  } finally {
+    submit.disabled = false;
+  }
   mToast('Đối chiếu ASN thành công!');
   await loadMobileData();
 });
 
+function mobileAsk(label, initial, parse, isValid, message) {
+  let value = initial;
+  let error = '';
+  for (;;) {
+    const input = prompt(error ? `${error}\n\n${label}` : label, value);
+    if (input === null) return null;
+    const parsed = parse(input);
+    if (isValid(parsed)) return parsed;
+    value = input;
+    error = message;
+  }
+}
+
+async function mobileScanRetry(label, submit, canRetry) {
+  let error = '';
+  for (;;) {
+    const code = mobileAsk(error ? `${error}\n\n${label}` : label, '',
+      input => input.trim(), value => value.length > 0, 'Mã không được để trống. Nhập hoặc quét lại.');
+    if (code === null) return null;
+    try {
+      return await submit(code);
+    } catch (err) {
+      if (err.status !== 400 || !canRetry(err.message)) return null;
+      error = err.message;
+    }
+  }
+}
+
 window.mDoQc = async function(asnId, defTemp) {
-  const val = prompt('Nhập nhiệt độ lõi đo được (°C):', defTemp);
-  if (val === null) return;
-  await mApi('/api/asn/qc', { method: 'POST', body: JSON.stringify({ asn_id: asnId, core_temp: Number(val), packaging_ok: true }) });
+  const value = mobileAsk('Nhập nhiệt độ lõi đo được (°C):', defTemp, window.frostDecimal,
+    n => Number.isFinite(n) && n >= -50 && n <= 50, 'Nhiệt độ phải từ -50 đến 50°C. Nhập lại số đo.');
+  if (value === null) return;
+  try {
+    await mApi('/api/asn/qc', { method: 'POST', body: JSON.stringify({ asn_id: asnId, core_temp: value, packaging_ok: true }) });
+  } catch (_) { return; }
   mToast('Đã ghi nhận kết quả QC.');
   await loadMobileData();
 };
@@ -301,28 +352,46 @@ window.mSuggestAndPut = async function(asnId) {
   if (isOffline) return mToast('Thao tác gợi ý & giữ chỗ thời gian thực không hỗ trợ ngoại tuyến (NFR-MIS-09)!', true);
   const res = await mApi('/api/putaway/suggest', { method: 'POST', body: JSON.stringify({ asn_id: asnId, reserve: true }) });
   if (res.status !== 'ok') return mToast('Không còn vị trí phù hợp (FR-IN-13)!', true);
-  const top = res.suggestions[0].bin_id;
-  const scanned = prompt(`Gợi ý tốt nhất: ${top} (Đã giữ chỗ 20p). Nhập/Quét mã QR ô kệ để xác nhận:`, '');
-  if (!scanned) return;
-  await mApi('/api/putaway/confirm', { method: 'POST', body: JSON.stringify({ asn_id: asnId, scanned_bin: scanned }) });
-  mToast(`Đã cất hàng vào ô ${scanned}!`);
+  const top = res.reserved.bin_id;
+  const result = await mobileScanRetry(`Nhập/Quét mã ô đã giữ chỗ ${top} để xác nhận:`,
+    scanned => mApi('/api/putaway/confirm', { method: 'POST', body: JSON.stringify({ asn_id: asnId, scanned_bin: scanned }) }),
+    msg => /Mã vị trí.*không tồn tại|Sai vùng nhiệt|Sai vị trí gợi ý/i.test(msg));
+  if (!result) return;
+  mToast(`Đã cất hàng vào ô ${top}!`);
   await loadMobileData();
 };
 
 window.mPick = async function(orderId, expectedLot) {
-  const scanned = prompt(`Quét mã vạch lô FEFO (Kỳ vọng: ${expectedLot}):`, '');
-  if (!scanned) return;
-  await mApi('/api/order/pick', { method: 'POST', body: JSON.stringify({ order_id: orderId, scanned_lot: scanned }) });
+  const result = await mobileScanRetry(`Quét mã vạch lô FEFO (Kỳ vọng: ${expectedLot}):`,
+    scanned => mApi('/api/order/pick', { method: 'POST', body: JSON.stringify({ order_id: orderId, scanned_lot: scanned }) }),
+    msg => /SAI LÔ FEFO|Hết hạn\/Cách ly|đang ở trạng thái/i.test(msg));
+  if (!result) return;
   mToast('Đã lấy đúng lô FEFO!');
   await loadMobileData();
 };
 
 window.mCycle = async function(taskId, binId) {
-  const scannedBin = prompt(`Quét hoặc nhập mã ô kiểm kê (${binId}):`, '');
-  if (!scannedBin?.trim()) return;
-  const w = prompt(`Kiểm đếm mù tại ô ${binId}. Nhập khối lượng thực tế (kg):`);
-  if (!w) return;
-  await mApi('/api/cycle/submit', { method: 'POST', body: JSON.stringify({ task_id: taskId, scanned_bin: scannedBin, actual_weight: Number(w) }) });
+  const codeFromQr = raw => {
+    const text = raw.trim();
+    const url = text.match(/[?&]code=([^&\s]+)/i);
+    const label = text.match(/^(?:Ma lo|Ma QR|O ke|Ma van don|ASN)\s*:\s*([^|\r\n]+)/im);
+    return (url?.[1] || label?.[1] || text).trim().replace(/^QR-BIN-/i, '').toUpperCase();
+  };
+  const scannedBin = mobileAsk(`Quét hoặc nhập mã ô kiểm kê (${binId}):`, '', codeFromQr,
+    code => code === binId, `Mã ô không khớp. Nhập hoặc quét lại ô ${binId}.`);
+  if (scannedBin === null) return;
+  const actualWeight = mobileAsk(`Kiểm đếm mù tại ô ${binId}. Nhập khối lượng thực tế (kg):`, '', window.frostDecimal,
+    n => Number.isFinite(n) && n >= 0, 'Nhập lại khối lượng thực tế từ 0 kg trở lên.');
+  if (actualWeight === null) return;
+  const send = reason => mApi('/api/cycle/submit', { method: 'POST', body: JSON.stringify({ task_id: taskId, scanned_bin: scannedBin, actual_weight: actualWeight, reason }) });
+  try {
+    await send('');
+  } catch (err) {
+    if (err.status !== 400 || !/Bắt buộc nhập lý do/.test(err.message)) return;
+    const reason = mobileAsk(err.message, '', text => text.trim(), val => val.length > 0, 'Lý do không được để trống.');
+    if (reason === null) return;
+    try { await send(reason); } catch (_) { return; }
+  }
   mToast('Đã gửi kết quả kiểm kê!');
   await loadMobileData();
 };

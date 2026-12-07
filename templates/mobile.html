@@ -68,6 +68,7 @@
             <div class="field"><label for="m-match-sku">SKU thực nhận nếu khác</label><input type="text" id="m-match-sku" /></div>
             <div class="field"><label>KL thực nhận (kg)</label><input type="number" id="m-match-w" value="600" min="1" required /></div>
             <button type="submit" class="btn btn-primary btn-touch">Quét xác nhận nhận hàng</button>
+            <p id="m-match-error" role="alert" style="color:var(--danger)"></p>
           </form>
           <div id="m-offline-queue-box" style="margin-top: 10px;"></div>
         </div>
@@ -119,6 +120,7 @@
 
   <div class="toast-banner" id="m-toast"></div>
   <script src="/static/i18n.js?v=20261207"></script>
-  <script src="/static/mobile.js?v=20261207"></script>
+  <script src="/static/input-validation.js?v=20261207-retry"></script>
+  <script src="/static/mobile.js?v=20261207-retry"></script>
 </body>
 </html>

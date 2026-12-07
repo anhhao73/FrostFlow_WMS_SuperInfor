@@ -161,6 +161,28 @@ async function api(url, opts = {}) {
   return data;
 }
 
+function fieldRetry(error, input, message) {
+  error.textContent = message;
+  input.focus();
+}
+
+async function submitRetry(form, input, error, action) {
+  if (form.dataset.saving) return null;
+  form.dataset.saving = '1';
+  const button = form.querySelector('button[type="submit"]');
+  error.textContent = '';
+  if (button) button.disabled = true;
+  try {
+    return await action();
+  } catch (err) {
+    fieldRetry(error, input, err.message || 'Không lưu được. Vui lòng thử lại.');
+    return null;
+  } finally {
+    delete form.dataset.saving;
+    if (button) button.disabled = false;
+  }
+}
+
 function forceToLogin(msg = '') {
   authToken = '';
   localStorage.removeItem('frostflow_token');
@@ -293,7 +315,7 @@ document.querySelectorAll('#heatmap-mode-toggle button').forEach(btn => {
 async function fetchDashboard(isBackground = false) {
   appData = await api(isBackground ? '/api/dashboard?bg=1' : '/api/dashboard');
   if (!isBackground) resetIdleTimer();
-  renderAll();
+  renderAll(isBackground);
 }
 
 const ROLE_UI_ACCESS = {
@@ -367,7 +389,7 @@ function applyRoleVisibility(u) {
   }
 }
 
-function renderAll() {
+function renderAll(isBackground = false) {
   const u = appData.user;
   const initials = getInitials(u.full_name);
   document.getElementById('user-display').textContent = u.full_name;
@@ -383,7 +405,7 @@ function renderAll() {
   renderBottlenecks();
   renderAlerts();
   renderInbound();
-  renderInventory();
+  renderInventory(isBackground);
   renderOutbound();
   renderReports();
   renderAdmin();
@@ -866,15 +888,22 @@ window.reprintQR = async function(asnId) {
 
 document.getElementById('match-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const res = await api('/api/asn/match', {
-    method: 'POST',
-    body: JSON.stringify({
-      asn_ref: document.getElementById('match-ref').value,
-      actual_sku: document.getElementById('match-sku').value,
-      actual_weight: document.getElementById('match-weight').value,
-      note: document.getElementById('match-note').value,
-    }),
-  });
+  const ref = document.getElementById('match-ref');
+  const sku = document.getElementById('match-sku');
+  const weight = document.getElementById('match-weight');
+  const error = document.getElementById('match-error');
+  const actual = window.frostDecimal(weight.value);
+  if (!ref.value.trim()) return fieldRetry(error, ref, 'Nhập mã lô hoặc ASN.');
+  if (!Number.isFinite(actual) || actual <= 0) return fieldRetry(error, weight, 'Nhập khối lượng thực nhận lớn hơn 0.');
+  const res = await submitRetry(e.currentTarget, sku.value.trim() ? sku : ref, error,
+    () => api('/api/asn/match', {
+      method: 'POST',
+      body: JSON.stringify({
+        asn_ref: ref.value.trim(), actual_sku: sku.value.trim(), actual_weight: actual,
+        note: document.getElementById('match-note').value,
+      }),
+    }));
+  if (!res) return;
   showToast(`Đối chiếu hoàn tất: ${res.asn.discrepancy_note}`);
   await fetchDashboard();
 });
@@ -892,23 +921,31 @@ window.openQcModal = function(asnId) {
         <div class="field"><label>KL lỗi cục bộ (kg)</label><input type="number" id="qc-def-w" value="0" min="0" /></div>
       </div>
       <div class="field"><label>Ghi chú lỗi (nếu không đạt)</label><input type="text" id="qc-note" placeholder="VD: Rách thùng carton..." /></div>
+      <p id="qc-error" role="alert" style="color:var(--danger)"></p>
       <button type="submit" class="btn btn-primary">Ghi nhận kết quả QC (FR-IN-05/06/07/08)</button>
     </form>
   `;
   document.getElementById('modal-backdrop').classList.add('open');
   document.getElementById('qc-modal-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const res = await api('/api/asn/qc', {
-      method: 'POST',
-      body: JSON.stringify({
-        asn_id: asnId,
-        core_temp: document.getElementById('qc-temp').value,
-        packaging_ok: document.getElementById('qc-pkg').value === 'true',
-        defect_scope: document.getElementById('qc-scope').value,
-        defect_weight_kg: document.getElementById('qc-def-w').value,
-        defect_note: document.getElementById('qc-note').value,
-      }),
-    });
+    const temp = document.getElementById('qc-temp');
+    const error = document.getElementById('qc-error');
+    const value = window.frostDecimal(temp.value);
+    if (!Number.isFinite(value) || value < -50 || value > 50) {
+      return fieldRetry(error, temp, 'Nhập nhiệt độ đo thực tế từ -50 đến 50°C.');
+    }
+    const res = await submitRetry(e.currentTarget, temp, error,
+      () => api('/api/asn/qc', {
+        method: 'POST',
+        body: JSON.stringify({
+          asn_id: asnId, core_temp: value,
+          packaging_ok: document.getElementById('qc-pkg').value === 'true',
+          defect_scope: document.getElementById('qc-scope').value,
+          defect_weight_kg: document.getElementById('qc-def-w').value || 0,
+          defect_note: document.getElementById('qc-note').value,
+        }),
+      }));
+    if (!res) return;
     showToast(`Kết quả QC: ${statusLabel(res.status)}`);
     document.getElementById('modal-backdrop').classList.remove('open');
     await fetchDashboard();
@@ -950,16 +987,16 @@ window.openPutawayModal = async function(asnId) {
       <input type="text" id="putaway-scan-bin" aria-label="Mã ô kệ" placeholder="Quét hoặc nhập mã ô kệ" style="flex:1;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);" required />
       <button type="submit" class="btn btn-primary">Quét QR &amp; Cất hàng (FR-IN-12)</button>
     </form>
+    <p id="putaway-error" role="alert" style="color:var(--danger)"></p>
   `;
   document.getElementById('modal-backdrop').classList.add('open');
   const binInput = document.getElementById('putaway-scan-bin');
   binInput.focus();
   document.getElementById('putaway-confirm-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    await api('/api/putaway/confirm', {
-      method: 'POST',
-      body: JSON.stringify({ asn_id: asnId, scanned_bin: binInput.value }),
-    });
+    const ok = await submitRetry(e.currentTarget, binInput, document.getElementById('putaway-error'),
+      () => api('/api/putaway/confirm', { method: 'POST', body: JSON.stringify({ asn_id: asnId, scanned_bin: binInput.value }) }));
+    if (!ok) return;
     showToast('Cất hàng thành công & đã cập nhật Heatmap (FR-INV-04)!');
     document.getElementById('modal-backdrop').classList.remove('open');
     await fetchDashboard();
@@ -991,7 +1028,7 @@ document.getElementById('weights-form').addEventListener('submit', async (e) => 
 // ---------------------------------------------------------------------------
 // Inventory Module
 // ---------------------------------------------------------------------------
-function renderInventory() {
+function renderInventory(isBackground = false) {
   // Safety Stock red banner (FR-INV-06)
   const lowSkus = appData.skus.filter(s => s.below_safety);
   document.getElementById('safety-alert-banner').innerHTML = lowSkus.length
@@ -1021,7 +1058,10 @@ function renderInventory() {
   `).join('');
 
   // Cycle Counts
-  document.getElementById('cycle-tbody').innerHTML = appData.cycle_counts.map(t => `
+  const cycleBody = document.getElementById('cycle-tbody');
+  // Background updates must not remove the inline correction fields while editing.
+  if (!isBackground || !cycleBody.contains(document.activeElement)) {
+    cycleBody.innerHTML = appData.cycle_counts.map(t => `
     <tr>
       <td><strong>${t.id}</strong></td>
       <td>${t.bin_id}</td>
@@ -1031,7 +1071,7 @@ function renderInventory() {
       <td>${t.status === 'pending' ? `<input type="text" id="cc-r-${t.id}" placeholder="Lý do nếu lệch" style="width:120px;padding:4px;" />` : (t.reason || '-')}</td>
       <td><span class="badge ${t.status === 'pending_approval' ? 'badge-warning' : t.status === 'approved' || t.status === 'matched' ? 'badge-success' : 'badge-primary'}">${statusLabel(t.status)}</span></td>
       <td>
-        ${t.status === 'pending' && hasRole('admin', 'manager', 'auditor') ? `<button class="btn btn-primary btn-sm" onclick="submitCycle('${t.id}', '${t.bin_id}')">Gửi đếm</button>` : ''}
+        ${t.status === 'pending' && hasRole('admin', 'manager', 'auditor') ? `<button class="btn btn-primary btn-sm" onclick="submitCycle('${t.id}', '${t.bin_id}')">Gửi đếm</button><p id="cc-error-${t.id}" role="alert" style="color:var(--danger)"></p>` : ''}
         ${t.status === 'pending_approval' && hasRole('admin', 'manager') ? `
           <button class="btn btn-primary btn-sm" onclick="approveCycle('${t.id}', true)">Duyệt</button>
           <button class="btn btn-danger btn-sm" onclick="approveCycle('${t.id}', false)">Từ chối</button>
@@ -1039,6 +1079,8 @@ function renderInventory() {
       </td>
     </tr>
   `).join('');
+
+  }
 
   // Transfers & Disposals
   document.getElementById('transfers-list').innerHTML = appData.transfers.length
@@ -1142,10 +1184,18 @@ document.getElementById('btn-gen-cycle').addEventListener('click', async () => {
 });
 
 window.submitCycle = async function(taskId, binId) {
-  const w = document.getElementById(`cc-w-${taskId}`).value;
-  const r = document.getElementById(`cc-r-${taskId}`).value;
-  if (!w) return showToast('Vui lòng nhập số lượng thực tế.', true);
-  const res = await api('/api/cycle/submit', { method: 'POST', body: JSON.stringify({ task_id: taskId, scanned_bin: binId, actual_weight: w, reason: r }) });
+  const weight = document.getElementById(`cc-w-${taskId}`);
+  const reason = document.getElementById(`cc-r-${taskId}`);
+  const error = document.getElementById(`cc-error-${taskId}`);
+  const actual = window.frostDecimal(weight.value);
+  if (!Number.isFinite(actual) || actual < 0) return fieldRetry(error, weight, 'Nhập lại khối lượng thực tế từ 0 kg trở lên.');
+  error.textContent = '';
+  let res;
+  try {
+    res = await api('/api/cycle/submit', { method: 'POST', body: JSON.stringify({ task_id: taskId, scanned_bin: binId, actual_weight: actual, reason: reason.value }) });
+  } catch (err) {
+    return fieldRetry(error, /nhập lý do/.test(err.message) ? reason : weight, err.message || 'Chưa lưu được kiểm kê.');
+  }
   showToast(`Kiểm kê ${statusLabel(res.task.status)}: lệch ${res.task.diff_kg} kg.`);
   await fetchDashboard();
 };
@@ -1270,13 +1320,16 @@ window.openPickModal = function(orderId) {
       <input type="text" id="pick-scan-code" aria-label="Mã lô FEFO" placeholder="Quét hoặc nhập mã lô" style="flex:1;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);" required />
       <button type="submit" class="btn btn-primary btn-touch">Xác nhận Lấy hàng</button>
     </form>
+    <p id="pick-error" role="alert" style="color:var(--danger)"></p>
   `;
   document.getElementById('modal-backdrop').classList.add('open');
   const lotInput = document.getElementById('pick-scan-code');
   lotInput.focus();
   document.getElementById('pick-scan-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    await api('/api/order/pick', { method: 'POST', body: JSON.stringify({ order_id: orderId, scanned_lot: lotInput.value }) });
+    const ok = await submitRetry(e.currentTarget, lotInput, document.getElementById('pick-error'),
+      () => api('/api/order/pick', { method: 'POST', body: JSON.stringify({ order_id: orderId, scanned_lot: lotInput.value }) }));
+    if (!ok) return;
     showToast('Khớp lô FEFO! Đã lấy hàng thành công.');
     document.getElementById('modal-backdrop').classList.remove('open');
     await fetchDashboard();
@@ -1289,18 +1342,68 @@ window.packOrder = async function(oid) {
   await fetchDashboard();
 };
 
-window.handoverOrder = async function(oid, expectedKg) {
-  const driver = prompt('Tên tài xế xe tải nhận hàng:', 'Nguyễn Văn Tài');
-  if (!driver) return;
-  const input = prompt(`Khối lượng thực giao (kg), dự kiến ${expectedKg} kg:`, '');
-  if (input === null) return;
-  const actualKg = Number(input);
-  if (!Number.isFinite(actualKg) || actualKg <= 0) return showToast('Nhập khối lượng thực giao hợp lệ.', true);
-  const sig = prompt('Chữ ký xác nhận điện tử của tài xế:', '');
-  if (!sig) return;
-  await api('/api/order/handover', { method: 'POST', body: JSON.stringify({ order_id: oid, driver_name: driver, signature: sig, actual_kg: actualKg }) });
-  showToast('Tài xế đã ký biên bản bàn giao (FR-OUT-07).');
-  await fetchDashboard();
+window.handoverOrder = function(oid, expectedKg) {
+  document.getElementById('modal-title').textContent = 'Bàn giao Tài xế';
+  document.getElementById('modal-body').innerHTML = `
+    <form id="handover-form" novalidate>
+      <p>Khối lượng dự kiến: <strong>${expectedKg} kg</strong></p>
+      <div class="field"><label for="handover-driver">Tên tài xế xe tải</label><input id="handover-driver" required /></div>
+      <div class="field"><label for="handover-weight">Khối lượng thực giao (kg)</label>
+        <input id="handover-weight" inputmode="decimal" aria-describedby="handover-error" required /></div>
+      <p id="handover-error" role="alert" style="color:var(--danger);font-size:13px;"></p>
+      <button id="handover-next" type="submit" class="btn btn-primary">Tiếp tục ký</button>
+      <div id="handover-sign-stage" hidden>
+        <div class="field"><label for="handover-signature">Chữ ký xác nhận điện tử</label>
+          <input id="handover-signature" aria-describedby="handover-error" /></div>
+        <button id="handover-save" type="submit" class="btn btn-primary">Lưu bàn giao</button>
+      </div>
+    </form>
+  `;
+  document.getElementById('modal-backdrop').classList.add('open');
+  const form = document.getElementById('handover-form');
+  const driver = document.getElementById('handover-driver');
+  const weight = document.getElementById('handover-weight');
+  const signature = document.getElementById('handover-signature');
+  const stage = document.getElementById('handover-sign-stage');
+  const next = document.getElementById('handover-next');
+  const save = document.getElementById('handover-save');
+  const error = document.getElementById('handover-error');
+  const resetSignature = () => {
+    stage.hidden = true;
+    next.style.display = '';
+    signature.value = '';
+    error.textContent = '';
+  };
+  weight.addEventListener('input', resetSignature);
+  driver.addEventListener('input', resetSignature);
+  driver.focus();
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    error.textContent = '';
+    if (!driver.value.trim()) return fieldRetry(error, driver, 'Nhập tên tài xế.');
+    const actualKg = window.frostDecimal(weight.value);
+    if (!Number.isFinite(actualKg) || actualKg <= 0) return fieldRetry(error, weight, 'Nhập khối lượng thực giao lớn hơn 0.');
+    if (actualKg !== expectedKg) return fieldRetry(error, weight, `Khối lượng thực giao ${actualKg} kg không khớp đơn ${expectedKg} kg. Kiểm tra cân và nhập lại; chưa thể ký.`);
+    if (stage.hidden) {
+      stage.hidden = false;
+      next.style.display = 'none';
+      signature.focus();
+      return;
+    }
+    if (!signature.value.trim()) return fieldRetry(error, signature, 'Nhập chữ ký xác nhận của tài xế.');
+    if (save.disabled) return;
+    save.disabled = true;
+    try {
+      await api('/api/order/handover', { method: 'POST', body: JSON.stringify({ order_id: oid, driver_name: driver.value.trim(), signature: signature.value.trim(), actual_kg: actualKg }) });
+    } catch (err) {
+      return fieldRetry(error, signature, err.message || 'Chưa lưu được bàn giao. Vui lòng thử lại.');
+    } finally {
+      save.disabled = false;
+    }
+    showToast('Tài xế đã ký biên bản bàn giao (FR-OUT-07).');
+    document.getElementById('modal-backdrop').classList.remove('open');
+    await fetchDashboard();
+  });
 };
 
 window.confirmHandoverPrint = async function(oid) {
