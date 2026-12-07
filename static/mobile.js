@@ -370,14 +370,17 @@ window.mPick = async function(orderId, expectedLot) {
   await loadMobileData();
 };
 
+function mobileBinCode(raw) {
+  const text = raw.trim();
+  const url = text.match(/[?&]code=([^&\s]+)/i);
+  const label = text.split(/\r?\n/).map(line => line.trim())
+    .find(line => /^(?:Ma lo|Ma QR|O ke|Ma van don|ASN)\s*:/i.test(line));
+  const code = url?.[1] || label?.slice(label.indexOf(':') + 1).split('|')[0].trim() || text;
+  return code.trim().replace(/^QR-BIN-/i, '').trim().toUpperCase();
+}
+
 window.mCycle = async function(taskId, binId) {
-  const codeFromQr = raw => {
-    const text = raw.trim();
-    const url = text.match(/[?&]code=([^&\s]+)/i);
-    const label = text.match(/^(?:Ma lo|Ma QR|O ke|Ma van don|ASN)\s*:\s*([^|\r\n]+)/im);
-    return (url?.[1] || label?.[1] || text).trim().replace(/^QR-BIN-/i, '').toUpperCase();
-  };
-  const scannedBin = mobileAsk(`Quét hoặc nhập mã ô kiểm kê (${binId}):`, '', codeFromQr,
+  const scannedBin = mobileAsk(`Quét hoặc nhập mã ô kiểm kê (${binId}):`, '', mobileBinCode,
     code => code === binId, `Mã ô không khớp. Nhập hoặc quét lại ô ${binId}.`);
   if (scannedBin === null) return;
   const actualWeight = mobileAsk(`Kiểm đếm mù tại ô ${binId}. Nhập khối lượng thực tế (kg):`, '', window.frostDecimal,
@@ -397,11 +400,20 @@ window.mCycle = async function(taskId, binId) {
 };
 
 window.mCompleteTrf = async function(tid, fBin, tBin) {
-  const source = prompt(`Quét hoặc nhập mã ô nguồn (${fBin}):`, '');
-  if (!source?.trim()) return;
-  const destination = prompt(`Quét hoặc nhập mã ô đích (${tBin}):`, '');
-  if (!destination?.trim()) return;
-  await mApi('/api/transfer/complete', { method: 'POST', body: JSON.stringify({ transfer_id: tid, scan_from: source, scan_to: destination }) });
+  const source = mobileAsk(`Quét hoặc nhập mã ô nguồn (${fBin}):`, '', mobileBinCode,
+    code => code === fBin, `Mã ô nguồn không khớp. Nhập hoặc quét lại ô ${fBin}.`);
+  if (source === null) return;
+  const destination = mobileAsk(`Quét hoặc nhập mã ô đích (${tBin}):`, '', mobileBinCode,
+    code => code === tBin, `Mã ô đích không khớp. Nhập hoặc quét lại ô ${tBin}.`);
+  if (destination === null) return;
+  try {
+    await mApi('/api/transfer/complete', {
+      method: 'POST', body: JSON.stringify({ transfer_id: tid, scan_from: source, scan_to: destination })
+    });
+  } catch (err) {
+    if (err instanceof TypeError) mToast('Chưa xác nhận được kết quả luân chuyển. Kiểm tra kết nối và tải lại danh sách trước khi thử lại.', true);
+    return;
+  }
   mToast('Hoàn tất luân chuyển!');
   await loadMobileData();
 };
