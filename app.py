@@ -841,6 +841,11 @@ async def api_profile(request: Request) -> JSONResponse:
         "role": user.role,
         "role_label": ROLE_LABELS.get(user.role, user.role),
         "permissions": ROLE_PERMISSIONS.get(user.role, []),
+        "assignable_roles": [
+            {"code": code, "label": ROLE_LABELS[code], "permissions": permissions}
+            for code, permissions in ROLE_PERMISSIONS.items()
+            if user.role == "admin" or (user.role == "manager" and code != "admin")
+        ],
         "is_locked": user.status == "locked",
     })
 

@@ -663,7 +663,7 @@
     </div>
 
     <!-- Tabs bên trong drawer -->
-    <div style="display:flex;gap:4px;border-bottom:2px solid var(--border);margin-bottom:16px;" id="drawer-tabs">
+    <div style="display:flex;flex-wrap:wrap;gap:4px;border-bottom:2px solid var(--border);margin-bottom:16px;" id="drawer-tabs">
       <button class="drawer-tab active" data-dtab="info" onclick="switchDrawerTab('info')">Thông tin</button>
       <button class="drawer-tab" data-dtab="edit" onclick="switchDrawerTab('edit')">Sửa hồ sơ</button>
       <button class="drawer-tab" data-dtab="perms" onclick="switchDrawerTab('perms')">Quyền hạn</button>
@@ -709,19 +709,10 @@
       <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;">Chọn tài khoản và gán vai trò mới:</p>
       <form id="assign-role-form" style="display:flex;flex-direction:column;gap:12px;">
         <div class="field"><label>Tài khoản cần phân quyền</label>
-          <select id="rbac-user-select"></select>
+          <select id="rbac-user-select" required></select>
         </div>
         <div class="field"><label>Vai trò mới</label>
-          <select id="rbac-role-select">
-            <option value="inbound">Thủ kho Nhập hàng</option>
-            <option value="outbound">Thủ kho Xuất hàng</option>
-            <option value="warehouse">Nhân viên Kho</option>
-            <option value="packer">Đóng gói</option>
-            <option value="accountant">Kế toán kho</option>
-            <option value="manager">Quản lý kho</option>
-            <option value="director">Giám đốc</option>
-            <option value="admin">Quản trị viên</option>
-          </select>
+          <select id="rbac-role-select" required></select>
         </div>
         <div id="rbac-perm-preview" style="background:var(--surface-2);border-radius:8px;padding:10px;font-size:12px;color:var(--text-muted);"></div>
         <button type="submit" class="btn btn-primary">✅ Xác nhận phân quyền</button>
@@ -759,10 +750,11 @@
   <script src="/static/i18n-overview.js?v=20261207-overview"></script>
   <script src="/static/i18n-workflows.js?v=20261208-inbound"></script>
   <script src="/static/i18n-staff.js?v=20261207-staff-locales"></script>
-  <script src="/static/i18n.js?v=20261208-inbound"></script>
+  <script src="/static/i18n-profile.js?v=20261208-profile"></script>
+  <script src="/static/i18n.js?v=20261208-profile"></script>
   <script src="/static/input-validation.js?v=20261207-retry"></script>
   <script src="/static/i18n-customers.js?v=20261207-audit"></script>
   <script src="/static/i18n-audit.js?v=20261207-audit"></script>
-  <script src="/static/dashboard.js?v=20261208-inbound"></script>
+  <script src="/static/dashboard.js?v=20261208-profile"></script>
 </body>
 </html>

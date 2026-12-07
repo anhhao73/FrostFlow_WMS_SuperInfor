@@ -1562,13 +1562,19 @@ window.downloadReport = function(kind, fmt, id = '') {
 // ---------------------------------------------------------------------------
 function renderAdmin() {
   const bins = appData.zones.flatMap(z => z.bins);
-  document.getElementById('adm-bin-id').innerHTML = bins.map(b =>
-    `<option value="${b.id}">${b.id} (${b.configured ? `${b.max_weight_kg}kg / ${b.max_volume_m3}m³` : 'CHƯA KHAI BÁO'})</option>`
-  ).join('');
+  const binSelect = document.getElementById('adm-bin-id');
+  const currentBin = binSelect.value;
+  binSelect.replaceChildren(...bins.map(b =>
+    new Option(`${b.id} (${b.configured ? `${b.max_weight_kg} kg / ${b.max_volume_m3} m³` : t('Chưa khai báo sức chứa')})`, b.id)
+  ));
+  if (bins.some(b => b.id === currentBin)) binSelect.value = currentBin;
 
-  document.getElementById('usr-role').innerHTML = Object.entries(appData.role_labels).map(([k, v]) =>
-    `<option value="${k}">${v}</option>`
-  ).join('');
+  const roleSelect = document.getElementById('usr-role');
+  const currentRole = roleSelect.value;
+  roleSelect.replaceChildren(...Object.entries(appData.role_labels).map(([code, label]) =>
+    new Option(t(label), code)
+  ));
+  if (Object.hasOwn(appData.role_labels, currentRole)) roleSelect.value = currentRole;
 
   document.getElementById('users-tbody').innerHTML = appData.users.map(u => `
     <tr>
@@ -1578,7 +1584,7 @@ function renderAdmin() {
       <td><span class="badge badge-primary">${t(u.role_label)}</span></td>
       <td>${u.active_sessions}</td>
       <td><span class="badge ${u.status === 'active' ? 'badge-success' : 'badge-danger'}">${statusLabel(u.status)}</span></td>
-      <td><button class="btn btn-sm ${u.status === 'active' ? 'btn-danger' : ''}" onclick="lockUser('${u.id}')">${u.status === 'active' ? 'Khóa & Đăng xuất' : 'Mở khóa'}</button></td>
+      <td><button class="btn btn-sm ${u.status === 'active' ? 'btn-danger' : ''}" onclick="lockUser('${u.id}')">${escAttr(t(u.status === 'active' ? 'Khóa & Đăng xuất' : 'Mở khóa'))}</button></td>
     </tr>
   `).join('');
 }
@@ -1610,7 +1616,7 @@ document.getElementById('bin-create-form').addEventListener('submit', async (e) 
       max_volume_m3: 12,
     }),
   });
-  showToast(`Đã tạo ô ${res.bin.id} và sinh mã QR ${res.bin.qr_code}.`);
+  showToast(t('Đã tạo ô {bin} và sinh mã QR {qr}.', {bin: res.bin.id, qr: res.bin.qr_code}));
   await fetchDashboard();
 });
 
@@ -1654,8 +1660,10 @@ document.getElementById('user-create-form').addEventListener('submit', async (e)
 });
 
 window.lockUser = async function(uid) {
-  await api('/api/admin/users', { method: 'POST', body: JSON.stringify({ action: 'lock', user_id: uid, reason: 'Kiểm soát bảo mật Admin' }) });
-  showToast('Đã cập nhật trạng thái khóa tài khoản & thu hồi phiên (FR-MIS-06).');
+  const res = await api('/api/admin/users', { method: 'POST', body: JSON.stringify({ action: 'lock', user_id: uid, reason: 'Kiểm soát bảo mật Admin' }) });
+  showToast(res.result.status === 'locked'
+    ? 'Đã khóa tài khoản và thu hồi các phiên (FR-MIS-06).'
+    : 'Đã mở khóa tài khoản (FR-MIS-06).');
   await fetchDashboard();
 };
 
@@ -1666,16 +1674,7 @@ document.getElementById('hm-level-filter').addEventListener('change', renderHeat
 // ---------------------------------------------------------------------------
 // Profile Drawer
 // ---------------------------------------------------------------------------
-const ROLE_PERMS = {
-  admin:      ['Toàn quyền hệ thống','Quản lý tài khoản & RBAC','Xuất báo cáo','Cấu hình kho','Nhập/Xuất/Tồn kho','Phân tích MIS'],
-  manager:    ['Xem Dashboard & Heatmap','Nhập/Xuất/Tồn kho','Xuất báo cáo','Phân tích MIS','Phân quyền (trừ Admin)'],
-  inbound:    ['Tiếp nhận ASN','Kiểm tra QC','Xác nhận Putaway','Xem tồn kho'],
-  outbound:   ['Tạo đơn xuất','Picking theo FEFO','Đóng gói & Bàn giao','In tem vận chuyển'],
-  accountant: ['Xem Tồn kho','Xuất báo cáo','Lập phiếu hủy hàng','Xem Audit Trail'],
-  director:   ['Xem Dashboard toàn bộ','Xuất báo cáo','Phân tích MIS & Heatmap'],
-  packer:     ['Đóng gói đơn hàng','In tem nhãn','Xác nhận bàn giao'],
-  warehouse:  ['Kiểm kê luân phiên','Điều chuyển hàng hóa','Xem tồn kho'],
-};
+const assignableRolePermissions = new Map();
 
 function getInitials(name) {
   return (name || '?').split(' ').map(w => w[0]).slice(-2).join('').toUpperCase();
@@ -1692,17 +1691,18 @@ window.openProfile = async function() {
   document.getElementById('drawer-avatar').textContent = initials;
   document.getElementById('dp-username').textContent = res.username;
   document.getElementById('dp-fullname').textContent = res.full_name;
-  document.getElementById('dp-email').textContent = res.email || '(chưa cập nhật)';
+  document.getElementById('dp-email').textContent = res.email || t('(chưa cập nhật)');
   document.getElementById('dp-role').textContent = t(res.role_label);
-  document.getElementById('dp-status').innerHTML = res.is_locked
-    ? '<span class="badge badge-danger">Đã khóa</span>'
-    : '<span class="badge" style="background:var(--success);color:#fff">Hoạt động</span>';
+  const accountStatus = document.createElement('span');
+  accountStatus.className = 'badge ' + (res.is_locked ? 'badge-danger' : 'badge-success');
+  accountStatus.textContent = statusLabel(res.is_locked ? 'locked' : 'active');
+  document.getElementById('dp-status').replaceChildren(accountStatus);
 
   // Fill permissions
-  const perms = ROLE_PERMS[res.role] || [];
+  const perms = res.permissions || [];
   document.getElementById('dp-perms-list').innerHTML = perms.map(p =>
     `<li style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--surface-2);border-radius:8px;font-size:13px;">
-      <span style="color:var(--success);font-size:16px;">✓</span> ${p}
+      <span style="color:var(--success);font-size:16px;">✓</span> ${escAttr(t(p))}
     </li>`
   ).join('');
 
@@ -1717,11 +1717,21 @@ window.openProfile = async function() {
   // Fill RBAC user list if admin/manager
   if (isAdminOrMgr && appData) {
     const userSel = document.getElementById('rbac-user-select');
-    const users = appData.users || [];
-    userSel.innerHTML = users.map(u =>
-      `<option value="${u.id}">${u.full_name} (${u.username}) — ${t(u.role_label)}</option>`
-    ).join('');
-    renderRbacUsersList(users, res.role);
+    const roleSel = document.getElementById('rbac-role-select');
+    const users = (appData.users || []).filter(u => res.role === 'admin' || u.role !== 'admin');
+    userSel.replaceChildren(...users.map(u =>
+      new Option(`${u.full_name} (${u.username}) · ${t(u.role_label)}`, u.id)
+    ));
+    assignableRolePermissions.clear();
+    const choices = (res.assignable_roles || []).map(role => {
+      assignableRolePermissions.set(role.code, role.permissions);
+      return new Option(t(role.label), role.code);
+    });
+    const placeholder = new Option(t('Chọn vai trò mới'), '', true, true);
+    placeholder.disabled = true;
+    roleSel.replaceChildren(placeholder, ...choices);
+    document.getElementById('rbac-perm-preview').textContent = '';
+    renderRbacUsersList(users);
   }
 
   switchDrawerTab('info');
@@ -1742,27 +1752,27 @@ window.switchDrawerTab = function(tab) {
   });
 };
 
-function renderRbacUsersList(users, myRole) {
+function renderRbacUsersList(users) {
   document.getElementById('rbac-users-list').innerHTML = users.map(u => `
     <div style="display:flex;align-items:center;gap:10px;background:var(--surface-2);border-radius:10px;padding:10px;">
-      <div style="width:36px;height:36px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff;flex-shrink:0;">${getInitials(u.full_name)}</div>
+      <div style="width:36px;height:36px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff;flex-shrink:0;">${escAttr(getInitials(u.full_name))}</div>
       <div style="flex:1;">
-        <div style="font-weight:700;font-size:13px;">${u.full_name}</div>
-        <div style="font-size:11px;color:var(--text-muted);">${u.username} · <span class="badge badge-primary" style="font-size:10px;">${t(u.role_label)}</span></div>
+        <div style="font-weight:700;font-size:13px;">${escAttr(u.full_name)}</div>
+        <div style="font-size:11px;color:var(--text-muted);">${escAttr(u.username)} · <span class="badge badge-primary" style="font-size:10px;">${t(u.role_label)}</span></div>
       </div>
-      ${u.is_locked ? '<span class="badge badge-danger" style="font-size:10px;">Khóa</span>' : ''}
+      ${u.is_locked ? `<span class="badge badge-danger" style="font-size:10px;">${escAttr(statusLabel('locked'))}</span>` : ''}
     </div>
   `).join('');
 
-  // Update rbac-role-select: hide admin option for non-admin
-  const adminOpt = document.querySelector('#rbac-role-select option[value="admin"]');
-  if (adminOpt) adminOpt.style.display = myRole === 'admin' ? '' : 'none';
+
 }
 
 // Update RBAC permission preview on role change
 document.getElementById('rbac-role-select')?.addEventListener('change', function() {
-  const perms = ROLE_PERMS[this.value] || [];
-  document.getElementById('rbac-perm-preview').textContent = 'Quyền: ' + perms.join(' • ');
+  const perms = assignableRolePermissions.get(this.value) || [];
+  document.getElementById('rbac-perm-preview').textContent = perms.length
+    ? t('Quyền dự kiến: {permissions}', {permissions: perms.map(p => t(p)).join(' • ')})
+    : '';
 });
 
 // Profile edit form
@@ -1813,7 +1823,7 @@ document.getElementById('assign-role-form')?.addEventListener('submit', async (e
     }),
   });
   if (res.status === 'ok') {
-    showToast(res.message);
+    showToast('Đã cập nhật vai trò tài khoản.');
     await fetchDashboard();
     openProfile();
   } else {

@@ -365,6 +365,7 @@ const labels = [
 const dictionary = new Map([...labels,
   ...(typeof overviewLabels === 'undefined' ? [] : overviewLabels),
   ...(typeof workflowLabels === 'undefined' ? [] : workflowLabels),
+  ...(typeof profileLabels === 'undefined' ? [] : profileLabels),
   ...(typeof staffLabels === 'undefined' ? [] : staffLabels),
 ].map(row => [row[0], row]));
 const localeIndex = languages.indexOf(language);
@@ -379,6 +380,7 @@ function workflowErrorText(message) {
   if (typeof message !== 'string') return t('Lỗi thao tác');
   if (language !== 'vi') {
     const patterns = [
+      [/^Tên đăng nhập '(?<username>.*)' đã tồn tại\.$/, "Tên đăng nhập '{username}' đã tồn tại."],
       [/^CHẶN THAO TÁC \(FR-IN-12\): Sai vùng nhiệt độ! (?<bin>\S+) thuộc (?<zone>.+) \((?<actual>[-\d.~]+)°C\), hàng yêu cầu (?<expected>[-\d.~]+)°C\.$/,
         'Sai vùng nhiệt độ (FR-IN-12): {bin} thuộc {zone} ({actual}°C); hàng yêu cầu {expected}°C.'],
       [/^Mã vị trí '(?<code>.*)' không tồn tại\. Vui lòng quét lại\.$/,
