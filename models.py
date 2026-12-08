@@ -5,7 +5,7 @@ and MIS/Admin functional & non-functional requirements.
 from __future__ import annotations
 
 from dataclasses import dataclass, field, asdict, replace
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 import hashlib
 import math
 import re
@@ -15,6 +15,13 @@ import uuid
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from qr_util import generate_qr_svg
+
+
+WAREHOUSE_TZ = timezone(timedelta(hours=7), name="Asia/Ho_Chi_Minh")
+
+
+def warehouse_now() -> datetime:
+    return datetime.now(WAREHOUSE_TZ)
 
 
 def _extract_qr_identifier(raw: str) -> str:
@@ -118,9 +125,6 @@ class Zone:
     temp_min: float
     temp_max: float
     current_temp: float
-    avg_putaway_sec: float = 95.0
-    avg_pick_sec: float = 110.0
-    temp_anomaly_count: int = 0
 
 
 @dataclass
@@ -213,6 +217,7 @@ class OutboundOrder:
     notified_customer: bool = False
     created_at: str = ""
     shipped_at: str = ""
+    fefo_assigned_at: str = ""
 
 
 @dataclass
@@ -296,8 +301,6 @@ class HandoverOrderStateError(ValueError):
 class FrostFlowStore:
     """Thread-safe in-memory store for all FrostFlow WMS modules and data stores D1-D8."""
 
-    REF_DATE = date(2026, 11, 25)
-
     def __init__(self) -> None:
         self._global_lock = threading.RLock()
         self._row_locks: Dict[str, threading.RLock] = {}
@@ -351,13 +354,13 @@ class FrostFlowStore:
         # D8
         self.temp_history: List[TempRecord] = []
         self.acknowledged_alerts: Set[str] = set()
-        self.avg_receiving_dock_sec: float = 145.0  # FR-MIS-14: dock-level receiving time
+        self.operation_samples: List[Tuple[datetime, str, str, float]] = []
         self.bottleneck_thresholds: Dict[str, float] = {
             "fill_pct": 80.0,
             "ops_sec": 180.0,
             "temp_anomalies": 1,
         }
-        today = date.today()
+        today = warehouse_now().date()
         def _prev_month(offset: int) -> str:
             y = today.year
             m = today.month - offset
@@ -439,12 +442,12 @@ class FrostFlowStore:
 
         # 3. Zones & Bins (D5) - 3 Vùng nhiệt: A (2 dãy), B (3 dãy), C (2 dãy)
         zones = [
-            Zone("A", "Khu A — Đông lạnh", "dong_lanh", "FROZEN FOODS, SEAFOOD, thịt đông (-25°C ~ -18°C)", -21.0, -25.0, -18.0, -20.4, 115.0, 130.0, 0),
-            Zone("B", "Khu B — Lạnh", "lanh", "DAIRY, DELI, EGGS, thịt tươi (0°C ~ 4°C)", 2.0, 0.0, 4.0, 4.8, 210.0, 195.0, 2),
-            Zone("C", "Khu C — Mát", "mat", "PRODUCE — Rau củ quả (8°C ~ 12°C)", 10.0, 8.0, 12.0, 9.6, 88.0, 96.0, 0),
+            Zone("A", "Khu A — Đông lạnh", "dong_lanh", "FROZEN FOODS, SEAFOOD, thịt đông (-25°C ~ -18°C)", -21.0, -25.0, -18.0, -20.4),
+            Zone("B", "Khu B — Lạnh", "lanh", "DAIRY, DELI, EGGS, thịt tươi (0°C ~ 4°C)", 2.0, 0.0, 4.0, 4.8),
+            Zone("C", "Khu C — Mát", "mat", "PRODUCE — Rau củ quả (8°C ~ 12°C)", 10.0, 8.0, 12.0, 9.6),
         ]
-        today = date.today()
-        now = datetime.now()
+        today = warehouse_now().date()
+        now = warehouse_now()
         ym = today.strftime("%y%m")
         def _d(days: int) -> str:
             return (today + timedelta(days=days)).isoformat()
@@ -453,7 +456,7 @@ class FrostFlowStore:
 
         for z in zones:
             self.zones[z.id] = z
-            self.temp_history.append(TempRecord((now - timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S"), z.id, z.current_temp, z.temp_min <= z.current_temp <= z.temp_max, "auto_sim"))
+            self.temp_history.append(TempRecord((now - timedelta(minutes=15)).isoformat(timespec="seconds"), z.id, z.current_temp, z.temp_min <= z.current_temp <= z.temp_max, "auto_sim"))
 
         zone_rows = {"A": (1, 2), "B": (1, 2, 3), "C": (1, 2)}
         for z in zones:
@@ -552,8 +555,8 @@ class FrostFlowStore:
 
         # 8. Seed initial Audit Logs (D7)
         self.log_audit(seed_users[1], "MIS", "Khởi tạo hệ thống", "SYSTEM", "Khởi tạo dữ liệu mẫu FrostFlow WMS (D1-D8)")
-        self.log_audit(seed_users[2], "Inbound", "Tiếp nhận ASN", "LOT-2611-901", "Nhận ASN-2611-101 từ MeatMaster VN")
-        self.log_audit(seed_users[3], "Inbound", "Kiểm tra QC", "LOT-2611-903", "Đo nhiệt độ lõi -21.2°C -> Đạt QC")
+        self.log_audit(seed_users[2], "Inbound", "Tiếp nhận ASN", f"LOT-{ym}-901", f"Nhận ASN-{ym}-101 từ MeatMaster VN")
+        self.log_audit(seed_users[3], "Inbound", "Kiểm tra QC", f"LOT-{ym}-903", "Đo nhiệt độ lõi -21.2°C -> Đạt QC")
 
     # -----------------------------------------------------------------------
     # Auth & Session Management (FR-MIS-04, FR-MIS-06, FR-MIS-17, NFR-MIS-04/08)
@@ -607,7 +610,7 @@ class FrostFlowStore:
     # Bin & Heatmap Calculations (FR-MIS-01, FR-MIS-11, FR-IN-09, FR-IN-10)
     # -----------------------------------------------------------------------
     def _cleanup_expired_reservations(self) -> None:
-        now = datetime.now()
+        now = warehouse_now()
         expired = [bid for bid, res in self.reservations.items() if res.expires_at <= now]
         for bid in expired:
             res = self.reservations.pop(bid)
@@ -715,10 +718,10 @@ class FrostFlowStore:
                 b.status = "full" if fill >= 95 else "occupied"
 
     def _days_to_expiry(self, expiry_date_str: str) -> int:
-        return (date.fromisoformat(expiry_date_str) - date.today()).days
+        return (date.fromisoformat(expiry_date_str) - warehouse_now().date()).days
 
     def _days_in_storage(self, inbound_date_str: str) -> int:
-        return max(0, (date.today() - date.fromisoformat(inbound_date_str)).days)
+        return max(0, (warehouse_now().date() - date.fromisoformat(inbound_date_str)).days)
 
     # -----------------------------------------------------------------------
     # INBOUND MODULE (FR-IN-01 .. FR-IN-13)
@@ -769,15 +772,17 @@ class FrostFlowStore:
         exp_date = data["expiry_date"]
         if weight <= 0 or pallets <= 0 or vol <= 0:
             raise ValueError("Khối lượng, số pallet và thể tích phải lớn hơn 0 (NFR-IN-04).")
-        if date.fromisoformat(exp_date) < date.today():
+        if date.fromisoformat(exp_date) < warehouse_now().date():
             raise ValueError("Hạn sử dụng không được nhỏ hơn ngày hiện tại (NFR-IN-04).")
 
         sku = self.skus[sku_code]
         asn_id = f"ASN-{uuid.uuid4().hex[:5].upper()}"
-        lot_code = f"LOT-2611-{uuid.uuid4().hex[:4].upper()}"
+        created = warehouse_now()
+        ym = created.strftime("%y%m")
+        lot_code = f"LOT-{ym}-{uuid.uuid4().hex[:4].upper()}"
         return ASNRecord(
             id=asn_id,
-            asn_code=data.get("asn_code") or f"ASN-2611-{uuid.uuid4().hex[:3].upper()}",
+            asn_code=data.get("asn_code") or f"ASN-{ym}-{uuid.uuid4().hex[:3].upper()}",
             supplier=data["supplier"].strip(),
             sku_code=sku_code,
             expected_weight_kg=weight,
@@ -788,7 +793,7 @@ class FrostFlowStore:
             req_temp_max=sku.temp_max,
             lot_code=lot_code,
             status="pending_receive",
-            created_at=datetime.now().strftime("%Y-%m-%d %H:%M"),
+            created_at=created.strftime("%Y-%m-%d %H:%M:%S"),
         )
 
     def _record_asn(self, user: Optional[UserAccount], asn: ASNRecord) -> None:
@@ -869,6 +874,8 @@ class FrostFlowStore:
             else:
                 asn.status = "matched_wait_qc"
                 asn.discrepancy_note = "Khớp 100% ASN"
+            if asn.created_at:
+                self._record_operation("receiving", "", datetime.fromisoformat(asn.created_at))
             self.log_audit(user, "Inbound", "Đối chiếu thực nhận ASN (FR-IN-04)", asn.lot_code, asn.discrepancy_note)
             return asdict(asn)
 
@@ -970,7 +977,7 @@ class FrostFlowStore:
                 rejected_reasons.append(f"{bid}: Chưa khai báo sức chứa")
                 continue
             # Check temp zone compatibility: zone range overlaps/fits SKU range
-            if not (z.temp_min >= sku.temp_min - 2.5 and z.temp_max <= sku.temp_max + 2.5):
+            if not (sku.temp_min <= z.temp_min <= z.temp_max <= sku.temp_max):
                 continue
 
             m = self.get_bin_metrics(bid)
@@ -1095,7 +1102,7 @@ class FrostFlowStore:
                 for rbid in [k for k, v in self.reservations.items() if v.lot_ref == asn.id]:
                     del self.reservations[rbid]
                 top_bin = top_list[0]["bin_id"]
-                now = datetime.now()
+                now = warehouse_now()
                 res_obj = Reservation(
                     bin_id=top_bin,
                     lot_ref=asn.id,
@@ -1146,7 +1153,7 @@ class FrostFlowStore:
             sku = self.skus[asn.sku_code]
 
             # Check temp zone first (FR-IN-12)
-            if not (z.temp_min >= sku.temp_min - 2.5 and z.temp_max <= sku.temp_max + 2.5):
+            if not (sku.temp_min <= z.temp_min <= z.temp_max <= sku.temp_max):
                 self.log_audit(user, "Inbound", "Chặn cất sai vùng nhiệt (FR-IN-12)", clean_bin_id, f"Lô {asn.lot_code} yêu cầu {sku.temp_min}~{sku.temp_max}°C nhưng khu {z.id} là {z.temp_min}~{z.temp_max}°C")
                 raise ValueError(f"CHẶN THAO TÁC (FR-IN-12): Sai vùng nhiệt độ! {clean_bin_id} thuộc {z.name} ({z.temp_min}~{z.temp_max}°C), hàng yêu cầu {sku.temp_min}~{sku.temp_max}°C.")
 
@@ -1188,14 +1195,14 @@ class FrostFlowStore:
                 weight_kg=weight_kg,
                 volume_m3=asn.pallet_volume_m3,
                 pallets=asn.expected_pallets,
-                inbound_date=date.today().isoformat(),
+                inbound_date=warehouse_now().date().isoformat(),
                 expiry_date=asn.expiry_date,
                 supplier=asn.supplier,
             )
             self.apply_inventory_change(user, "INBOUND", new_lot, weight_kg, f"Cất hàng vào ô {clean_bin_id} theo gợi ý Putaway")
             asn.status = "putaway_done"
-            if res:
-                self.reservations.pop(res.bin_id, None)
+            self._record_operation("putaway", z.id, res.reserved_at)
+            self.reservations.pop(res.bin_id, None)
             return {"status": "ok", "lot": asdict(new_lot)}
 
     def handle_putaway_exception(self, user: Optional[UserAccount], asn_id: str, decision: str, target_zone_id: Optional[str] = None) -> dict:
@@ -1558,7 +1565,9 @@ class FrostFlowStore:
             return self._create_outbound_order(user, data)
 
     def _create_outbound_order(self, user: UserAccount, data: dict) -> dict:
-        order_code = data.get("order_code") or f"SO-2611-{uuid.uuid4().hex[:3].upper()}"
+        created = warehouse_now()
+        ym = created.strftime("%y%m")
+        order_code = data.get("order_code") or f"SO-{ym}-{uuid.uuid4().hex[:3].upper()}"
         if any(o.order_code == order_code for o in self.orders.values()):
             raise ValueError(f"Mã đơn '{order_code}' đã tồn tại (FR-OUT-01).")
         sku_code = data["sku_code"]
@@ -1636,6 +1645,7 @@ class FrostFlowStore:
 
             order.assigned_lots = assigned
             order.status = "fefo_assigned"
+            order.fefo_assigned_at = warehouse_now().isoformat()
             self.log_audit(user, "Outbound", "Đề xuất lô FEFO (FR-OUT-02)", order.order_code, f"Gán {len(assigned)} lô theo hạn dùng ngắn nhất")
             return asdict(order)
 
@@ -1656,14 +1666,15 @@ class FrostFlowStore:
             if criteria == "sku" and len({o.sku_code for o in valid_orders}) > 1:
                 raise ValueError("Gom Wave theo tiêu chí SKU yêu cầu các đơn phải cùng mã SKU (FR-OUT-03).")
 
-            pending = [(o, o.assigned_lots, o.status) for o in valid_orders if o.status == "pending"]
+            pending = [(o, o.assigned_lots, o.status, o.fefo_assigned_at) for o in valid_orders if o.status == "pending"]
             audit_length = len(self.audit_logs)
             try:
-                for o, _, _ in pending:
+                for o, _, _, _ in pending:
                     self.assign_fefo(user, o.id)
             except Exception:
-                for o, old_lots, old_status in pending:
+                for o, old_lots, old_status, old_assigned_at in pending:
                     o.assigned_lots, o.status = old_lots, old_status
+                    o.fefo_assigned_at = old_assigned_at
                 del self.audit_logs[:len(self.audit_logs) - audit_length]
                 raise
 
@@ -1701,6 +1712,8 @@ class FrostFlowStore:
             raise ValueError(f"SAI LÔ FEFO (FR-INV-07): Bạn vừa quét '{code}', hệ thống yêu cầu lấy đúng lô FEFO '{next_line['lot_code']}' tại ô {next_line['bin_id']} (Tầng {next_line['level_num']})!")
 
         next_line["picked"] = True
+        if order.fefo_assigned_at:
+            self._record_operation("pick", next_line["zone_id"], datetime.fromisoformat(order.fefo_assigned_at))
         if all(ln["picked"] for ln in order.assigned_lots):
             order.status = "picked"
         self.log_audit(user, "Outbound", "Quét xác nhận lấy hàng (FR-OUT-05)", order.order_code, f"Đã lấy lô FEFO {code} ({next_line['take_kg']}kg) tại {next_line['bin_id']}")
@@ -1846,51 +1859,87 @@ class FrostFlowStore:
 
         z.current_temp = round(new_temp, 1)
         in_range = z.temp_min <= z.current_temp <= z.temp_max
-        if not in_range:
-            z.temp_anomaly_count += 1
         for b in self.bins.values():
             if b.zone_id == zone_id:
                 b.current_temp = z.current_temp
-        rec = TempRecord(datetime.now().strftime("%Y-%m-%d %H:%M:%S"), zone_id, z.current_temp, in_range, source)
+        now = warehouse_now()
+        rec = TempRecord(now.isoformat(timespec="seconds"), zone_id, z.current_temp, in_range, source)
         self.temp_history.insert(0, rec)
-        self.temp_history = self.temp_history[:60]
+        cutoff = now - timedelta(hours=24)
+        self.temp_history[:] = [row for row in self.temp_history if self._warehouse_timestamp(row.timestamp) >= cutoff]
         if user:
             self.log_audit(user, "MIS", "Chỉnh nhiệt độ mô phỏng (FR-MIS-09)", zone_id, f"Nhiệt độ {z.current_temp}°C ({'Đạt' if in_range else 'VƯỢT NGƯỠNG'})")
         return asdict(rec)
 
+    @staticmethod
+    def _warehouse_timestamp(value: str) -> datetime:
+        timestamp = datetime.fromisoformat(value)
+        return timestamp if timestamp.tzinfo else timestamp.replace(tzinfo=WAREHOUSE_TZ)
+
+    def _record_operation(self, kind: str, zone_id: str, started_at: datetime) -> None:
+        now = warehouse_now()
+        started_at = started_at if started_at.tzinfo else started_at.replace(tzinfo=WAREHOUSE_TZ)
+        elapsed = (now - started_at).total_seconds()
+        if elapsed >= 0:
+            with self._global_lock:
+                self.operation_samples.append((now, kind, zone_id, elapsed))
+                cutoff = now - timedelta(hours=24)
+                self.operation_samples[:] = [sample for sample in self.operation_samples if sample[0] >= cutoff]
+
     def compute_bottlenecks(self) -> Dict[str, Any]:
-        """FR-MIS-14 & FR-MIS-15: Calculate metrics & classify 3 bottleneck types."""
+        """FR-MIS-14/15: Classify using observations from the last 24 hours."""
         results = []
         th = self.bottleneck_thresholds
-        for z_id, z in self.zones.items():
-            fill = self.get_zone_fill_pct(z_id)
-            avg_ops = round((z.avg_putaway_sec + z.avg_pick_sec) / 2, 1)
-            temp_out = not (z.temp_min <= z.current_temp <= z.temp_max)
-            anomalies = z.temp_anomaly_count + (1 if temp_out else 0)
+        now = warehouse_now()
+        cutoff = now - timedelta(hours=24)
+
+        def average(samples: List[float]) -> Optional[float]:
+            return round(sum(samples) / len(samples), 1) if samples else None
+
+        durations: Dict[Tuple[str, str], List[float]] = {}
+        for timestamp, kind, zone_id, seconds in self.operation_samples:
+            if cutoff <= timestamp <= now:
+                durations.setdefault((kind, zone_id), []).append(seconds)
+
+        anomalies_by_zone: Dict[str, int] = {}
+        for reading in self.temp_history:
+            if not reading.in_range and cutoff <= self._warehouse_timestamp(reading.timestamp) <= now:
+                anomalies_by_zone[reading.zone_id] = anomalies_by_zone.get(reading.zone_id, 0) + 1
+
+        for zone_id, zone in self.zones.items():
+            fill = self.get_zone_fill_pct(zone_id)
+            putaway = durations.get(("putaway", zone_id), [])
+            picking = durations.get(("pick", zone_id), [])
+            avg_putaway = average(putaway)
+            avg_pick = average(picking)
+            avg_ops = average(putaway + picking)
+            anomalies = anomalies_by_zone.get(zone_id, 0)
+            temp_out = not (zone.temp_min <= zone.current_temp <= zone.temp_max)
 
             types = []
             if fill >= th["fill_pct"]:
                 types.append("Quá tải sức chứa")
-            if avg_ops > th["ops_sec"]:
+            if any(value is not None and value > th["ops_sec"] for value in (avg_putaway, avg_pick)):
                 types.append("Ùn tắc vận hành")
             if anomalies >= th["temp_anomalies"] or temp_out:
                 types.append("Bất thường nhiệt độ")
 
             results.append({
-                "zone_id": z_id,
-                "zone_name": z.name,
+                "zone_id": zone_id,
+                "zone_name": zone.name,
                 "fill_pct": fill,
-                "avg_putaway_sec": z.avg_putaway_sec,
-                "avg_pick_sec": z.avg_pick_sec,
+                "avg_putaway_sec": avg_putaway,
+                "avg_pick_sec": avg_pick,
                 "avg_ops_sec": avg_ops,
+                "ops_sample_count": len(putaway) + len(picking),
                 "temp_anomaly_count": anomalies,
-                "current_temp": z.current_temp,
+                "current_temp": zone.current_temp,
                 "bottleneck_types": types,
-                "has_bottleneck": len(types) > 0,
+                "has_bottleneck": bool(types),
             })
 
         return {
-            "dock_avg_receiving_sec": self.avg_receiving_dock_sec,
+            "dock_avg_receiving_sec": average(durations.get(("receiving", ""), [])),
             "thresholds": th,
             "zones": results,
         }
@@ -1968,7 +2017,7 @@ class FrostFlowStore:
 
     def compute_alerts(self) -> List[dict]:
         alerts = []
-        # 1. Zone & Bin overload (>=80%, FR-MIS-11) & Temp anomalies (FR-MIS-09)
+        # FR-MIS-11: alerts use zone utilization; bin utilization colors the heatmap.
         for z_id, z in self.zones.items():
             fill = self.get_zone_fill_pct(z_id)
             if fill >= 80:

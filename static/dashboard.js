@@ -461,9 +461,9 @@ const HEAT_STATUS_INFO = {
   overload: {
     title: 'Quá tải (≥ 80%) — Điểm nghẽn sức chứa, cần giãn tải ngay',
     badgeClass: 'rack-overload',
-    condition: 'Max(% Tải trọng, % Thể tích) đạt từ 80% trở lên (cảnh báo đầy từ 80%, quá tải nghiêm trọng ≥ 90%).',
+    condition: 'Ô từ 80% chuyển đỏ. Cảnh báo quá tải chỉ phát khi cả khu đạt từ 80%.',
     meaning: 'Khi tổng hàng vượt quá 80% tải trọng hoặc thể tích thiết kế, luồng khí lạnh dễ bị chắn gây chênh lệch nhiệt độ cục bộ, tăng nguy cơ hư hỏng thực phẩm và gây ùn tắc khi lấy/cất hàng.',
-    action: 'Hệ thống sẽ TỰ ĐỘNG chặn gợi ý cất thêm hàng vào ô này và tạo Đề xuất Cân bằng tải. Hãy bấm vào ô hoặc vào mục "Cảnh báo & Tải" để điều chuyển bớt hàng sang ô trống cùng khu/cùng dãy.',
+    action: 'Xem đề xuất cân bằng tải và kiểm tra sức chứa trước khi điều chuyển.',
   },
   quarantine: {
     title: 'Cách ly (Khóa) — Ô kệ đang bị niêm phong kiểm dịch / sự cố',
@@ -1468,12 +1468,13 @@ window.shipOrder = async function(oid) {
 // ---------------------------------------------------------------------------
 function renderBottlenecks() {
   const bn = appData.bottlenecks;
-  document.getElementById('dock-time-label').textContent = t('Thời gian nhận hàng trung bình toàn kho (Cửa nhận): {sec} giây', {sec:bn.dock_avg_receiving_sec});
+  const seconds = value => value == null ? t('Chưa có mẫu') : t('{sec} giây', {sec:value});
+  document.getElementById('dock-time-label').textContent = t('TB tạo ASN → đối chiếu: {duration}', {duration:seconds(bn.dock_avg_receiving_sec)});
 
   const bnHtml = bn.zones.map(z => `
     <div class="alert-item ${z.has_bottleneck ? 'critical' : ''}" style="border-left-color: ${z.has_bottleneck ? 'var(--danger)' : 'var(--success)'};">
       <div>
-        <strong>${escAttr(t(z.zone_name))}</strong> — ${t('Đầy: {fill}% | TB Cất/Lấy: {sec}s | Lỗi nhiệt: {faults}', {fill:z.fill_pct, sec:z.avg_ops_sec, faults:z.temp_anomaly_count})}
+        <strong>${escAttr(t(z.zone_name))}</strong> — ${t('Đầy: {fill}% | TB cất: {put} | TB lấy: {pick} | Mẫu nhiệt lệch (24 giờ): {faults}', {fill:z.fill_pct, put:seconds(z.avg_putaway_sec), pick:seconds(z.avg_pick_sec), faults:z.temp_anomaly_count})}
         <div style="margin-top:4px;">
           ${z.bottleneck_types.length
             ? z.bottleneck_types.map(kind => `<span class="badge badge-danger" style="margin-right:4px;">${escAttr(t(kind))}</span>`).join('')

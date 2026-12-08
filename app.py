@@ -6,7 +6,7 @@ from __future__ import annotations
 import asyncio
 from contextlib import asynccontextmanager
 import csv
-from datetime import datetime
+from datetime import datetime, time, timedelta
 import html
 import json
 from io import BytesIO, StringIO
@@ -27,7 +27,7 @@ import uvicorn
 
 from excel_export import build_excel_report
 from export_locale import localize_workbook
-from models import FrostFlowStore, HandoverOrderStateError, ROLE_LABELS, UserAccount
+from models import FrostFlowStore, HandoverOrderStateError, ROLE_LABELS, UserAccount, warehouse_now
 from pdf_export import build_locked_pdf
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -927,11 +927,27 @@ async def _temp_sim_loop() -> None:
 
 @asynccontextmanager
 async def lifespan(app: Starlette):
-    task = asyncio.create_task(_temp_sim_loop())
+    tasks = [
+        asyncio.create_task(_temp_sim_loop()),
+        asyncio.create_task(_expiry_scan_loop()),
+    ]
     try:
         yield
     finally:
-        task.cancel()
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+
+def next_expiry_scan(now: datetime) -> datetime:
+    return datetime.combine(now.date() + timedelta(days=1), time.min, tzinfo=now.tzinfo)
+
+
+async def _expiry_scan_loop() -> None:
+    while True:
+        now = warehouse_now()
+        await asyncio.sleep((next_expiry_scan(now) - now).total_seconds())
+        store.run_expiry_scan(None)
 
 
 routes = [
