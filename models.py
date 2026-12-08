@@ -13,7 +13,7 @@ import re
 import secrets
 import threading
 import uuid
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Collection, Dict, List, Optional, Set, Tuple
 
 from qr_util import generate_qr_svg
 
@@ -1585,11 +1585,26 @@ class FrostFlowStore:
         with self._global_lock:
             return self._create_outbound_order(user, data)
 
+    @staticmethod
+    def _next_outbound_identifier(prefix: str, used: Collection[str], width: int) -> str:
+        # Called under the order lock. Probe adjacent values if the random start is occupied.
+        space = 16 ** width
+        start = int(uuid.uuid4().hex[:width], 16)
+        for offset in range(min(space, len(used) + 1)):
+            suffix = (start + offset) % space
+            candidate = f"{prefix}{suffix:0{width}X}"
+            if candidate not in used:
+                return candidate
+        raise ValueError("Không còn mã đơn xuất khả dụng (FR-OUT-01).")
+
     def _create_outbound_order(self, user: UserAccount, data: dict) -> dict:
         created = warehouse_now()
         ym = created.strftime("%y%m")
-        order_code = data.get("order_code") or f"SO-{ym}-{uuid.uuid4().hex[:3].upper()}"
-        if any(o.order_code == order_code for o in self.orders.values()):
+        used_codes = {o.order_code for o in self.orders.values()}
+        order_code = data.get("order_code")
+        if not order_code:
+            order_code = self._next_outbound_identifier(f"SO-{ym}-", used_codes, 6)
+        elif order_code in used_codes:
             raise ValueError(f"Mã đơn '{order_code}' đã tồn tại (FR-OUT-01).")
         sku_code = data["sku_code"]
         if sku_code not in self.skus or not self.skus[sku_code].active:
@@ -1599,7 +1614,7 @@ class FrostFlowStore:
             raise ValueError("Khối lượng đặt phải lớn hơn 0 và tối đa một chữ số thập phân.")
 
         order = OutboundOrder(
-            id=f"ORD-{uuid.uuid4().hex[:5].upper()}",
+            id=self._next_outbound_identifier("ORD-", self.orders, 6),
             order_code=order_code,
             customer_name=data["customer_name"].strip(),
             customer_contact=data.get("customer_contact", "khachhang@example.vn"),

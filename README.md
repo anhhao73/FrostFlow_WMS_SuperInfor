@@ -219,7 +219,7 @@ Trạng thái offline có thể được bật để minh họa việc xếp hà
 
 ### 5.2 Xuất hàng
 
-1. Tạo đơn xuất với khách hàng, SKU và khối lượng.
+1. Tạo đơn xuất với khách hàng, SKU và khối lượng. Web tự cấp mã dạng `SO-YYMM-XXXXXX` (năm/tháng theo giờ kho Việt Nam); mã của các đơn đã có giữ nguyên.
 2. Hệ thống tìm tồn kho khả dụng và phân bổ lô theo hạn sử dụng FEFO.
 3. Có thể gom ít nhất hai đơn phù hợp vào một Wave; một đơn đã vào Wave không được đưa vào Wave khác.
 4. Nhân viên lấy hàng xác nhận từng lô; lô sai thứ tự hoặc lô không được phép xuất sẽ bị chặn.

@@ -266,3 +266,7 @@ Tất cả 11 vai trò đăng nhập đúng tên trên desktop và mobile. Đăn
 
 ### 09/12/2026: màn đăng nhập demo
 - FR-MIS-17/NFR-MIS-08: bỏ dòng mật khẩu hiển thị và giá trị điền sẵn ở cả ba giao diện. Đăng nhập nhập tay dùng mật khẩu cấu hình trên máy chủ, lưu băm như trước; không nhúng mật khẩu vào HTML/JS. Bản Render demo vẫn cho phép một chạm với tài khoản mẫu đã được bật, kể cả Quản trị viên; không áp dụng cho tài khoản mới tạo, tài khoản khóa hoặc tài khoản mẫu đã đổi khỏi mật khẩu mặc định.
+
+### Hồi quy 09/12/2026, 05:00 ICT: mã phiếu xuất tự động
+- FR-OUT-01, trên nền `1bb0dfd`: cố định ứng viên sinh mã để tái hiện đơn thứ hai bị từ chối vì đụng `SO-2612-8D4`. Một ca riêng cho thấy ID nội bộ trùng có thể ghi đè đơn cũ dù mã phiếu khác nhau. Máy chủ nay chọn mã phiếu và ID còn trống trong cùng khóa tạo đơn. Mã tự cấp mới có dạng `SO-YYMM-XXXXXX`; mã cũ không đổi và mã nhập tay đã tồn tại vẫn bị từ chối.
+- FR-OUT-02: trên bản cô lập, hai đơn 10 kg dùng lần lượt 10 kg và 5 kg của lô gần hạn (ban đầu còn 15 kg), đơn sau lấy thêm 5 kg từ lô kế tiếp. Không trừ tồn khi mới tạo đơn; thiếu tồn không để lại đơn hay nhật ký dở. Chromium desktop và mobile 390×844 tạo và tải lại được hai đơn khác mã, mỗi đơn đã gán đủ 10 kg. Màn thao tác nhanh không có chức năng tạo đơn. Không ghi dữ liệu thử trên Render.
