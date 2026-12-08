@@ -465,37 +465,20 @@ Khi gợi ý vị trí, ứng dụng kiểm tra nhóm hàng tương kỵ trong c
 ```mermaid
 flowchart TB
     U["Người dùng theo vai trò"]
-    subgraph Browser["Trình duyệt"]
-        W["Dashboard đầy đủ<br/>/ và /mobile"]
-        M["Thao tác nhanh của nhân viên<br/>/mobile/staff"]
-        Q["Trang đọc mã QR<br/>/qr"]
-        L[("localStorage<br/>Phiên, ngôn ngữ, giao diện,<br/>hàng chờ quét nhận ngoại tuyến")]
-        W <-->|"Phiên và tùy chọn"| L
-        M <-->|"Phiên, tùy chọn và hàng chờ"| L
-    end
-    subgraph Server["Một tiến trình Python: Uvicorn + Starlette"]
-        A["app.py<br/>Trang HTML, tệp tĩnh, API, xác thực phiên"]
-        B["models.py: FrostFlowStore<br/>Quyền theo vai trò, luật nghiệp vụ"]
-        D[("Dữ liệu mẫu trong RAM<br/>ASN, tồn, đơn, người dùng, nhật ký…")]
-        T["Tác vụ nền<br/>Giả lập nhiệt độ và quét hạn dùng 00:00 ICT"]
-        X["Bộ dựng chứng từ<br/>Excel / PDF"]
-        QR["Bộ tạo mã QR<br/>SVG hoặc ảnh"]
-        A <-->|"Kiểm tra và thực hiện nghiệp vụ"| B
-        B <-->|"Đọc hoặc cập nhật bản ghi"| D
-        T -->|"Ghi mẫu nhiệt và trạng thái hạn dùng"| B
-        A --> X
-        A --> QR
-        QR -->|"Mã QR trong chứng từ tương ứng"| X
-    end
-    U --> W
-    U --> M
-    U --> Q
-    W <-->|"HTML, JSON và tệp"| A
-    M <-->|"HTML, JSON và kết quả đồng bộ"| A
-    Q <-->|"Tra cứu mã và trả thẻ thông tin"| A
+    B["Trình duyệt<br/>Web, mobile và màn quét nhanh"]
+    A["API Starlette · app.py<br/>Xác thực phiên và nhận yêu cầu"]
+    W["Nghiệp vụ · models.py<br/>Quyền, kiểm tra và cập nhật"]
+    R[("Dữ liệu trong RAM")]
+    U --> B
+    B <-->|HTML, JSON, QR và báo cáo| A
+    A <-->|Yêu cầu và kết quả| W
+    W <--> R
+    E["Excel / PDF / QR"]
+    A --> E
 ```
 
 - **Trình duyệt:** hai địa chỉ `/` và `/mobile` dùng chung dashboard đầy đủ; `/mobile/staff` dùng màn thao tác nhanh riêng. Hàng chờ ngoại tuyến chỉ dành cho thao tác **quét nhận**, không phải bản sao toàn bộ kho dữ liệu.
+- **Kho dữ liệu trong trình duyệt:** `localStorage` giữ phiên, ngôn ngữ, chế độ sáng/tối và hàng chờ quét nhận. Đây không phải cơ sở dữ liệu kho.
 - **Máy chủ:** một lần bấm trên web gửi yêu cầu vào `app.py`. API xác thực phiên khi cần rồi gọi `FrostFlowStore`; quy tắc và quyền được kiểm tại máy chủ, không chỉ dựa vào việc hiện/ẩn nút.
 - **Triển khai:** dùng cùng kiến trúc khi chạy cục bộ hoặc trên Render. Tình trạng nghiệp vụ trong RAM không phải cơ sở dữ liệu bền vững. Tác vụ 00:00 theo giờ Việt Nam chỉ có thể chạy khi tiến trình đang hoạt động. Thông báo email/SMS và nhiệt độ là mô phỏng trong bản demo.
 
@@ -518,46 +501,36 @@ flowchart TB
 **DFD** là sơ đồ mô tả tác nhân gửi dữ liệu gì, tiến trình xử lý gì và lưu vào nhóm dữ liệu nào. Luồng dưới đây minh họa đường đi chính; [tài liệu DFD](docs/DFD.md) có sơ đồ ngữ cảnh, phân rã theo phân hệ và các nhánh lỗi.
 
 ```mermaid
-flowchart LR
-    R["Nhân viên nhận hàng và QC"]
-    P1["Đối chiếu thực nhận<br/>và kiểm chất lượng"]
-    D1[("D1: Phiếu ASN")]
-    P2["Nhân viên cất hàng<br/>Xác nhận đúng ô được giữ"]
-    D2[("D2: Lô tồn tại ô kệ")]
-    P3["Nhân viên xuất kho<br/>FEFO, đóng gói, bàn giao"]
-    D3[("D3: Đơn xuất")]
-    P4["Xác nhận xuất kho"]
-    D7[("D7: Nhật ký thao tác")]
-
-    R -->|"Mã phiếu, lượng, nhiệt độ, bao bì"| P1
-    P1 -->|"Kết quả đối chiếu và QC"| D1
-    D1 -->|"Lô đạt QC"| P2
-    P2 -->|"Tạo lô và cộng tồn sau xác nhận"| D2
-    D2 -->|"Lô đủ điều kiện, hạn dùng và tồn"| P3
-    P3 -->|"Gán lô, trạng thái, chữ ký và xác nhận in"| D3
-    D3 -->|"Đã bàn giao và xác nhận in"| P4
-    P4 -->|"Trừ tồn theo lượng xuất"| D2
-    P4 -->|"Đánh dấu đã xuất"| D3
-    P1 -->|"Dấu vết QC"| D7
-    P2 -->|"Dấu vết cất hàng"| D7
-    P4 -->|"Dấu vết xuất và thông báo mô phỏng"| D7
+flowchart TB
+    A["1. Tạo phiếu ASN và đối chiếu"]
+    B["2. Kiểm tra chất lượng"]
+    C["3. Gợi ý và xác nhận ô cất"]
+    D[("Tồn kho tại ô kệ")]
+    E["4. Lấy hàng FEFO và đóng gói"]
+    F["5. Bàn giao, ký và xác nhận in"]
+    G["6. Xác nhận xuất kho"]
+    A --> B
+    B -->|Đạt QC| C
+    C -->|Cộng tồn| D
+    D -->|Lô đủ điều kiện| E
+    E --> F --> G
+    G -->|Trừ tồn| H["Cập nhật tồn và nhật ký"]
 ```
 
-Hai mốc dễ nhầm khi trình bày: **QC đạt chưa làm tăng tồn**; tồn chỉ tăng khi xác nhận cất đúng ô. **Ký bàn giao chưa làm giảm tồn**; hệ thống trừ tồn tại bước xác nhận xuất sau điều kiện bàn giao và in. Hàng bị cách ly không đi tiếp theo nhánh đạt.
+Nhật ký **D7** ghi các bước đổi trạng thái; sơ đồ chính lược bớt mũi tên nhật ký để dễ theo dõi. Hai mốc dễ nhầm khi trình bày: **QC đạt chưa làm tăng tồn**; tồn chỉ tăng khi xác nhận cất đúng ô. **Ký bàn giao chưa làm giảm tồn**; hệ thống trừ tồn tại bước xác nhận xuất sau điều kiện bàn giao và in. Hàng bị cách ly không đi tiếp theo nhánh đạt.
 
 ### 10.4 ERD rút gọn của dữ liệu đang chạy
 
-**ERD** mô tả đối tượng và quan hệ. Sơ đồ này giải thích bản ghi trong mã hiện tại, **không phải các bảng SQL đang được triển khai**. Dòng phân bổ FEFO là phần tử trong danh sách `assigned_lots` của đơn, không phải bảng riêng.
+**ERD** mô tả đối tượng và quan hệ. Sơ đồ này giải thích bản ghi trong mã hiện tại, **không phải các bảng SQL đang được triển khai**. Phiếu ASN tham chiếu SKU; khi cất thành công, mã lô trên phiếu được dùng cho lô tồn. Dòng phân bổ FEFO là phần tử trong danh sách `assigned_lots` của đơn, không phải bảng riêng.
 
 ```mermaid
+%%{init: {"er":{"layoutDirection":"TB"}}}%%
 erDiagram
-    SKU ||--o{ ASN : "mã hàng trên phiếu"
-    SKU ||--o{ LO_TON : "mã hàng trong lô"
-    KHU ||--o{ O_KE : "gồm các ô"
-    O_KE ||--o{ LO_TON : "vị trí hiện tại"
-    SKU ||--o{ DON_XUAT : "mã hàng được yêu cầu"
-    DON_XUAT ||--o{ DONG_FEFO : "danh sách phân bổ"
-    LO_TON ||--o{ DONG_FEFO : "lô nguồn được lấy"
+    KHU ||--o{ O_KE : "gồm"
+    O_KE ||--o{ LO_TON : "chứa"
+    SKU ||--o{ LO_TON : "mã hàng"
+    LO_TON ||--o{ DONG_FEFO : "lô nguồn"
+    DON_XUAT ||--o{ DONG_FEFO : "phân bổ"
 ```
 
 Ví dụ, [thẻ QR lô mẫu](https://cold-storage-app-rnop.onrender.com/qr?type=lot&code=LOT-2612-01) cho thấy **mã lô**. Trong dữ liệu demo nguyên gốc tháng 12, lô đó thuộc **SKU-BO-01** và nằm ở **A1-T1-01**. Để hiểu phần giữ chỗ, điều chuyển, kiểm kê, bàn giao và quản trị, xem [ERD chi tiết và đối chiếu lược đồ thiết kế](docs/ERD.md).
