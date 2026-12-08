@@ -26,6 +26,7 @@ from starlette.staticfiles import StaticFiles
 import uvicorn
 
 from excel_export import build_excel_report
+from export_locale import localize_workbook
 from models import FrostFlowStore, HandoverOrderStateError, ROLE_LABELS, UserAccount
 from pdf_export import build_locked_pdf
 
@@ -746,6 +747,7 @@ async def api_export_report(request: Request) -> Response:
     fmt = request.query_params.get("fmt", "xlsx")
     exporter = f"{user.full_name} ({user.username})"
     label_qr = ""
+    title_values = {}
 
     if kind == "aging":
         min_days = int(request.query_params.get("days", 90))
@@ -753,12 +755,13 @@ async def api_export_report(request: Request) -> Response:
         if not rows_obj:
             return _err(f"Không có lô hàng nào lưu kho vượt quá {min_days} ngày.", 400)
         title = f"Báo cáo Tồn kho Cũ (Aging > {min_days} ngày)"
+        title_values = {"days": min_days}
         cols = ["Mã SKU", "Tên hàng", "Mã Lô", "Vị trí", "Ngày nhập", "Số ngày lưu", "Tồn (kg)", "HSD", "Trạng thái"]
-        rows = [[r["sku_code"], r["sku_name"], r["lot_code"], r["bin_id"], r["inbound_date"], str(r["days_in_storage"]), str(r["weight_kg"]), r["expiry_date"], r["status"]] for r in rows_obj]
+        rows = [[r["sku_code"], r["sku_name"], r["lot_code"], r["bin_id"], r["inbound_date"], r["days_in_storage"], r["weight_kg"], r["expiry_date"], r["status"]] for r in rows_obj]
     elif kind == "cycle_count":
         title = "Báo cáo Kiểm kê Luân phiên & Chênh lệch"
         cols = ["Mã phiếu", "Vị trí", "Mã Lô", "Nhóm ABC", "Tồn PM (kg)", "Thực tế (kg)", "Chênh lệch", "Trạng thái"]
-        rows = [[t.id, t.bin_id, t.lot_code, t.abc_class, str(t.system_weight_kg), str("-" if t.actual_weight_kg is None else t.actual_weight_kg), str(t.diff_kg), t.status] for t in store.cycle_counts.values()]
+        rows = [[t.id, t.bin_id, t.lot_code, t.abc_class, t.system_weight_kg, ("-" if fmt == "pdf" else None) if t.actual_weight_kg is None else t.actual_weight_kg, t.diff_kg, t.status] for t in store.cycle_counts.values()]
     elif kind == "disposal":
         did = request.query_params.get("id", "")
         items = [store.disposals[did]] if did and did in store.disposals else list(store.disposals.values())
@@ -766,7 +769,7 @@ async def api_export_report(request: Request) -> Response:
             return _err("Chưa có phiếu hủy hàng nào.", 400)
         title = "Biên bản Tiêu hủy Hàng hóa Kho lạnh"
         cols = ["Mã phiếu", "Mã Lô", "Tên hàng", "Vị trí", "KL (kg)", "Hạn dùng", "Lý do", "Trạng thái"]
-        rows = [[d.id, d.lot_code, d.sku_name, d.bin_id, str(d.weight_kg), d.expiry_date, d.reason, d.status] for d in items]
+        rows = [[d.id, d.lot_code, d.sku_name, d.bin_id, d.weight_kg, d.expiry_date, d.reason, d.status] for d in items]
     elif kind == "shipping_label":
         oid = request.query_params.get("id", "")
         o = store.orders.get(oid)
@@ -775,8 +778,9 @@ async def api_export_report(request: Request) -> Response:
         if not o.tracking_code:
             return _err("Chỉ in tem sau khi đóng gói.", 400)
         title = f"Tem nhãn vận chuyển — {o.order_code}"
+        title_values = {"code": o.order_code}
         cols = ["Mã đơn", "Mã vận đơn", "Khách hàng", "SKU", "Khối lượng", "Tài xế", "Trạng thái"]
-        rows = [[o.order_code, o.tracking_code or "Chưa đóng gói", o.customer_name, o.sku_code, f"{o.requested_weight_kg} kg", o.driver_name or "-", o.status]]
+        rows = [[o.order_code, o.tracking_code or "Chưa đóng gói", o.customer_name, o.sku_code, (f"{o.requested_weight_kg} kg" if fmt == "pdf" else o.requested_weight_kg), o.driver_name or "-", o.status]]
         label_qr = o.tracking_code
     elif kind == "handover":
         o = store.orders.get(request.query_params.get("id", ""))
@@ -785,12 +789,13 @@ async def api_export_report(request: Request) -> Response:
         if o.status not in {"handed_over", "shipped"} or not o.driver_signature:
             return _err("Đơn chưa có xác nhận bàn giao.", 400)
         title = f"Biên bản bàn giao — {o.order_code}"
+        title_values = {"code": o.order_code}
         cols = ["Mã vận đơn", "Khách hàng", "Dự kiến (kg)", "Thực giao (kg)", "Tài xế", "Chữ ký"]
-        rows = [[o.tracking_code, o.customer_name, str(o.requested_weight_kg), str(o.handover_actual_kg), o.driver_name, o.driver_signature]]
+        rows = [[o.tracking_code, o.customer_name, o.requested_weight_kg, o.handover_actual_kg, o.driver_name, o.driver_signature]]
     else:
         title = "Báo cáo Tổng hợp Tồn kho & Điểm nghẽn"
         cols = ["Mã Lô", "Tên hàng", "Vị trí", "Tồn (kg)", "Thể tích (m³)", "Ngày nhập", "HSD", "Trạng thái"]
-        rows = [[r["lot_code"], r["sku_name"], r["bin_id"], str(r["weight_kg"]), str(r["volume_m3"]), r["inbound_date"], r["expiry_date"], r["status"]] for r in store.search_inventory()]
+        rows = [[r["lot_code"], r["sku_name"], r["bin_id"], r["weight_kg"], r["volume_m3"], r["inbound_date"], r["expiry_date"], r["status"]] for r in store.search_inventory()]
 
     store.log_audit(user, "MIS", f"Xuất báo cáo {fmt.upper()} (FR-MIS-13 / NFR-MIS-01)", kind, title)
 
@@ -804,7 +809,10 @@ async def api_export_report(request: Request) -> Response:
             media_type="application/pdf",
             headers={"Content-Disposition": f'attachment; filename="frostflow_{kind}.pdf"'},
         )
-    data_bytes = build_excel_report(title, cols, rows, exporter, sheet_name=kind)
+    title, cols, sheet, metadata = localize_workbook(
+        kind, title, cols, rows, request.query_params.get("lang", "vi"), title_values=title_values,
+    )
+    data_bytes = build_excel_report(title, cols, rows, exporter, sheet_name=sheet, metadata_labels=metadata)
     return Response(
         content=data_bytes,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

@@ -37,6 +37,7 @@ const states = {
 };
 
 const labels = [
+  ["Đang xuất tệp {format}…", "Exporting {format}…", "{format} 파일을 내보내는 중…", "{format} ファイルを出力中…", "正在导出 {format} 文件…"],
   ['Đã xác nhận in', 'Print confirmed', '인쇄 확인 완료', '印刷確認済み', '已确认打印'],
   ['Xác nhận đã in biên bản', 'Confirm handover record was printed', '인계 기록 인쇄 확인', '引渡し記録の印刷を確認', '确认已打印交接记录'],
   ['Đăng nhập hệ thống', 'Sign in', '로그인', 'ログイン', '登录'],

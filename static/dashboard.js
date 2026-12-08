@@ -1575,9 +1575,9 @@ document.getElementById('btn-audit-search').addEventListener('click', async () =
 
 window.downloadReport = function(kind, fmt, id = '') {
   const days = document.getElementById('aging-days')?.value || 90;
-  const url = `/api/export?kind=${encodeURIComponent(kind)}&fmt=${encodeURIComponent(fmt)}&days=${days}&id=${encodeURIComponent(id)}&token=${encodeURIComponent(authToken)}`;
+  const url = `/api/export?kind=${encodeURIComponent(kind)}&fmt=${encodeURIComponent(fmt)}&days=${days}&id=${encodeURIComponent(id)}&token=${encodeURIComponent(authToken)}&lang=${encodeURIComponent(language)}`;
   window.open(url, '_blank');
-  showToast(`Đang xuất báo cáo ${kind.toUpperCase()} (${fmt.toUpperCase()}) kèm Timestamp...`);
+  showToast(t('Đang xuất tệp {format}…', {format: fmt.toUpperCase()}));
 };
 
 // ---------------------------------------------------------------------------

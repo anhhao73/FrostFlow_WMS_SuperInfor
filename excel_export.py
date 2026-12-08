@@ -5,7 +5,8 @@ from __future__ import annotations
 
 from datetime import datetime
 from io import BytesIO
-from typing import List, Dict, Any
+from typing import List, Any
+from unicodedata import east_asian_width
 
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
@@ -17,6 +18,8 @@ def build_excel_report(
     rows: List[List[Any]],
     exported_by: str,
     sheet_name: str = "Report",
+    *,
+    metadata_labels: tuple[str, str] = ("Thời gian xuất", "Người xuất"),
 ) -> bytes:
     """Create a formatted .xlsx workbook with Timestamp and Exporter metadata."""
     wb = Workbook()
@@ -25,7 +28,8 @@ def build_excel_report(
 
     ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     ws.append([f"FROSTFLOW WMS — {title}"])
-    ws.append([f"Thời gian xuất (Timestamp): {ts}", f"Người xuất: {exported_by}"])
+    timestamp_label, exporter_label = metadata_labels
+    ws.append([f"{timestamp_label}: {ts}", f"{exporter_label}: {exported_by}"])
     ws.append([])
 
     ws["A1"].font = Font(bold=True, size=14, color="0F172A")
@@ -42,16 +46,21 @@ def build_excel_report(
         cell.font = header_font
         cell.alignment = Alignment(horizontal="center", vertical="center")
 
-    for row in rows:
-        ws.append(row)
+    for row_idx, row in enumerate(rows, start=header_row + 1):
+        for col_idx, value in enumerate(row, start=1):
+            if value is None:
+                continue  # Blank is not a measured zero.
+            cell = ws.cell(row=row_idx, column=col_idx, value=value)
+            if isinstance(value, str):
+                cell.data_type = "s"
 
     for col in ws.columns:
         max_len = 0
         col_letter = col[0].column_letter
         for cell in col:
-            val = str(cell.value or "")
-            if len(val) > max_len:
-                max_len = len(val)
+            val = str(cell.value) if cell.value is not None else ""
+            display_len = sum(2 if east_asian_width(c) in {"W", "F"} else 1 for c in val)
+            max_len = max(max_len, display_len)
         ws.column_dimensions[col_letter].width = min(max(max_len + 4, 14), 45)
 
     buf = BytesIO()
