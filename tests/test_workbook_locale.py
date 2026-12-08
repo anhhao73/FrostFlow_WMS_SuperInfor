@@ -12,7 +12,8 @@ from models import CycleCountTask, DisposalRequest, FrostFlowStore, warehouse_no
 
 class WorkbookLocaleTest(unittest.TestCase):
     def test_real_exports_in_five_languages_with_typed_numbers(self):
-        store = FrostFlowStore()
+        with patch.dict("os.environ", {"FROSTFLOW_DEMO_PASSWORD": "FrostFlow-isolated-QA"}):
+            store = FrostFlowStore()
         manager = store.users["U02"]
         lot = next(item for item in store.lots.values() if item.lot_code.endswith("-01"))
         lot.inbound_date = (warehouse_now().date() - timedelta(days=120)).isoformat()
@@ -45,7 +46,7 @@ class WorkbookLocaleTest(unittest.TestCase):
         }
         specimens = set()
         with patch("app.store", store), TestClient(app) as client:
-            login = client.post("/api/login", json={"username": "quanly", "password": "123456"})
+            login = client.post("/api/login", json={"username": "quanly", "password": "FrostFlow-isolated-QA"})
             self.assertEqual(login.status_code, 200)
             h = {"Authorization": "Bearer " + login.json()["token"]}
             audit_count = len(store.audit_logs)

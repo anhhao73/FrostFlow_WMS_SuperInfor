@@ -1,3 +1,4 @@
+const {demoPassword}=require('./demo_login.js');
 /* Browser regression. Run only on an isolated seeded loopback server. */
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
@@ -29,7 +30,7 @@ const locales = {
        await p.locator('#audit-tbody tr').first().waitFor({state:'attached'});
      };
      await login();
-     const session=await p.request.post(base+'/api/login',{data:{username:'admin',password:'123456'}});
+     const session=await p.request.post(base+'/api/login',{data:{username:'admin',password:demoPassword}});
      assert.equal(session.status(),200);
      await p.request.post(base+'/api/logout',{headers:{Authorization:'Bearer '+(await session.json()).token}});
      if (process.env.AUDIT_BASELINE==='1') {

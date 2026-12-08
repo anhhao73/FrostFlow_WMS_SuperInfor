@@ -1,3 +1,4 @@
+const {demoPassword, submitDemoPassword}=require('./demo_login.js');
 /* FROSTFLOW_TEST_PORT=8383 CHROMIUM_PATH=... node tests/test_heatmap_localization.cjs
    Run only against an isolated, seeded app on loopback. */
 const assert = require('node:assert/strict');
@@ -35,7 +36,7 @@ const workflow = {
       p.on('pageerror', e => errors.push(e.message));
       const route = mobile ? '/mobile' : '/';
       await p.goto(base + route);
-      await p.locator('#login-form button').click();
+      await submitDemoPassword(p);
       await p.locator('#heatmap-zones .rack-cell').first().waitFor();
       for (const [lang, legend, zone, aisle, bin, condition, temp, level] of Object.values(locales)) {
         if (await p.locator('html').getAttribute('lang') !== lang) {

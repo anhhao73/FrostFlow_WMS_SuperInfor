@@ -133,9 +133,11 @@ document.querySelectorAll('.mobile-nav-item').forEach(btn => {
 });
 
 // Login
+let mobileOneClickDemo = false;
 async function loadMobileDemo() {
   const res = await fetch('/api/demo-accounts');
-  const { accounts } = await res.json();
+  const { accounts, one_click_enabled } = await res.json();
+  mobileOneClickDemo = one_click_enabled === true;
   document.getElementById('m-demo-pills').innerHTML = accounts.map(a =>
     `<button type="button" class="demo-pill" onclick="mQuickLogin('${a.username}')">${t(a.role_label)}</button>`
   ).join('');
@@ -143,14 +145,18 @@ async function loadMobileDemo() {
 
 window.mQuickLogin = async function(u) {
   document.getElementById('m-user').value = u;
-  await mDoLogin(u, '123456');
+  const password = document.getElementById('m-pass');
+  password.value = '';
+  if (mobileOneClickDemo) await mDoLogin(u);
+  else password.focus();
 };
 
 async function mDoLogin(username, password) {
-  const res = await fetch('/api/login', {
+  const oneClick = password === undefined;
+  const res = await fetch(oneClick ? '/api/demo-login' : '/api/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify(oneClick ? { username } : { username, password }),
   });
   const data = await res.json();
   if (!res.ok) return mToast(data.message, true);

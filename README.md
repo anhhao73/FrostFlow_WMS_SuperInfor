@@ -245,6 +245,8 @@ Trạng thái offline có thể được bật để minh họa việc xếp hà
 - Windows 10/11, Linux hoặc macOS có Python và PowerShell/Terminal.
 - Truy cập Internet chỉ cần thiết khi cài dependencies lần đầu (nếu máy chưa có sẵn các gói). Khi đã cài xong, ứng dụng chạy trên máy cục bộ.
 
+Khi tự chạy trên máy, đặt biến môi trường `FROSTFLOW_DEMO_PASSWORD` bằng mật khẩu bạn tự chọn trước khi chạy. Ví dụ PowerShell: `$env:FROSTFLOW_DEMO_PASSWORD = Read-Host "Nhap mat khau demo"`. Trên Bash: `read -rs -p "Nhap mat khau demo: " FROSTFLOW_DEMO_PASSWORD; export FROSTFLOW_DEMO_PASSWORD`. Không ghi mật khẩu vào repo. Nút một chạm mặc định tắt ở bản tự chạy; chỉ đặt thêm `FROSTFLOW_PUBLIC_DEMO_LOGIN=1` khi muốn bật truy cập demo công khai. Nếu không đặt mật khẩu, tài khoản demo không đăng nhập bằng mật khẩu chia sẻ được.
+
 ### 6.2 Windows — PowerShell
 
 Mở PowerShell tại thư mục chứa `app.py` (thư mục gốc của dự án), sau đó chạy:
@@ -305,7 +307,7 @@ Nếu cần **tự dựng một bản riêng**, kết nối repository với Ren
 
 ### 7.1 Tài khoản mẫu
 
-Tất cả tài khoản demo ban đầu dùng mật khẩu **`123456`**.
+Các tài khoản demo dùng chung mật khẩu được cấu hình trên máy chủ. Mật khẩu không hiển thị trên trang và không có trong mã nguồn; hỏi người quản lý bản demo nếu cần đăng nhập bằng cách nhập tay.
 
 | Tên đăng nhập | Chức danh | Tên hiển thị |
 |---|---|---|
@@ -321,7 +323,7 @@ Tất cả tài khoản demo ban đầu dùng mật khẩu **`123456`**.
 | `ketoan` | Kế toán kho | Đặng Kế Toán |
 | `giamdoc` | Ban Giám đốc | Phan Giám Đốc |
 
-Ở màn hình đăng nhập có các nút đăng nhập nhanh cho tài khoản demo. Mật khẩu mặc định được nhúng để tiện trình diễn; không dùng các tài khoản này cho môi trường có dữ liệu thật.
+Trên Render công khai, nút chọn vai trò đăng nhập một chạm vào tài khoản demo, kể cả Quản trị viên. Ai có link đều có thể dùng các nút này; không đưa dữ liệu thật vào bản demo. Mật khẩu chỉ bảo vệ luồng nhập tay, không hạn chế nút demo đã bật. Tài khoản do người dùng tạo không tham gia đăng nhập một chạm.
 
 ### 7.2 Dữ liệu khởi tạo
 
@@ -524,7 +526,8 @@ Các endpoint dưới đây phục vụ giao diện web và nhận JSON/biểu m
 | `GET` | `/api/profile` | Hồ sơ và vai trò hiện tại |
 | `POST` | `/api/profile/update` | Cập nhật thông tin cá nhân |
 | `POST` | `/api/profile/change-password` | Đổi mật khẩu |
-| `GET` | `/api/demo-accounts` | Danh sách tên tài khoản demo, không trả mật khẩu |
+| `GET` | `/api/demo-accounts` | Danh sách vai trò demo và trạng thái một chạm, không trả mật khẩu |
+| `POST` | `/api/demo-login` | Đăng nhập một chạm vào tài khoản mẫu nếu bản demo cho phép |
 | `POST` | `/api/admin/assign-role` | Gán vai trò trong giới hạn hiện thực hóa |
 
 ### Nhập hàng và Putaway
@@ -645,7 +648,7 @@ Chọn cổng khác theo hướng dẫn [Đổi cổng](#64-đổi-cổng), rồ
 
 ### Đăng nhập không thành công
 
-Kiểm tra tên đăng nhập trong bảng tài khoản và dùng mật khẩu demo ban đầu `123456`. Nếu đã đổi mật khẩu trong phiên hiện tại, mật khẩu mới chỉ có hiệu lực đến khi server được khởi động lại.
+Kiểm tra tên đăng nhập trong bảng và mật khẩu được người quản lý bản demo cung cấp. Khi tự chạy, kiểm tra đã đặt `FROSTFLOW_DEMO_PASSWORD` trước khi khởi động. Nếu đã đổi mật khẩu trong phiên hiện tại, mật khẩu mới chỉ có hiệu lực đến khi server được khởi động lại.
 
 ### Trang không tải được hoặc thiếu giao diện
 

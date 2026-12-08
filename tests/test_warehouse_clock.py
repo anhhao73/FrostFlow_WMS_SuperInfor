@@ -44,11 +44,12 @@ class WarehouseClockTest(unittest.TestCase):
         with (
             patch("models.datetime", UTCServerClock),
             patch("app.datetime", UTCServerClock),
+            patch.dict("os.environ", {"FROSTFLOW_DEMO_PASSWORD": "FrostFlow-isolated-QA"}),
             patch("app.store", FrostFlowStore()),
             patch.object(ImageDraw.ImageDraw, "text", record_text),
             TestClient(web.app) as client,
         ):
-            token = client.post("/api/login", json={"username": "quanly", "password": "123456"}).json()["token"]
+            token = client.post("/api/login", json={"username": "quanly", "password": "FrostFlow-isolated-QA"}).json()["token"]
             headers = {"Authorization": f"Bearer {token}"}
             xlsx = client.get("/api/export?kind=inventory&fmt=xlsx", headers=headers)
             self.assertEqual(xlsx.status_code, 200)

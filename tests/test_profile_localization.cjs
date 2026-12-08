@@ -1,3 +1,4 @@
+const {demoPassword}=require('./demo_login.js');
 // Run against an isolated demo on loopback, never against the public host.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
@@ -82,7 +83,7 @@ const cases = {
     await changed;
     assert.match(await admin.p.locator('#toast').innerText(), /Account role updated/);
     const sessions = await Promise.all([1,2].map(async () => {
-      const result = await admin.p.request.post(base + '/api/login', {data:{username:'nhanhang',password:'123456'}});
+      const result = await admin.p.request.post(base + '/api/login', {data:{username:'nhanhang',password:demoPassword}});
       assert.ok(result.ok());
       const data = await result.json();
       assert.equal(data.user.role,'qc');

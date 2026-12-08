@@ -186,9 +186,11 @@ function forceToLogin(msg = '') {
 // ---------------------------------------------------------------------------
 // Login & Demo Pills
 // ---------------------------------------------------------------------------
+let dashboardOneClickDemo = false;
 async function loadDemoAccounts() {
   const res = await fetch('/api/demo-accounts');
-  const { accounts } = await res.json();
+  const { accounts, one_click_enabled } = await res.json();
+  dashboardOneClickDemo = one_click_enabled === true;
   document.getElementById('demo-role-pills').innerHTML = accounts.map(a => `
     <button type="button" class="demo-pill" onclick="quickLogin('${a.username}')">${t(a.role_label)} (${a.username})</button>
   `).join('');
@@ -196,15 +198,18 @@ async function loadDemoAccounts() {
 
 window.quickLogin = async function(username) {
   document.getElementById('login-user').value = username;
-  document.getElementById('login-pass').value = '123456';
-  await doLogin(username, '123456');
+  const password = document.getElementById('login-pass');
+  password.value = '';
+  if (dashboardOneClickDemo) await doLogin(username);
+  else password.focus();
 };
 
 async function doLogin(username, password) {
-  const res = await fetch('/api/login', {
+  const oneClick = password === undefined;
+  const res = await fetch(oneClick ? '/api/demo-login' : '/api/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify(oneClick ? { username } : { username, password }),
   });
   const data = await res.json();
   if (!res.ok) {

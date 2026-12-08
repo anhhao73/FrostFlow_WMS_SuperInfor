@@ -8,6 +8,7 @@ from dataclasses import dataclass, field, asdict, replace
 from datetime import date, datetime, timedelta, timezone
 import hashlib
 import math
+import os
 import re
 import secrets
 import threading
@@ -44,6 +45,11 @@ def _extract_qr_identifier(raw: str) -> str:
 # ---------------------------------------------------------------------------
 # Security & Password Hashing (NFR-MIS-08)
 # ---------------------------------------------------------------------------
+def demo_password() -> str:
+    # Without server configuration there is no shared guessable fallback.
+    return os.environ.get("FROSTFLOW_DEMO_PASSWORD") or secrets.token_urlsafe(32)
+
+
 def hash_password(password: str, salt: Optional[str] = None) -> str:
     salt = salt or secrets.token_hex(16)
     dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 100_000)
@@ -407,7 +413,7 @@ class FrostFlowStore:
     # -----------------------------------------------------------------------
     def _seed_all(self) -> None:
         # 1. Users (D6)
-        demo_pw = hash_password("123456")
+        demo_pw = hash_password(demo_password())
         seed_users = [
             UserAccount("U01", "admin", "Nguyễn Quản Trị", "admin@frostflow.vn", "admin", demo_pw),
             UserAccount("U02", "quanly", "Trần Quản Lý Kho", "manager@frostflow.vn", "manager", demo_pw),
@@ -563,6 +569,19 @@ class FrostFlowStore:
     # -----------------------------------------------------------------------
     # Auth & Session Management (FR-MIS-04, FR-MIS-06, FR-MIS-17, NFR-MIS-04/08)
     # -----------------------------------------------------------------------
+    def login_public_demo(self, username: str) -> SessionInfo:
+        if not self.public_demo_login_enabled:
+            raise PermissionError("Đăng nhập demo một chạm không được bật.")
+        with self._global_lock:
+            if not any(user.username == username and user.id in self.demo_user_ids for user in self.users.values()):
+                raise ValueError("Tài khoản demo không hợp lệ.")
+            # Reuse normal password/lock checks; a changed password is not bypassed.
+            return self.login(username, demo_password())
+
+    @property
+    def public_demo_login_enabled(self) -> bool:
+        return os.environ.get("FROSTFLOW_PUBLIC_DEMO_LOGIN") == "1" and bool(os.environ.get("FROSTFLOW_DEMO_PASSWORD"))
+
     def login(self, username: str, password: str) -> SessionInfo:
         user = next((u for u in self.users.values() if u.username == username), None)
         if not user or not verify_password(password, user.password_hash):
@@ -2212,7 +2231,7 @@ class FrostFlowStore:
             full_name=data["full_name"].strip(),
             email=data.get("email", f"{uname}@frostflow.vn"),
             role=new_role,
-            password_hash=hash_password(data.get("password", "123456")),
+            password_hash=hash_password(data.get("password") or demo_password()),
         )
         self.users[uid] = new_u
         self.log_audit(user, "Admin", "Tạo tài khoản & Gán quyền (FR-MIS-04)", uid, f"{uname} -> {ROLE_LABELS.get(new_role, new_role)}")

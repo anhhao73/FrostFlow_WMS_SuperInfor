@@ -10,14 +10,14 @@
   <div class="auth-overlay" id="m-auth-overlay">
     <div class="auth-card">
       <h2 style="color: var(--primary); font-weight: 800;">FrostFlow Staff Mobile</h2>
-      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">Đăng nhập thiết bị cầm tay (Mật khẩu demo: 123456)</p>
+      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">Đăng nhập thiết bị cầm tay</p>
       <select class="language-picker" data-language-picker aria-label="Ngôn ngữ">
   <option value="vi">Tiếng Việt</option><option value="en">English</option>
   <option value="ko">한국어</option><option value="ja">日本語</option><option value="zh-Hans">简体中文</option>
 </select>
       <form id="m-login-form" style="display: flex; flex-direction: column; gap: 10px;">
-        <div class="field"><label>Tài khoản</label><input type="text" id="m-user" value="cathang" required /></div>
-        <div class="field"><label>Mật khẩu</label><input type="password" id="m-pass" value="123456" required /></div>
+        <div class="field"><label>Tài khoản</label><input type="text" id="m-user" autocomplete="username" value="cathang" required /></div>
+        <div class="field"><label for="m-pass">Mật khẩu</label><input type="password" id="m-pass" autocomplete="current-password" required /></div>
         <button type="submit" class="btn btn-primary btn-touch">Đăng nhập</button>
       </form>
       <div class="demo-roles" id="m-demo-pills" style="margin-top: 12px;"></div>
@@ -132,8 +132,8 @@
   <script src="/static/i18n-overview.js?v=20261209-feedback"></script>
   <script src="/static/i18n-workflows.js?v=20261208-inbound"></script>
   <script src="/static/i18n-staff.js?v=20261208-qc-packaging"></script>
-  <script src="/static/i18n.js?v=20261209-feedback"></script>
+  <script src="/static/i18n.js?v=20261209-demo-login"></script>
   <script src="/static/input-validation.js?v=20261207-retry"></script>
-  <script src="/static/mobile.js?v=20261209-feedback"></script>
+  <script src="/static/mobile.js?v=20261209-demo-login"></script>
 </body>
 </html>

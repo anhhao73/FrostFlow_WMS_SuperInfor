@@ -1,3 +1,4 @@
+const {demoPassword}=require('./demo_login.js');
 // Isolated seeded app only: FROSTFLOW_TEST_PORT and CHROMIUM_PATH.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
@@ -30,7 +31,7 @@ const words = {
         assert.ok(r.ok(),await r.text());
         return r.json();
       };
-      const remote=await p.request.post(base+'/api/login',{data:{username:'quanly',password:'123456'}});
+      const remote=await p.request.post(base+'/api/login',{data:{username:'quanly',password:demoPassword}});
       assert.ok(remote.ok());
       const remoteHeaders={Authorization:'Bearer '+(await remote.json()).token};
       const o=(await post('create',{customer_name:'QA handover',sku_code:'SKU-BO-01',requested_weight_kg:10})).order;

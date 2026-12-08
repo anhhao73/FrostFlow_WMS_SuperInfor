@@ -1,3 +1,4 @@
+const {demoPassword}=require('./demo_login.js');
 // Isolated demo only. Give each suite its own seeded loopback instance.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
@@ -15,7 +16,7 @@ const labels = {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH, args: ['--no-sandbox']});
   try {
     const managerLogin = await browser.newPage();
-    const login = await managerLogin.request.post(base + '/api/login', {data: {username:'quanly', password:'123456'}});
+    const login = await managerLogin.request.post(base + '/api/login', {data: {username:'quanly', password:demoPassword}});
     assert.equal(login.status(), 200);
     const headers = {Authorization: 'Bearer ' + (await login.json()).token};
     const getData = async () => (await managerLogin.request.get(base + '/api/dashboard', {headers})).json();

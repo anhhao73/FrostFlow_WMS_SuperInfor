@@ -263,3 +263,6 @@ Tất cả 11 vai trò đăng nhập đúng tên trên desktop và mobile. Đăn
 - FR-MIS-14, FR-OUT-05: đồng hồ cô lập tái hiện đơn chờ 610 giây bị tính là thao tác. Bản sửa đo riêng từ lúc mở bước quét đến lần quét FEFO đúng của từng dòng. Kiểm đơn hai dòng: chờ 10/12 phút trước khi bắt đầu không tính, kết quả 5/8 giây; quét sai không tạo mẫu. Ca trình duyệt trên cả ba màn.
 - FR-MIS-05/13, FR-INV-03: nhật ký/chứng từ/XLSX/PDF dùng giờ Việt Nam dù máy chủ chạy UTC. Vòng 00 giờ ghi lỗi của một lượt và tiếp tục lịch ngày sau. Thử mốc qua nửa đêm và lỗi giả lập, không đổi môi trường hoặc ghi nghiệp vụ trên Render.
 - FR-IN-03/04: bỏ mã tháng 11 cố định ở ô nhận hàng; kiểm 5 ngôn ngữ trên cả 3 giao diện. Bài kiểm tra truy vết đã đọc tháng động từ bản trước.
+
+### 09/12/2026: màn đăng nhập demo
+- FR-MIS-17/NFR-MIS-08: bỏ dòng mật khẩu hiển thị và giá trị điền sẵn ở cả ba giao diện. Đăng nhập nhập tay dùng mật khẩu cấu hình trên máy chủ, lưu băm như trước; không nhúng mật khẩu vào HTML/JS. Bản Render demo vẫn cho phép một chạm với tài khoản mẫu đã được bật, kể cả Quản trị viên; không áp dụng cho tài khoản mới tạo, tài khoản khóa hoặc tài khoản mẫu đã đổi khỏi mật khẩu mặc định.

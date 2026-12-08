@@ -1,3 +1,4 @@
+const {demoPassword, submitDemoPassword}=require('./demo_login.js');
 /* Run against an isolated seeded app: FROSTFLOW_TEST_PORT=8381 node tests/test_localization.cjs
    Requires Playwright and Chromium; optional CHROMIUM_PATH for a system binary.
    This writes test orders exclusively to a loopback port. Never run against real data. */
@@ -28,7 +29,7 @@ const expectByLanguage = {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(base);
-    await page.locator('#login-form button').click();
+    await submitDemoPassword(page);
     await page.locator('[data-tab="outbound"]').click();
     const token = await page.evaluate(() => localStorage.getItem('frostflow_token'));
     const customer = 'Khách thử giữ nguyên';

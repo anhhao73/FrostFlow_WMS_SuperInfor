@@ -198,9 +198,18 @@ h1{{margin:0 0 14px;font-size:20px;color:#0e7490;}}
 # Auth APIs (FR-MIS-17, NFR-MIS-04, NFR-MIS-08)
 # ---------------------------------------------------------------------------
 async def api_login(request: Request) -> JSONResponse:
+    return await _login_response(request, one_click=False)
+
+
+async def api_demo_login(request: Request) -> JSONResponse:
+    return await _login_response(request, one_click=True)
+
+
+async def _login_response(request: Request, one_click: bool) -> JSONResponse:
     data = await request.json()
     try:
-        sess = store.login(data.get("username", "").strip(), data.get("password", ""))
+        username = data.get("username", "").strip()
+        sess = store.login_public_demo(username) if one_click else store.login(username, data.get("password", ""))
         u = store.users[sess.user_id]
         return JSONResponse({
             "status": "ok",
@@ -229,6 +238,7 @@ async def api_logout(request: Request) -> JSONResponse:
 
 async def api_demo_accounts(request: Request) -> JSONResponse:
     return JSONResponse({
+        "one_click_enabled": store.public_demo_login_enabled,
         "accounts": [
             {"username": u.username, "full_name": u.full_name, "role": u.role, "role_label": ROLE_LABELS.get(u.role, u.role)}
             for u in store.users.values()
@@ -976,6 +986,7 @@ routes = [
     Route("/qr", qr_info_page),
     Route("/api/qr-svg", api_qr_svg),
     Route("/api/login", api_login, methods=["POST"]),
+    Route("/api/demo-login", api_demo_login, methods=["POST"]),
     Route("/api/logout", api_logout, methods=["POST"]),
     Route("/api/profile", api_profile, methods=["GET"]),
     Route("/api/profile/update", api_profile_update, methods=["POST"]),

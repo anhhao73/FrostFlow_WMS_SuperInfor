@@ -1,3 +1,4 @@
+const {demoPassword}=require('./demo_login.js');
 // Browser regression on a seeded isolated loopback app.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
@@ -11,7 +12,7 @@ const base='http://127.0.0.1:'+port;
       const touch=path!=='/';
       const p=await browser.newPage({viewport:touch?{width:390,height:844}:{width:1280,height:900},isMobile:touch,hasTouch:touch});
       const errors=[]; p.on('pageerror',error=>errors.push(error.message));
-      const signIn=await p.request.post(base+'/api/login',{data:{username:'xuatkho',password:'123456'}});
+      const signIn=await p.request.post(base+'/api/login',{data:{username:'xuatkho',password:demoPassword}});
       assert.equal(signIn.status(),200);
       const headers={Authorization:'Bearer '+(await signIn.json()).token};
       const get=async()=> (await p.request.get(base+'/api/dashboard',{headers})).json();
