@@ -458,53 +458,109 @@ Khi gợi ý vị trí, ứng dụng kiểm tra nhóm hàng tương kỵ trong c
 
 ## 10. Kiến trúc và cấu trúc thư mục
 
+**Đọc sơ đồ theo nhu cầu:** xem [kiến trúc chạy thực tế](#101-kiến-trúc-ở-mức-tổng-quát) để biết các phần nối với nhau ra sao; xem [DFD và luồng dữ liệu chi tiết](docs/DFD.md) để theo dõi dữ liệu đi đâu; xem [ERD và đối chiếu lược đồ](docs/ERD.md) để hiểu các bản ghi liên kết thế nào.
+
 ### 10.1 Kiến trúc ở mức tổng quát
 
-```text
-Trình duyệt
-  ├─ Dashboard: HTML + CSS + JavaScript
-  └─ Giao diện nhân viên: HTML + CSS + JavaScript
-                 │ HTTP/JSON
-                 ▼
-          Starlette / app.py
-                 │ gọi nghiệp vụ
-                 ▼
-       FrostFlowStore / models.py
-       (dữ liệu và logic trong RAM)
-          ├─ QR: qr_util.py
-          ├─ Excel: excel_export.py
-          └─ PDF: pdf_export.py
+```mermaid
+flowchart TB
+    U["Người dùng theo vai trò"]
+    subgraph Browser["Trình duyệt"]
+        W["Dashboard đầy đủ<br/>/ và /mobile"]
+        M["Thao tác nhanh của nhân viên<br/>/mobile/staff"]
+        Q["Trang đọc mã QR<br/>/qr"]
+        L[("localStorage<br/>Phiên, ngôn ngữ, giao diện,<br/>hàng chờ quét nhận ngoại tuyến")]
+        W <-->|"Phiên và tùy chọn"| L
+        M <-->|"Phiên, tùy chọn và hàng chờ"| L
+    end
+    subgraph Server["Một tiến trình Python: Uvicorn + Starlette"]
+        A["app.py<br/>Trang HTML, tệp tĩnh, API, xác thực phiên"]
+        B["models.py: FrostFlowStore<br/>Quyền theo vai trò, luật nghiệp vụ"]
+        D[("Dữ liệu mẫu trong RAM<br/>ASN, tồn, đơn, người dùng, nhật ký…")]
+        T["Tác vụ nền<br/>Giả lập nhiệt độ và quét hạn dùng 00:00 ICT"]
+        X["Bộ dựng chứng từ<br/>Excel / PDF"]
+        QR["Bộ tạo mã QR<br/>SVG hoặc ảnh"]
+        A <-->|"Kiểm tra và thực hiện nghiệp vụ"| B
+        B <-->|"Đọc hoặc cập nhật bản ghi"| D
+        T -->|"Ghi mẫu nhiệt và trạng thái hạn dùng"| B
+        A --> X
+        A --> QR
+        QR -->|"Mã QR trong chứng từ tương ứng"| X
+    end
+    U --> W
+    U --> M
+    U --> Q
+    W <-->|"HTML, JSON và tệp"| A
+    M <-->|"HTML, JSON và kết quả đồng bộ"| A
+    Q <-->|"Tra cứu mã và trả thẻ thông tin"| A
 ```
+
+- **Trình duyệt:** hai địa chỉ `/` và `/mobile` dùng chung dashboard đầy đủ; `/mobile/staff` dùng màn thao tác nhanh riêng. Hàng chờ ngoại tuyến chỉ dành cho thao tác **quét nhận**, không phải bản sao toàn bộ kho dữ liệu.
+- **Máy chủ:** một lần bấm trên web gửi yêu cầu vào `app.py`. API xác thực phiên khi cần rồi gọi `FrostFlowStore`; quy tắc và quyền được kiểm tại máy chủ, không chỉ dựa vào việc hiện/ẩn nút.
+- **Triển khai:** dùng cùng kiến trúc khi chạy cục bộ hoặc trên Render. Tình trạng nghiệp vụ trong RAM không phải cơ sở dữ liệu bền vững. Tác vụ 00:00 theo giờ Việt Nam chỉ có thể chạy khi tiến trình đang hoạt động. Thông báo email/SMS và nhiệt độ là mô phỏng trong bản demo.
 
 ### 10.2 Tệp và thư mục
 
 | Đường dẫn | Trách nhiệm |
 |---|---|
-| `app.py` | Tạo Starlette app, định nghĩa trang, endpoint API, xác thực session và xuất báo cáo. |
-| `models.py` | Các lớp dữ liệu, dữ liệu seed, quy tắc nghiệp vụ, phân quyền thao tác và in-memory store. |
-| `qr_util.py` | Tạo QR dưới dạng SVG hoặc ảnh để dùng trong PDF. |
-| `excel_export.py`, `export_locale.py` | Dựng tệp Excel và chọn nhãn theo ngôn ngữ; lưu các giá trị đo ở dạng số. |
-| `pdf_export.py` | Dựng báo cáo/tem PDF dạng hình ảnh. |
-| `requirements.txt` | Danh sách thư viện Python cần cài. |
-| `templates/dashboard.html` | Cấu trúc HTML của dashboard. |
-| `templates/mobile.html` | Cấu trúc HTML của giao diện nhân viên. |
-| `static/dashboard.js` | Tương tác giao diện dashboard, gọi API và hiển thị dữ liệu. |
-| `static/mobile.js` | Tương tác giao diện nhân viên, trạng thái offline và hàng chờ nhận hàng. |
-| `static/styles.css` | Kiểu dáng, bố cục responsive và theme sáng/tối. |
-| `start_server.bat` | Tiện ích khởi chạy trên Windows. |
-| `*.pdf`, `*.pptx` | Tài liệu yêu cầu, sơ đồ và phân công đi kèm dự án; không cần để server khởi động. |
+| [`app.py`](app.py) | Định tuyến Starlette, xác thực phiên, trả giao diện, gọi nghiệp vụ, lấy dữ liệu cho báo cáo, quản lý tác vụ nền. |
+| [`models.py`](models.py) | `FrostFlowStore`, cấu trúc bản ghi, dữ liệu mẫu, quyền nghiệp vụ, vòng trạng thái và cập nhật tồn. |
+| [`templates/dashboard.html`](templates/dashboard.html), [`static/dashboard.js`](static/dashboard.js) | Giao diện đầy đủ cho máy tính và điện thoại, biểu mẫu và hiển thị kết quả API. |
+| [`templates/mobile.html`](templates/mobile.html), [`static/mobile.js`](static/mobile.js) | Màn thao tác nhanh, quét bằng ô nhập mã, hàng chờ đối chiếu khi ngoại tuyến. |
+| [`static/styles.css`](static/styles.css), [`static/i18n.js`](static/i18n.js) và các tệp `i18n-*.js` | Bố cục thích ứng, nhãn ngôn ngữ và định dạng giao diện. |
+| [`qr_util.py`](qr_util.py) | Tạo hình QR SVG/ảnh. Thẻ nội dung QR được phục vụ qua `/qr`. |
+| [`excel_export.py`](excel_export.py), [`export_locale.py`](export_locale.py), [`pdf_export.py`](pdf_export.py), `fonts/` | Tạo và định dạng báo cáo/tài liệu. Excel giữ cột số và nhãn theo ngôn ngữ; PDF dựng trang dạng ảnh. |
+| [`requirements.txt`](requirements.txt), [`render.yaml`](render.yaml), [`start_server.bat`](start_server.bat) | Thư viện Python, cấu hình triển khai và tiện ích chạy cục bộ. |
+| [`tests/`](tests/), [`docs/`](docs/) | Ca kiểm thử, sơ đồ chi tiết và đối chiếu tài liệu thiết kế. |
 
-### 10.3 Các nhóm dữ liệu nghiệp vụ
+### 10.3 Luồng dữ liệu xuyên suốt một lô
 
-Trong mã nguồn, store quản lý các đối tượng chính như:
+**DFD** là sơ đồ mô tả tác nhân gửi dữ liệu gì, tiến trình xử lý gì và lưu vào nhóm dữ liệu nào. Luồng dưới đây minh họa đường đi chính; [tài liệu DFD](docs/DFD.md) có sơ đồ ngữ cảnh, phân rã theo phân hệ và các nhánh lỗi.
 
-- **SKU:** tên hàng, đơn vị, nhóm thực phẩm, dải nhiệt, hạn bảo quản, Safety Stock và phân lớp ABC.
-- **Zone/Bin:** khu vực, dải nhiệt, sức chứa, trạng thái, vị trí và QR.
-- **ASN/Lô hàng:** thông tin nhà cung cấp, hàng dự kiến/thực nhận, QC, hạn sử dụng và vị trí tồn.
-- **Đơn xuất/Wave:** khách hàng, lượng yêu cầu, lô được phân bổ, picking và trạng thái bàn giao.
-- **Người dùng/Phiên:** vai trò, trạng thái tài khoản, token và thời điểm hoạt động gần nhất.
-- **Kiểm kê/Điều chuyển/Hủy:** nhiệm vụ, chênh lệch, phê duyệt và trạng thái thực hiện.
-- **Audit/Nhiệt độ/Cảnh báo:** lịch sử thao tác, số đo mô phỏng và cảnh báo.
+```mermaid
+flowchart LR
+    R["Nhân viên nhận hàng và QC"]
+    P1["Đối chiếu thực nhận<br/>và kiểm chất lượng"]
+    D1[("D1: Phiếu ASN")]
+    P2["Nhân viên cất hàng<br/>Xác nhận đúng ô được giữ"]
+    D2[("D2: Lô tồn tại ô kệ")]
+    P3["Nhân viên xuất kho<br/>FEFO, đóng gói, bàn giao"]
+    D3[("D3: Đơn xuất")]
+    P4["Xác nhận xuất kho"]
+    D7[("D7: Nhật ký thao tác")]
+
+    R -->|"Mã phiếu, lượng, nhiệt độ, bao bì"| P1
+    P1 -->|"Kết quả đối chiếu và QC"| D1
+    D1 -->|"Lô đạt QC"| P2
+    P2 -->|"Tạo lô và cộng tồn sau xác nhận"| D2
+    D2 -->|"Lô đủ điều kiện, hạn dùng và tồn"| P3
+    P3 -->|"Gán lô, trạng thái, chữ ký và xác nhận in"| D3
+    D3 -->|"Đã bàn giao và xác nhận in"| P4
+    P4 -->|"Trừ tồn theo lượng xuất"| D2
+    P4 -->|"Đánh dấu đã xuất"| D3
+    P1 -->|"Dấu vết QC"| D7
+    P2 -->|"Dấu vết cất hàng"| D7
+    P4 -->|"Dấu vết xuất và thông báo mô phỏng"| D7
+```
+
+Hai mốc dễ nhầm khi trình bày: **QC đạt chưa làm tăng tồn**; tồn chỉ tăng khi xác nhận cất đúng ô. **Ký bàn giao chưa làm giảm tồn**; hệ thống trừ tồn tại bước xác nhận xuất sau điều kiện bàn giao và in. Hàng bị cách ly không đi tiếp theo nhánh đạt.
+
+### 10.4 ERD rút gọn của dữ liệu đang chạy
+
+**ERD** mô tả đối tượng và quan hệ. Sơ đồ này giải thích bản ghi trong mã hiện tại, **không phải các bảng SQL đang được triển khai**. Dòng phân bổ FEFO là phần tử trong danh sách `assigned_lots` của đơn, không phải bảng riêng.
+
+```mermaid
+erDiagram
+    SKU ||--o{ ASN : "mã hàng trên phiếu"
+    SKU ||--o{ LO_TON : "mã hàng trong lô"
+    KHU ||--o{ O_KE : "gồm các ô"
+    O_KE ||--o{ LO_TON : "vị trí hiện tại"
+    SKU ||--o{ DON_XUAT : "mã hàng được yêu cầu"
+    DON_XUAT ||--o{ DONG_FEFO : "danh sách phân bổ"
+    LO_TON ||--o{ DONG_FEFO : "lô nguồn được lấy"
+```
+
+Ví dụ, [thẻ QR lô mẫu](https://cold-storage-app-rnop.onrender.com/qr?type=lot&code=LOT-2612-01) cho thấy **mã lô**. Trong dữ liệu demo nguyên gốc tháng 12, lô đó thuộc **SKU-BO-01** và nằm ở **A1-T1-01**. Để hiểu phần giữ chỗ, điều chuyển, kiểm kê, bàn giao và quản trị, xem [ERD chi tiết và đối chiếu lược đồ thiết kế](docs/ERD.md).
 
 ---
 
@@ -658,7 +714,14 @@ Nếu dùng link Render, đợi một chút khi trang khởi động lại sau t
 
 ## 15. Tài liệu đi kèm
 
-Các tệp PDF/PPTX ở thư mục gốc là tài liệu phân tích, sơ đồ và phân công phục vụ dự án. Chúng không phải dependencies và không cần để chạy server.
+| Tài liệu | Dùng để xem |
+|---|---|
+| [DFD và luồng dữ liệu](docs/DFD.md) | Sơ đồ và diễn giải theo chương trình đang chạy. |
+| [ERD và đối chiếu lược đồ](docs/ERD.md) | Quan hệ dữ liệu thực tế, đối chiếu bản thiết kế quan hệ của nhóm. |
+| [DFD PowerPoint của nhóm](DFD_WMS.pptx) | Bản thiết kế gốc, nội dung tệp trùng với PowerPoint trong thư mục Drive. |
+| [Thư mục thiết kế của nhóm trên Drive](https://drive.google.com/drive/folders/1kru3-LgZ69TGuP2mqDiFXmbdp_4PetXN) và [bộ ERD + Relational Schema](https://drive.google.com/drive/folders/1KT-gTHOklQvLQSlx2wcpBnBdX2Gca8Nt) | Các tài liệu gốc để xem thêm theo phân hệ. |
+
+PDF, PowerPoint và sơ đồ thiết kế không phải thư viện cần để chạy ứng dụng.
 
 ---
 
