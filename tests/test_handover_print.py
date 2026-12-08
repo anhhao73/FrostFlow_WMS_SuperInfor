@@ -1,6 +1,7 @@
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 
-from models import FrostFlowStore
+from models import FrostFlowStore, HandoverOrderStateError
 
 
 class HandoverPrintTest(unittest.TestCase):
@@ -56,3 +57,30 @@ class HandoverPrintTest(unittest.TestCase):
         self.assertEqual(self.order.status, "shipped")
         self.assertAlmostEqual(sum(self.weights().values()), weight - 10)
         self.assertEqual(len(s.notifications_log), notices + 1)
+
+
+    def test_only_first_signature_is_kept_and_status_is_specific(self):
+        s, oid = self.store, self.order.id
+        stock = self.weights()
+        # Only the first normal signature succeeds, even when two operators submit together.
+        def attempt(driver):
+            try:
+                return s.handover_order(self.outbound, oid, driver, driver + " signature", 10)
+            except HandoverOrderStateError as err:
+                return str(err)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes = list(pool.map(attempt, ["First operator", "Second operator"]))
+        successes = [value for value in outcomes if isinstance(value, dict)]
+        rejections = [value for value in outcomes if isinstance(value, str)]
+        self.assertEqual(len(successes), 1)
+        self.assertEqual(len(rejections), 1)
+        self.assertIn("Đơn đã ký bàn giao", rejections[0])
+        self.assertEqual(self.order.driver_signature, successes[0]["driver_signature"])
+        self.assertEqual(self.weights(), stock)
+        s.confirm_handover_print(self.outbound, oid)
+        s.confirm_shipped(self.outbound, oid)
+        with self.assertRaisesRegex(HandoverOrderStateError, "Đơn đã xuất kho"):
+            s.handover_order(self.outbound, oid, "Driver", "Signature", 10)
+        with self.assertRaisesRegex(HandoverOrderStateError, "Không còn tìm thấy"):
+            s.handover_order(self.outbound, "missing", "Driver", "Signature", 10)
+        self.assertEqual(self.order.driver_signature, successes[0]["driver_signature"])

@@ -26,7 +26,7 @@ from starlette.staticfiles import StaticFiles
 import uvicorn
 
 from excel_export import build_excel_report
-from models import FrostFlowStore, ROLE_LABELS, UserAccount
+from models import FrostFlowStore, HandoverOrderStateError, ROLE_LABELS, UserAccount
 from pdf_export import build_locked_pdf
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -612,6 +612,8 @@ async def api_order_handover(request: Request) -> JSONResponse:
     data = await request.json()
     try:
         return JSONResponse({"status": "ok", "order": store.handover_order(user, data["order_id"], data["driver_name"], data["signature"], float(data["actual_kg"]))})
+    except HandoverOrderStateError as exc:
+        return JSONResponse({"status": "error", "code": "handover_order_state", "message": str(exc)}, status_code=409)
     except PermissionError as exc:
         return _err(str(exc), 403)
     except Exception as exc:

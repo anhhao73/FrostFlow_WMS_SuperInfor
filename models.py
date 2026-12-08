@@ -288,6 +288,11 @@ class TempRecord:
 # ---------------------------------------------------------------------------
 # Main Store Class
 # ---------------------------------------------------------------------------
+
+class HandoverOrderStateError(ValueError):
+    """The current order state prevents starting another driver handover."""
+
+
 class FrostFlowStore:
     """Thread-safe in-memory store for all FrostFlow WMS modules and data stores D1-D8."""
 
@@ -1717,21 +1722,28 @@ class FrostFlowStore:
     def handover_order(self, user: Optional[UserAccount], order_id: str, driver_name: str, signature: str, actual_kg: float) -> dict:
         """FR-OUT-07: Driver handover & electronic signature."""
         self.require_roles(user, {"admin", "manager", "outbound"})
-        order = self.orders.get(order_id)
-        if not order or order.status != "packed":
-            raise ValueError("Đơn hàng chưa hoàn tất đóng gói (FR-OUT-07).")
-        if not driver_name.strip() or not signature.strip():
-            raise ValueError("Bắt buộc nhập tên tài xế và chữ ký xác nhận.")
-        if not math.isfinite(actual_kg) or actual_kg <= 0:
-            raise ValueError("Khối lượng thực giao phải lớn hơn 0.")
-        if actual_kg != order.requested_weight_kg:
-            raise ValueError(f"Số lượng bàn giao thực tế ({actual_kg}kg) không khớp đơn ({order.requested_weight_kg}kg). Tài xế từ chối ký.")
-        order.driver_name = driver_name.strip()
-        order.driver_signature = signature.strip()
-        order.handover_actual_kg = actual_kg
-        order.status = "handed_over"
-        self.log_audit(user, "Outbound", "Ký biên bản bàn giao (FR-OUT-07)", order.order_code, f"Tài xế {driver_name} đã ký nhận {actual_kg}kg")
-        return asdict(order)
+        with self._global_lock:
+            order = self.orders.get(order_id)
+            if not order:
+                raise HandoverOrderStateError("Không còn tìm thấy đơn xuất này. Kiểm tra lại danh sách đơn.")
+            if order.status == "handed_over":
+                raise HandoverOrderStateError("Đơn đã ký bàn giao. Mở danh sách để xem biên bản, không ký lại (FR-OUT-07).")
+            if order.status == "shipped":
+                raise HandoverOrderStateError("Đơn đã xuất kho. Không thể ký bàn giao lại (FR-OUT-07).")
+            if order.status != "packed":
+                raise HandoverOrderStateError("Đơn hàng chưa hoàn tất đóng gói (FR-OUT-07).")
+            if not driver_name.strip() or not signature.strip():
+                raise ValueError("Bắt buộc nhập tên tài xế và chữ ký xác nhận.")
+            if not math.isfinite(actual_kg) or actual_kg <= 0:
+                raise ValueError("Khối lượng thực giao phải lớn hơn 0.")
+            if actual_kg != order.requested_weight_kg:
+                raise ValueError(f"Số lượng bàn giao thực tế ({actual_kg}kg) không khớp đơn ({order.requested_weight_kg}kg). Tài xế từ chối ký.")
+            order.driver_name = driver_name.strip()
+            order.driver_signature = signature.strip()
+            order.handover_actual_kg = actual_kg
+            order.status = "handed_over"
+            self.log_audit(user, "Outbound", "Ký biên bản bàn giao (FR-OUT-07)", order.order_code, f"Tài xế {driver_name} đã ký nhận {actual_kg}kg")
+            return asdict(order)
 
     def confirm_handover_print(self, user: Optional[UserAccount], order_id: str) -> dict:
         """Record the operator's explicit confirmation, not a printer signal."""

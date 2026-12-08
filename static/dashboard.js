@@ -148,7 +148,7 @@ async function api(url, opts = {}) {
   }
   if (!res.ok) {
     showToast(data.message || 'Thao tác thất bại.', true);
-    throw new Error(data.message || 'Error');
+    throw Object.assign(new Error(data.message || 'Error'), {code: data.code});
   }
   return data;
 }
@@ -1389,6 +1389,7 @@ window.handoverOrder = function(oid, expectedKg) {
   const next = document.getElementById('handover-next');
   const save = document.getElementById('handover-save');
   const error = document.getElementById('handover-error');
+  let stateChanged = false;
   const resetSignature = () => {
     stage.hidden = true;
     next.style.display = '';
@@ -1400,6 +1401,7 @@ window.handoverOrder = function(oid, expectedKg) {
   driver.focus();
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    if (stateChanged || save.disabled) return;
     error.textContent = '';
     if (!driver.value.trim()) return fieldRetry(error, driver, 'Nhập tên tài xế.');
     const actualKg = window.frostDecimal(weight.value);
@@ -1412,14 +1414,35 @@ window.handoverOrder = function(oid, expectedKg) {
       return;
     }
     if (!signature.value.trim()) return fieldRetry(error, signature, 'Nhập chữ ký xác nhận của tài xế.');
-    if (save.disabled) return;
     save.disabled = true;
     try {
       await api('/api/order/handover', { method: 'POST', body: JSON.stringify({ order_id: oid, driver_name: driver.value.trim(), signature: signature.value.trim(), actual_kg: actualKg }) });
     } catch (err) {
-      return fieldRetry(error, signature, err.message || 'Chưa lưu được bàn giao. Vui lòng thử lại.');
+      if (err.code !== 'handover_order_state') {
+        return fieldRetry(error, signature, err.message || 'Chưa lưu được bàn giao. Vui lòng thử lại.');
+      }
+      stateChanged = true;
+      if (form.isConnected) {
+        // This draft no longer matches the order. Do not invite a second signature.
+        stage.hidden = true;
+        signature.value = '';
+        driver.disabled = true;
+        weight.disabled = true;
+        next.hidden = true;
+        error.textContent = workflowErrorText(err.message);
+        const back = document.createElement('button');
+        back.type = 'button';
+        back.className = 'btn';
+        back.id = 'handover-return';
+        back.textContent = t('Đóng và xem danh sách đơn');
+        back.addEventListener('click', () => document.getElementById('modal-close').click());
+        form.append(back);
+        if (document.getElementById('modal-backdrop').classList.contains('open')) back.focus();
+      }
+      await fetchDashboard().catch(() => {});
+      return;
     } finally {
-      save.disabled = false;
+      if (!stateChanged) save.disabled = false;
     }
     showToast('Tài xế đã ký biên bản bàn giao (FR-OUT-07).');
     document.getElementById('modal-backdrop').classList.remove('open');
