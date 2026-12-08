@@ -373,9 +373,34 @@ const dictionary = new Map([...labels,
   ...(typeof profileLabels === 'undefined' ? [] : profileLabels),
   ...(typeof staffLabels === 'undefined' ? [] : staffLabels),
 ].map(row => [row[0], row]));
+const viUiLabels = new Map(Object.entries({
+  Dark: 'Nền tối', Light: 'Nền sáng', Online: 'Trực tuyến', Offline: 'Ngoại tuyến',
+  '🌙 Dark': '🌙 Nền tối', '☀️ Light': '☀️ Nền sáng',
+  'Quản lý Nhập hàng (ASN → QC → Putaway)': 'Quản lý nhập hàng (ASN → QC → cất hàng)',
+  'Danh sách Lô nhập kho (ASN -> QC -> Putaway)': 'Danh sách lô nhập kho (ASN → QC → cất hàng)',
+  'Cấu hình trọng số Xếp hạng Putaway (FR-IN-10 — Tổng = 100%)': 'Cấu hình trọng số xếp hạng vị trí cất hàng (FR-IN-10, tổng 100%)',
+  'Mã đơn / Wave': 'Mã đơn / đợt lấy hàng',
+  'Gom Wave các đơn đã chọn': 'Gom các đơn đã chọn thành một đợt lấy hàng',
+  'Chọn đơn để gom Wave': 'Chọn đơn để gom đợt lấy hàng',
+  'Đã gom Wave {code} cho {count} đơn.': 'Đã gom {count} đơn vào đợt lấy hàng {code}.',
+  'Safety Stock': 'Tồn kho an toàn',
+  'Safety Stock (kg)': 'Tồn kho an toàn (kg)',
+  'Thêm / Cập nhật SKU, Safety Stock & Chống lây nhiễm chéo (FR-INV-01/02, FR-MIS-03)': 'Thêm hoặc cập nhật mã hàng, tồn kho an toàn và chống lây nhiễm chéo (FR-INV-01/02, FR-MIS-03)',
+  'Danh mục SKU (Cảnh báo đỏ khi Tồn ≤ Safety Stock)': 'Danh mục mã hàng (cảnh báo đỏ khi tồn ≤ mức an toàn)',
+  'Trung tâm Cảnh báo Hệ thống (Quá tải, Nhiệt độ, Safety Stock, Hết hạn)': 'Cảnh báo hệ thống: quá tải, nhiệt độ, tồn kho an toàn và hạn dùng',
+  'Đang ngoại tuyến (NFR-MIS-09): Quét nhận hàng FR-IN-03 sẽ lưu tạm và tự đồng bộ khi có mạng. Putaway giữ chỗ tạm khóa.': 'Đang ngoại tuyến (NFR-MIS-09): Lượt quét nhận hàng (FR-IN-03) được lưu tạm và tự đồng bộ khi có mạng. Tạm ngừng giữ chỗ cất hàng.',
+  'Picking List': 'Danh sách lấy hàng',
+  'Lô FEFO & Picking List': 'Lô FEFO và danh sách lấy hàng',
+  'Picking List & Quét FEFO (Nút ≥ 48px)': 'Danh sách lấy hàng và quét FEFO (nút ≥ 48 px)',
+  'Sơ đồ Nhiệt (Live Heatmap) — 3 Vùng Nhiệt & Phân dãy': 'Sơ đồ nhiệt trực tiếp: 3 vùng nhiệt theo dãy',
+  'Nhật ký Thao tác Bất biến (Audit Trail D7) & Truy vết Lô/Pallet (FR-MIS-05)': 'Nhật ký thao tác bất biến (D7) và truy vết lô/pa-lét (FR-MIS-05)',
+  'Danh sách Đơn xuất, Gom Wave, Picking FEFO, Đóng gói & Bàn giao (FR-OUT-03..09)': 'Đơn xuất, gom đợt, lấy hàng FEFO, đóng gói và bàn giao (FR-OUT-03..09)',
+  'Đang Offline: Đã lưu tạm lượt quét nhận hàng vào máy!': 'Đang ngoại tuyến: Đã lưu tạm lượt quét nhận hàng vào máy!',
+  'Đơn chưa có Picking List FEFO.': 'Đơn chưa có danh sách lấy hàng FEFO.',
+}));
 const localeIndex = languages.indexOf(language);
 function t(label, params) {
-  const result = dictionary.get(label)?.[localeIndex] ?? label;
+  const result = (language === 'vi' ? viUiLabels.get(label) : undefined) ?? dictionary.get(label)?.[localeIndex] ?? label;
   return params ? result.replace(/\{(\w+)\}/g, (key, name) =>
     Object.hasOwn(params, name) ? String(params[name]) : key
   ) : result;
@@ -453,12 +478,12 @@ document.querySelectorAll('[data-language-picker]').forEach(picker => {
   });
 });
 
-if (language !== 'vi') {
+{
   document.title = t(document.title);
   document.querySelectorAll('[placeholder], [aria-label], [title]').forEach(element => {
     for (const attribute of ['placeholder', 'aria-label', 'title']) {
       const source = element.getAttribute(attribute);
-      if (dictionary.has(source)) element.setAttribute(attribute, t(source));
+      if (dictionary.has(source) || viUiLabels.has(source)) element.setAttribute(attribute, t(source));
     }
   });
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
@@ -470,6 +495,7 @@ if (language !== 'vi') {
   while (walker.nextNode()) {
     const node = walker.currentNode;
     const label = node.nodeValue.trim();
-    if (dictionary.has(label)) node.nodeValue = node.nodeValue.replace(label, t(label));
+    const translated = t(label);
+    if (translated !== label) node.nodeValue = node.nodeValue.replace(label, translated);
   }
 }

@@ -15,7 +15,7 @@ const expected = {
   en: ['Utilization', 'Zone A — Frozen', 'Confirm transfer', 'source bin', "doesn't match", 'Wrong FEFO lot', 'not found', 'Offline', 'scans awaiting sync', 'Warehouse manager'],
   ja: ['使用率', 'A 冷凍区', '移動を確認', '移動元の棚枠', '一致しません', 'FEFOロット違い', '見つかりません', 'オフライン', '同期待ち', '倉庫管理者'],
   'zh-Hans': ['占用率', 'A 区 — 冷冻', '确认调拨', '来源库位', '不匹配', 'FEFO 批次错误', '未找到', '离线', '待同步', '仓库管理员'],
-  vi: ['Lấp đầy', 'Khu A — Đông lạnh', 'Xác nhận chuyển', 'mã ô nguồn', 'không khớp', 'SAI LÔ FEFO', 'Không tìm thấy mã lô/ASN', 'Offline', 'lượt quét chờ đồng bộ', 'Quản lý kho'],
+  vi: ['Lấp đầy', 'Khu A — Đông lạnh', 'Xác nhận chuyển', 'mã ô nguồn', 'không khớp', 'SAI LÔ FEFO', 'Không tìm thấy mã lô/ASN', 'Ngoại tuyến', 'lượt quét chờ đồng bộ', 'Quản lý kho'],
 };
 
 async function answerDialogs(page, actions, click) {

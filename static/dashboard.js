@@ -1559,7 +1559,7 @@ function renderAuditRows(logs) {
     <tr>
       <td>${escAttr(l.timestamp)}</td>
       <td><strong>${escAttr(l.username)}</strong> (${escAttr(localizedAuditRole(l.role))})</td>
-      <td><span class="badge badge-primary">${escAttr(language === 'vi' ? l.module : auditT(l.module))}</span></td>
+      <td><span class="badge badge-primary">${escAttr(auditT(l.module))}</span></td>
       <td>${escAttr(localizedAuditAction(l.action))}</td>
       <td><strong>${escAttr(l.target_id)}</strong></td>
       <td style="font-size:12px;color:var(--text-muted);">${escAttr(localizedAuditDetail(l))}</td>

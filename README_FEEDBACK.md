@@ -253,3 +253,7 @@ Tất cả 11 vai trò đăng nhập đúng tên trên desktop và mobile. Đăn
 ### Hồi quy 08/12/2026, 20:00 ICT: bao bì QC trên màn thao tác nhanh
 - FR-IN-05/06/07/08: ở baseline `cea00fa`, trên Chromium 390×844 với NV QC, chỉ nhập 2°C cho lô sữa `LOT-2612-902` (`ASN02`, 450 kg) đã gửi bao bì đạt, dù nhân viên chưa xác nhận. Máy chủ trả `qc_passed`. Luồng thao tác nhanh nay yêu cầu nhiệt độ đo thực tế và xác nhận bao bì; chọn Không đạt cách ly cả lô. Nếu lỗi chỉ xảy ra ở một phần lô, hủy và ghi chi tiết trên dashboard đầy đủ như trước.
 - Chromium cô lập ở 5 ngôn ngữ: hủy không gửi POST; 2°C với bao bì hỏng trả `quarantined`, ghi 450 kg lỗi bao bì và không thêm hàng tồn; tải lại vẫn giữ cách ly. Bao bì nguyên vẹn tại 4,1°C vẫn cách ly; tại 2°C được chuyển sang chờ cất, chưa tăng tồn. Dashboard desktop và mobile đầy đủ giữ biểu mẫu hiện hành. Không thay quyền, mã máy chủ hoặc dữ liệu trên Render.
+
+### Hồi quy 09/12/2026: nhãn tiếng Việt ở nhật ký và các màn chính
+- FR-MIS-05, FR-MIS-17: nền `79c4176` trên web và mobile để nguyên nhãn Auth, Inbound, Inventory, MIS khi chọn tiếng Việt. Bản sửa dịch tên các phân hệ và vai trò ngay trên giao diện; không đổi nhật ký gốc, tên đăng nhập, tên nhà cung cấp, mã lô hoặc dữ liệu người dùng nhập. Bảng nhật ký và truy vết dùng cùng nhãn theo ngôn ngữ.
+- Rà thêm nhãn hiển thị ở Tổng quan, Nhập, Tồn, Xuất, Cảnh báo và thao tác nhanh: sơ đồ nhiệt, lấy hàng, tồn kho an toàn, trực tuyến/ngoại tuyến, nền sáng/tối. Thuật ngữ viết tắt nghiệp vụ, tên riêng, mã và định dạng tệp giữ nguyên.

@@ -1,4 +1,11 @@
 // Translate only application-owned audit text; raw audit records never change.
+const viAuditLabels = new Map(Object.entries({
+  Auth:'Xác thực', Inbound:'Nhập hàng', Outbound:'Xuất hàng', Inventory:'Tồn kho',
+  MIS:'Báo cáo và phân tích', Admin:'Quản trị', MasterData:'Dữ liệu danh mục',
+  'Cảnh báo hết chỗ Putaway':'Cảnh báo hết chỗ cất hàng',
+  'Lưu SKU & Thuộc tính':'Lưu mã hàng và thuộc tính',
+  'Gom đợt Wave Picking':'Gom đợt lấy hàng',
+}));
 const auditRows = [
  ['Auth','Authentication','인증','認証','身份验证'],
  ['Inbound','Inbound','입고','入荷','入库'],
@@ -117,15 +124,13 @@ const auditDecisionLabels = {
  tu_choi:'Từ chối', cho:'Chờ',
 };
 function auditT(key, params = {}) {
-  const s = auditTerms.get(key)?.[localeIndex] ?? t(key);
+  const s = (language === 'vi' ? viAuditLabels.get(key) : undefined) ?? auditTerms.get(key)?.[localeIndex] ?? t(key);
   return s.replace(/\{(\w+)\}/g,(k,n)=>Object.hasOwn(params,n) ? params[n] : k);
 }
 function localizedAuditRole(role) {
-  if (language === 'vi') return role;
   return auditT(auditRoleLabels[role] || role);
 }
 function localizedAuditAction(action) {
-  if (language === 'vi') return action;
   const m = /^(.*?)(\s+\((?:FR|NFR)-[^)]+\))?$/.exec(action);
   if (!m) return action;
   const [, bare, suffix=''] = m;
@@ -159,7 +164,15 @@ const auditPatterns = [
 ];
 function localizedAuditDetail(record) {
   const s = record.detail || '';
-  if (language === 'vi') return s;
+  const action = record.action || '';
+  // Avoid rewriting names, free-form notes or identifiers in Vietnamese.
+  if (language === 'vi') {
+    if (action.startsWith('Cấu hình sức chứa ô kệ') && /^Max [\d.]+kg \/ [\d.]+m³$/.test(s))
+      return s.replace(/^Max /, 'Tối đa ');
+    if (action.startsWith('Lưu SKU & Thuộc tính'))
+      return s.replace(/ \| Safety ([\d.]+)kg$/, ' | Tồn kho an toàn $1 kg');
+    return s;
+  }
   for (const [pattern,key,params] of auditPatterns) {
     const match = pattern.exec(s);
     if (match) return auditT(key, params(match));

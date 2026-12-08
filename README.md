@@ -396,6 +396,7 @@ Trọng số mặc định của thuật toán gợi ý là cân bằng tải 40
 ### 8.8 Báo cáo và tem QR
 
 - Trên bản riêng, chọn **Quản lý kho → Báo cáo & Cài đặt → Báo cáo & Truy vết**. Chọn báo cáo tồn kho, lưu kho lâu hoặc kiểm kê, rồi chọn **Xuất Excel** hoặc **Xuất PDF**. Việc tạo tệp có ghi nhật ký xuất.
+- Trong **Báo cáo & Truy vết**, nhật ký hiển thị tên vai trò và phân hệ theo ngôn ngữ giao diện (ví dụ **Xác thực**, **Nhập hàng**, **Tồn kho** khi chọn tiếng Việt). Tên đăng nhập, mã lô và mã đối tượng vẫn giữ nguyên để đối chiếu.
 - Excel theo ngôn ngữ đã chọn. Cột kg/m³ có thể tính tổng; ô **0 kg** là đã đếm bằng 0, còn ô trống là chưa có số đếm. PDF có bố cục A4 nhưng chưa hỗ trợ đủ ngôn ngữ như Excel.
 - QR mở thẻ lô, mã ô kệ hoặc đơn xuất. Ví dụ chỉ xem: [thẻ lô mẫu trên Render](https://cold-storage-app-rnop.onrender.com/qr?type=lot&code=LOT-2612-01). QR chứa `127.0.0.1` thuộc bản chạy trên máy riêng, không phải link demo.
 
