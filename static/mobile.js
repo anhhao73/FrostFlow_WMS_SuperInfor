@@ -220,7 +220,7 @@ function renderMobile() {
     ? waitQc.map(a => `
         <div class="suggestion-card" style="margin-top:0;">
           <div><strong>${a.lot_code}</strong> (${a.sku_code})<div style="font-size:12px;color:var(--text-muted);">${t('Chuẩn:')} ${a.req_temp_min}~${a.req_temp_max}°C</div></div>
-          <button class="btn btn-primary btn-touch" onclick="mDoQc('${a.id}', ${a.req_temp_min + 1})">${t('Đo QC')}</button>
+          <button class="btn btn-primary btn-touch" onclick="mDoQc('${a.id}')">${t('Đo QC')}</button>
         </div>
       `).join('')
     : `<p style="font-size:12px;color:var(--text-muted);">${t('Không có lô chờ QC.')}</p>`;
@@ -340,15 +340,34 @@ async function mobileScanRetry(label, submit, canRetry) {
   }
 }
 
-window.mDoQc = async function(asnId, defTemp) {
-  const value = mobileAsk('Nhập nhiệt độ lõi đo được (°C):', defTemp, window.frostDecimal,
+let mQcPending = false;
+window.mDoQc = async function(asnId) {
+  if (mQcPending) return;
+  const value = mobileAsk('Nhập nhiệt độ lõi đo được (°C):', '', window.frostDecimal,
     n => Number.isFinite(n) && n >= -50 && n <= 50, 'Nhập lại nhiệt độ đo thực tế từ -50 đến 50°C.');
   if (value === null) return;
+  const dialog = document.getElementById('m-qc-packaging');
+  document.getElementById('m-qc-packaging-title').textContent = t('Ngoại quan bao bì');
+  document.getElementById('m-qc-packaging-help').textContent = t('Nếu chỉ một phần lô bị lỗi, hủy và mở giao diện đầy đủ để ghi phần lỗi. Chọn không đạt ở đây sẽ cách ly cả lô.');
+  for (const button of dialog.querySelectorAll('button')) button.textContent = t(button.dataset.label);
+  dialog.returnValue = '';
+  mQcPending = true;
   try {
-    await mApi('/api/asn/qc', { method: 'POST', body: JSON.stringify({ asn_id: asnId, core_temp: value, packaging_ok: true }) });
-  } catch (_) { return; }
-  mToast('Đã ghi nhận kết quả QC.');
-  await loadMobileData();
+    const packaging = await new Promise(resolve => {
+      dialog.addEventListener('close', () => resolve(dialog.returnValue), { once: true });
+      dialog.showModal();
+    });
+    if (packaging !== 'pass' && packaging !== 'fail') return;
+    const result = await mApi('/api/asn/qc', { method: 'POST', body: JSON.stringify({
+      asn_id: asnId, core_temp: value, packaging_ok: packaging === 'pass',
+    }) });
+    mToast(t('Kết quả QC: {status}', {status: statusLabel(result.status)}));
+    await loadMobileData();
+  } catch (_) {
+    return;
+  } finally {
+    mQcPending = false;
+  }
 };
 
 window.mSuggestAndPut = async function(asnId) {

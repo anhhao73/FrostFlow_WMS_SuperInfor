@@ -1,5 +1,8 @@
 // Staff screen labels. Do not use this dictionary for user-entered fields.
 const staffLabels = [
+  ["Hủy kiểm tra QC", "Cancel quality check", "품질 검사 취소", "品質検査を取り消す", "取消质检"],
+  ["Nếu chỉ một phần lô bị lỗi, hủy và mở giao diện đầy đủ để ghi phần lỗi. Chọn không đạt ở đây sẽ cách ly cả lô.", "If only part of the lot is defective, cancel and open the full dashboard to record the affected portion. Choosing Fail here will quarantine the entire lot.", "로트 일부에만 문제가 있으면 취소한 뒤 전체 화면에서 불량 부분을 기록하세요. 여기에서 불합격을 선택하면 로트 전체가 격리됩니다.", "ロットの一部に不良がある場合は、取り消して全機能画面で不良分を記録してください。ここで不合格を選ぶと、ロット全体が隔離されます。", "若只有部分货物有缺陷，请取消并打开完整界面记录受影响的部分。在此选择不合格会隔离整批货物。"],
+
   ["Online", "Online", "온라인", "オンライン", "在线"],
   ["Offline", "Offline", "오프라인", "オフライン", "离线"],
   ["Lỗi thao tác", "Action failed", "작업에 실패했습니다", "操作に失敗しました", "操作失败"],

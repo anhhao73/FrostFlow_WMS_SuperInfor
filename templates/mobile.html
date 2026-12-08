@@ -118,12 +118,22 @@
     </nav>
   </div>
 
+  <dialog id="m-qc-packaging" aria-labelledby="m-qc-packaging-title" aria-describedby="m-qc-packaging-help"
+    style="box-sizing:border-box;width:min(24rem, calc(100% - 2rem));border:1px solid var(--border);border-radius:12px;padding:16px;background:var(--surface);color:var(--text);">
+    <form method="dialog" style="display:grid;gap:10px;">
+      <h2 id="m-qc-packaging-title" style="font-size:16px;"></h2>
+      <p id="m-qc-packaging-help" style="font-size:13px;"></p>
+      <button class="btn btn-touch" value="cancel" data-label="Hủy kiểm tra QC" autofocus></button>
+      <button class="btn btn-touch" value="pass" data-label="Đạt (Nguyên vẹn)"></button>
+      <button class="btn btn-danger btn-touch" value="fail" data-label="Không đạt (Rách/Rã đông)"></button>
+    </form>
+  </dialog>
   <div class="toast-banner" id="m-toast"></div>
   <script src="/static/i18n-overview.js?v=20261207-overview"></script>
   <script src="/static/i18n-workflows.js?v=20261208-inbound"></script>
-  <script src="/static/i18n-staff.js?v=20261207-staff-locales"></script>
+  <script src="/static/i18n-staff.js?v=20261208-qc-packaging"></script>
   <script src="/static/i18n.js?v=20261208-inbound"></script>
   <script src="/static/input-validation.js?v=20261207-retry"></script>
-  <script src="/static/mobile.js?v=20261208-inbound"></script>
+  <script src="/static/mobile.js?v=20261208-qc-packaging"></script>
 </body>
 </html>

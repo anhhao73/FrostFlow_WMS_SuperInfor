@@ -67,9 +67,9 @@ Các mục tiêu chính:
 |---|---|---|
 | Dashboard | [Mở web](https://cold-storage-app-rnop.onrender.com/) | Dùng màn hình đầy đủ để xem tổng quan và thực hiện nghiệp vụ theo vai trò. |
 | Mobile đầy đủ | [Mở trên điện thoại](https://cold-storage-app-rnop.onrender.com/mobile) | Cùng các phân hệ và quyền như dashboard, bố cục thích ứng với màn hình nhỏ. |
-| Thao tác nhanh cho nhân viên | [Mở màn thao tác nhanh](https://cold-storage-app-rnop.onrender.com/mobile/staff) | Nhận hàng, đo nhiệt QC, cất hàng, lấy hàng FEFO, kiểm kê và xác nhận điều chuyển nếu vai trò cho phép. |
+| Thao tác nhanh cho nhân viên | [Mở màn thao tác nhanh](https://cold-storage-app-rnop.onrender.com/mobile/staff) | Nhận hàng, ghi nhiệt độ và tình trạng bao bì QC, cất hàng, lấy hàng FEFO, kiểm kê và xác nhận điều chuyển nếu vai trò cho phép. |
 
-Cả ba đều chạy trong trình duyệt; không cần cài ứng dụng iOS/Android. Dùng **Mobile đầy đủ** khi cần kiểm tra bao bì QC, đóng gói, bàn giao, xem báo cáo hoặc quản trị. Địa chỉ dành cho bản tự chạy trên máy nằm ở [mục 6](#6-cài-đặt-và-khởi-chạy).
+Cả ba đều chạy trong trình duyệt; không cần cài ứng dụng iOS/Android. Dùng **Mobile đầy đủ** khi cần ghi lỗi QC cục bộ, đóng gói, bàn giao, xem báo cáo hoặc quản trị. Địa chỉ dành cho bản tự chạy trên máy nằm ở [mục 6](#6-cài-đặt-và-khởi-chạy).
 
 ---
 
@@ -163,7 +163,7 @@ PDF được dựng thành trang ảnh để hạn chế sửa nội dung trực
 Giao diện thao tác nhanh `/mobile/staff` có năm khu vực thao tác:
 
 1. **Tổng quan:** KPI và tóm tắt khu vực.
-2. **Nhận & QC:** đối chiếu nhận hàng, xem lượt chờ đồng bộ và ghi nhiệt độ lõi với NV QC. Dùng dashboard đầy đủ để ghi tình trạng bao bì hoặc lỗi cục bộ.
+2. **Nhận & QC:** đối chiếu nhận hàng, xem lượt chờ đồng bộ. Với vai trò NV QC, chọn **Đo QC**, nhập nhiệt độ lõi đo được rồi chọn tình trạng bao bì. Nếu bao bì không đạt, màn thao tác nhanh cách ly cả lô; nếu chỉ một phần bị lỗi, hủy và mở **Giao diện đầy đủ** để ghi phần lỗi. Nhấn hủy không lưu kết quả.
 3. **Cất hàng:** xem gợi ý vị trí và xác nhận cất.
 4. **Lấy FEFO:** xem danh sách lấy hàng và xác nhận mã lô.
 5. **Kiểm kê:** mở nhiệm vụ, xác nhận vị trí và nhập khối lượng thực đếm nếu có quyền. Lệnh điều chuyển chờ được hiển thị cho vai trò phù hợp; ô nguồn sai phải sửa trước khi nhập ô đích.
