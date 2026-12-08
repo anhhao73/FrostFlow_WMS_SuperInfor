@@ -1,10 +1,19 @@
 # FrostFlow WMS
 
-**Hệ thống quản lý kho lạnh thực phẩm — bản mô phỏng chạy cục bộ**
+**Dự án nhóm mô phỏng quản lý kho lạnh thực phẩm, có bản demo trực tuyến trên Render.**
 
-FrostFlow WMS là ứng dụng web minh họa quy trình quản lý hàng hóa trong kho lạnh: từ lập kế hoạch nhận hàng, kiểm tra chất lượng, sắp xếp vị trí lưu trữ, theo dõi tồn kho và hạn sử dụng, cho đến lấy hàng, đóng gói và bàn giao xuất kho. Ứng dụng cũng có dashboard, sơ đồ Heatmap, cảnh báo, báo cáo và các vai trò người dùng mẫu để thử nghiệm quy trình.
+FrostFlow WMS giúp nhóm kho theo dõi một lô hàng từ lúc dự kiến nhận, kiểm tra chất lượng và cất đúng vị trí, đến lúc lấy hàng, đóng gói, bàn giao và xuất kho. Nhờ vậy, người dùng có thể tra cứu **hàng đang ở đâu, còn bao nhiêu, lô nào gần hết hạn và ai đã xử lý từng bước**. Đây là bản mô phỏng phục vụ học tập và trình diễn, không kết nối kho hoặc thiết bị lạnh thật.
 
-> **Phạm vi truy cập:** Khi chạy trên máy cá nhân, `app.py` bind vào `0.0.0.0` và có thể nhận kết nối từ thiết bị khác trong mạng LAN tùy cấu hình tường lửa. Để có URL công khai mà không cần bật máy cá nhân, hãy deploy lên Render theo mục 6.5.
+## Bắt đầu nhanh
+
+1. Mở [FrostFlow trên Render](https://cold-storage-app-rnop.onrender.com/) hoặc [giao diện đầy đủ trên điện thoại](https://cold-storage-app-rnop.onrender.com/mobile). Không cần cài đặt hay bật máy chạy chương trình.
+2. Ở trang đăng nhập, chọn nút demo **Quản lý kho** (`quanly`). Đây là vai trò phù hợp để xem tổng quan các phân hệ.
+3. Vào **Tồn kho**, nhập `LOT-2612-01` vào ô tìm kiếm. Trong dữ liệu mẫu chưa bị thay đổi, lô có SKU `SKU-BO-01`, ở ô `A1-T1-01` và có **1.250 kg**. Nếu mã lô đã đổi theo tháng hoặc lô không còn, chọn một dòng đang có và ghi lại mã ô của dòng đó.
+4. Mở **Tổng quan → Heatmap** (sơ đồ màu của kho), bấm đúng ô kệ vừa ghi để so sánh lô và khối lượng. Đây là thao tác xem, không cần lưu hay xác nhận.
+
+> Hãy chỉ xem và tra cứu trên demo công khai. Nếu muốn thử nhập tệp, giữ chỗ kệ, đổi tài khoản, ký bàn giao hay tải báo cáo (có ghi nhật ký), hãy dùng bản chạy riêng theo [hướng dẫn cài đặt](#6-cài-đặt-và-khởi-chạy). Dữ liệu demo do bạn tạo có thể mất khi server khởi động lại.
+
+**Một vài chữ thường gặp:** SKU = mã mặt hàng; ASN = phiếu báo trước hàng về; QC = kiểm tra chất lượng; FEFO = ưu tiên lấy lô có hạn dùng sớm nhất; Wave = nhóm đơn lấy hàng cùng đợt; Nhật ký thao tác (Audit Trail) = ai làm gì, khi nào và với bản ghi nào.
 
 ---
 
@@ -54,13 +63,13 @@ Các mục tiêu chính:
 
 ### 1.3 Các màn hình
 
-| Màn hình | Địa chỉ | Mục đích |
+| Màn hình | Địa chỉ demo trên Render | Khi nào dùng |
 |---|---|---|
-| Dashboard quản lý | `http://127.0.0.1:8000/` | Tổng quan, nhập hàng, tồn kho, xuất hàng, cảnh báo và báo cáo |
-| Giao diện mobile đầy đủ | `http://127.0.0.1:8000/mobile` | Cùng Dashboard và chức năng theo vai trò với bản desktop, bố cục thích ứng màn hình nhỏ |
-| Thao tác nhanh cho nhân viên | `http://127.0.0.1:8000/mobile/staff` | Nhận hàng, QC, cất hàng, picking, kiểm kê và hàng chờ ngoại tuyến |
+| Dashboard | [Mở web](https://cold-storage-app-rnop.onrender.com/) | Dùng màn hình đầy đủ để xem tổng quan và thực hiện nghiệp vụ theo vai trò. |
+| Mobile đầy đủ | [Mở trên điện thoại](https://cold-storage-app-rnop.onrender.com/mobile) | Cùng các phân hệ và quyền như dashboard, bố cục thích ứng với màn hình nhỏ. |
+| Thao tác nhanh cho nhân viên | [Mở màn thao tác nhanh](https://cold-storage-app-rnop.onrender.com/mobile/staff) | Nhận hàng, đo nhiệt QC, cất hàng, lấy hàng FEFO, kiểm kê và xác nhận điều chuyển nếu vai trò cho phép. |
 
-Giao diện nhân viên là trang web responsive chạy trong trình duyệt; không phải ứng dụng iOS/Android độc lập.
+Cả ba đều chạy trong trình duyệt; không cần cài ứng dụng iOS/Android. Dùng **Mobile đầy đủ** khi cần kiểm tra bao bì QC, đóng gói, bàn giao, xem báo cáo hoặc quản trị. Địa chỉ dành cho bản tự chạy trên máy nằm ở [mục 6](#6-cài-đặt-và-khởi-chạy).
 
 ---
 
@@ -68,7 +77,7 @@ Giao diện nhân viên là trang web responsive chạy trong trình duyệt; kh
 
 ### 2.1 Phạm vi mạng
 
-Khi chạy cục bộ, Uvicorn lắng nghe tại `0.0.0.0`; máy khác trong LAN có thể truy cập nếu tường lửa và mạng cho phép. Muốn có URL công khai hoạt động mà không cần server trên máy cá nhân, deploy ứng dụng lên Render theo mục 6.5.
+Bản trình diễn của nhóm đã có [địa chỉ Render](https://cold-storage-app-rnop.onrender.com/). Khi tự chạy chương trình trên máy để thử riêng, Uvicorn lắng nghe tại `0.0.0.0`; máy khác trong LAN có thể truy cập nếu tường lửa và mạng cho phép.
 
 Các mã QR có thể chứa đường dẫn tra cứu dựa trên địa chỉ mà trình duyệt đang dùng. Nếu mở ứng dụng bằng `127.0.0.1`, QR sẽ dùng địa chỉ đó và chỉ hoạt động trên cùng máy. Khi sử dụng bản gốc qua IP LAN, QR có thể trỏ về IP LAN tương ứng nếu thiết bị quét nằm trong cùng mạng và được phép kết nối. Ở bản sao chỉ bind loopback, QR chỉ dùng được trên máy chạy ứng dụng.
 
@@ -117,8 +126,8 @@ Các mã QR có thể chứa đường dẫn tra cứu dựa trên địa chỉ 
 - Gom từ hai đơn phù hợp trở lên thành một Wave để minh họa soạn hàng theo đợt.
 - Xác nhận lấy hàng bằng mã lô; hệ thống chặn lô không đúng thứ tự FEFO hoặc lô hết hạn/cách ly.
 - Xác nhận đóng gói, tạo mã vận đơn và nội dung QR.
-- Ghi nhận tên tài xế, chữ ký và khối lượng bàn giao.
-- Xác nhận xuất kho, cập nhật tồn và ghi thông báo mô phỏng vào nhật ký.
+- Kiểm đủ khối lượng của đơn trước khi mở bước ký xác nhận bàn giao.
+- Người có quyền xác nhận đã in biên bản đã ký, sau đó mới chốt xuất kho. Chỉ khi chốt xuất, hệ thống mới trừ tồn và ghi thông báo mô phỏng.
 
 ### 3.4 Dashboard, Heatmap và cảnh báo
 
@@ -129,7 +138,7 @@ Các mã QR có thể chứa đường dẫn tra cứu dựa trên địa chỉ 
 - Tổng hợp một số điểm nghẽn về sức chứa, thời gian thao tác và nhiệt độ.
 - Đưa ra gợi ý cân bằng tải hoặc gom hàng ở mức mô phỏng; người dùng vẫn cần xem xét trước khi thực hiện điều chuyển.
 - Cho phép xác nhận đã xử lý cảnh báo (ACK).
-- Có chế độ sáng/tối; lựa chọn giao diện được giữ trong trình duyệt.
+- Có chế độ sáng/tối và bộ chọn tiếng Việt, Anh, Hàn, Nhật, Trung giản thể. Lựa chọn được giữ trong trình duyệt. Nhãn ứng dụng và một số nội dung mẫu được hiển thị theo ngôn ngữ đã chọn; mã, tên riêng và nội dung người dùng nhập không tự dịch. Một số thông báo ít gặp và nội dung PDF chưa theo đủ mọi ngôn ngữ.
 
 ### 3.5 MIS, quản trị và báo cáo
 
@@ -143,7 +152,9 @@ Các mã QR có thể chứa đường dẫn tra cứu dựa trên địa chỉ 
   - Báo cáo hàng lưu kho lâu (Aging).
   - Báo cáo kiểm kê luân phiên.
   - Biên bản/đề nghị hủy hàng.
-  - Nhãn vận chuyển cho đơn xuất.
+  - Nhãn vận chuyển và biên bản bàn giao cho đơn xuất.
+
+Tên trang tính, tiêu đề, cột và các trạng thái chính của Excel theo ngôn ngữ chọn trên web. Ô khối lượng, thể tích và số liệu kiểm kê lưu dạng số để cộng và sắp xếp. PDF dùng mẫu hiện có, không mặc định đổi nội dung theo ngôn ngữ web.
 
 PDF được dựng thành trang ảnh để hạn chế sửa nội dung trực tiếp; đây không phải biện pháp mã hóa hay bảo vệ tài liệu tuyệt đối.
 
@@ -152,10 +163,10 @@ PDF được dựng thành trang ảnh để hạn chế sửa nội dung trực
 Giao diện thao tác nhanh `/mobile/staff` có năm khu vực thao tác:
 
 1. **Tổng quan:** KPI và tóm tắt khu vực.
-2. **Nhận & QC:** đối chiếu nhận hàng, hàng chờ QC và hàng chờ đồng bộ.
+2. **Nhận & QC:** đối chiếu nhận hàng, xem lượt chờ đồng bộ và ghi nhiệt độ lõi với NV QC. Dùng dashboard đầy đủ để ghi tình trạng bao bì hoặc lỗi cục bộ.
 3. **Cất hàng:** xem gợi ý vị trí và xác nhận cất.
 4. **Lấy FEFO:** xem danh sách lấy hàng và xác nhận mã lô.
-5. **Kiểm kê:** xem nhiệm vụ kiểm kê và cảnh báo hiện trường.
+5. **Kiểm kê:** mở nhiệm vụ, xác nhận vị trí và nhập khối lượng thực đếm nếu có quyền. Lệnh điều chuyển chờ được hiển thị cho vai trò phù hợp; ô nguồn sai phải sửa trước khi nhập ô đích.
 
 Trạng thái offline có thể được bật để minh họa việc xếp hàng một số lượt đối chiếu nhận hàng. Khi trực tuyến trở lại, ứng dụng thử đồng bộ các lượt này; bản ghi lỗi được giữ lại trong trình duyệt để người dùng xem lại. Việc quét trong bản hiện tại là nhập mã vào trường văn bản (có thể dùng máy quét gửi phím); giao diện chưa tích hợp camera để đọc QR.
 
@@ -167,14 +178,14 @@ Trạng thái offline có thể được bật để minh họa việc xếp hà
 
 | Mã vai trò | Chức danh | Vai trò trong quy trình | Thao tác chính được kiểm tra ở server |
 |---|---|---|---|
-| `admin` | Quản trị viên | Chịu trách nhiệm cấu hình và kiểm soát toàn hệ thống; xử lý ngoại lệ quản trị. | Có quyền trên hầu hết nghiệp vụ; cấu hình nhiệt độ/sức chứa/vị trí; quản lý tài khoản và khóa/mở khóa; có thể gán vai trò Admin. |
-| `manager` | Quản lý kho | Điều phối hoạt động nhập, tồn và xuất; duyệt các thay đổi cần kiểm soát. | Tạo/đối chiếu ASN; duyệt ngoại lệ QC, kiểm kê, hủy; điều phối cất hàng, SKU, điều chuyển, đơn xuất; cập nhật trọng số; quản lý người dùng nhưng không được gán Admin hoặc khóa tài khoản. |
+| `admin` | Quản trị viên | Chịu trách nhiệm cấu hình và kiểm soát toàn hệ thống; xử lý ngoại lệ quản trị. | Cấu hình nhiệt độ/sức chứa/vị trí và khóa/mở khóa tài khoản. Có thể gán Admin và tham gia nhiều nghiệp vụ; không thay NV QC ghi kết quả, không thay Quản lý kho tạo lệnh điều chuyển, và không tự chốt xuất. |
+| `manager` | Quản lý kho | Điều phối hoạt động nhập, tồn và xuất; duyệt các thay đổi cần kiểm soát. | Tạo/đối chiếu ASN; xử lý ngoại lệ QC và hết chỗ; duyệt kiểm kê, lập/duyệt hủy; tạo lệnh điều chuyển; ký bàn giao, xác nhận đã in và chốt xuất. Có thể gán vai trò cho tài khoản không phải Admin, nhưng không gán Admin hoặc khóa tài khoản. |
 | `receiver` | Nhân viên nhận hàng | Tiếp nhận hàng từ nhà cung cấp và đối chiếu chứng từ/số lượng thực tế. | Tạo/nhập ASN, in lại QR và đối chiếu hàng nhận. |
-| `qc` | Nhân viên kiểm soát chất lượng | Kiểm tra nhiệt độ, bao bì và ghi nhận đạt/không đạt trước khi đưa hàng vào kho. | Ghi kết quả QC cho ASN đã đối chiếu; quyết định xử lý ngoại lệ thuộc quản lý/Admin. |
-| `putaway` | Nhân viên cất hàng | Thực hiện đưa hàng đạt QC vào vị trí phù hợp, xác nhận đúng ô kệ. | Xem gợi ý, giữ/nhả chỗ, xác nhận cất hàng và tạo/hoàn tất lệnh điều chuyển. |
+| `qc` | Nhân viên kiểm soát chất lượng | Kiểm tra nhiệt độ, bao bì và ghi nhận đạt/không đạt trước khi đưa hàng vào kho. | Ghi kết quả QC cho ASN đã đối chiếu. Quyết định xử lý lô cách ly do Quản lý kho thực hiện. |
+| `putaway` | Nhân viên cất hàng | Thực hiện đưa hàng đạt QC vào vị trí phù hợp, xác nhận đúng ô kệ. | Xem gợi ý, giữ/nhả chỗ, xác nhận cất hàng và hoàn tất lệnh điều chuyển; Quản lý kho tạo lệnh. |
 | `picker` | Nhân viên lấy hàng | Soạn đúng lô và vị trí theo danh sách FEFO. | Xác nhận lấy lô theo thứ tự FEFO; không tự tạo/hoàn tất đơn xuất. |
-| `packer` | Nhân viên đóng gói | Đóng gói đơn đã lấy đủ và chuẩn bị nhãn vận chuyển. | Xác nhận đóng gói; được phép gọi chức năng xuất báo cáo. Bàn giao/xác nhận xuất do vai trò khác được cấp quyền thực hiện. |
-| `outbound` | Nhân viên xuất kho | Điều phối quy trình đơn xuất từ lúc lập đơn đến bàn giao và xác nhận xuất. | Tạo đơn, gom Wave, picking, đóng gói, bàn giao tài xế, xác nhận xuất và xuất báo cáo. |
+| `packer` | Nhân viên đóng gói | Đóng gói đơn đã lấy đủ và chuẩn bị nhãn vận chuyển. | Xác nhận đóng gói và chỉ xuất tem nhãn vận chuyển. Không ký bàn giao, xác nhận in biên bản bàn giao hay chốt xuất. |
+| `outbound` | Nhân viên xuất kho | Điều phối quy trình đơn xuất từ lúc lập đơn đến bàn giao và xác nhận xuất. | Tạo đơn, gom Wave, lấy hàng, đóng gói, bàn giao tài xế, xác nhận đã in biên bản và chốt xuất. Tải chứng từ ở các bước được hiển thị. |
 | `auditor` | Nhân viên kiểm kê | Kiểm đếm thực tế, ghi nhận chênh lệch và chuyển kết quả chờ duyệt. | Tạo nhiệm vụ và nộp kết quả kiểm kê; không tự duyệt điều chỉnh tồn. |
 | `accountant` | Kế toán kho | Theo dõi số liệu phục vụ đối soát, báo cáo và kiểm tra chứng từ. | Được gọi chức năng xuất báo cáo; việc lập/duyệt phiếu hủy trong phiên bản hiện tại do quản lý/Admin kiểm soát ở server. |
 | `director` | Ban Giám đốc | Theo dõi tình hình chung và xem báo cáo phục vụ quyết định. | Xem dashboard/cảnh báo và xuất báo cáo; không được cấp các thao tác cấu hình kho hoặc sửa tồn qua các kiểm tra nghiệp vụ hiện có. |
@@ -184,7 +195,7 @@ Trạng thái offline có thể được bật để minh họa việc xếp hà
 - Các tab giao diện hiện được phân bổ như sau: `admin` và `manager` thấy tổng quan, nhập, tồn, xuất, cảnh báo và báo cáo; `receiver` thấy nhập/tồn; `qc` thấy nhập; `putaway` thấy tổng quan/nhập/tồn; `picker` thấy xuất/tồn; `packer` thấy xuất; `outbound` thấy xuất/tồn; `auditor` thấy tồn; `accountant` thấy tồn/báo cáo; `director` thấy tổng quan/cảnh báo/báo cáo.
 - Giao diện ẩn/hiện một số màn hình dựa trên vai trò, nhưng việc ẩn menu không thay thế kiểm tra quyền ở server.
 - Một số endpoint đọc dữ liệu chỉ kiểm tra đã đăng nhập, chưa giới hạn chi tiết theo vai trò.
-- Bảng mô tả quyền trong hồ sơ tài khoản và danh sách vai trò trong giao diện chưa đồng nhất hoàn toàn với 11 vai trò mẫu. Một số thao tác quản lý vai trò có thể chỉ nhận một tập con vai trò.
+- Trong **Hồ sơ → Phân quyền**: Quản trị viên thấy 11 vai trò; Quản lý kho chỉ thấy 10 vai trò ngoài Admin và không gán quyền cho tài khoản Admin. Các vai trò khác không có mục này. Chức năng khóa/mở khóa thuộc Admin; phiên đã bị thu hồi khi khóa không tự có hiệu lực sau mở khóa. Danh sách quyền trong Hồ sơ là mô tả; quyền cho từng thao tác được kiểm ở máy chủ.
 - Vì vậy, RBAC hiện phù hợp để minh họa quy trình và phân công; chưa nên xem là mô hình phân quyền hoàn chỉnh để triển khai thực tế.
 
 ---
@@ -199,7 +210,7 @@ Trạng thái offline có thể được bật để minh họa việc xếp hà
 4. Nhân viên QC ghi nhiệt độ lõi và tình trạng bao bì:
    - Nếu đạt, lô đủ điều kiện được cất.
    - Nếu không đạt, lô được cách ly; trường hợp lỗi một phần có thể tách phần không đạt.
-5. Quản lý/Admin quyết định xử lý ngoại lệ khi cần.
+5. Quản lý kho quyết định xử lý lô cách ly khi cần.
 6. Nhân viên cất hàng yêu cầu gợi ý vị trí; hệ thống loại vị trí sai nhiệt độ, thiếu sức chứa, đang bị giữ/cách ly hoặc có nguy cơ lây nhiễm chéo.
 7. Xác nhận đúng ô kệ bằng cách quét hoặc nhập mã QR/mã vị trí.
 
@@ -207,18 +218,19 @@ Trạng thái offline có thể được bật để minh họa việc xếp hà
 
 1. Tạo đơn xuất với khách hàng, SKU và khối lượng.
 2. Hệ thống tìm tồn kho khả dụng và phân bổ lô theo hạn sử dụng FEFO.
-3. Có thể gom ít nhất hai đơn phù hợp vào một Wave.
+3. Có thể gom ít nhất hai đơn phù hợp vào một Wave; một đơn đã vào Wave không được đưa vào Wave khác.
 4. Nhân viên lấy hàng xác nhận từng lô; lô sai thứ tự hoặc lô không được phép xuất sẽ bị chặn.
 5. Sau khi lấy đủ, nhân viên đóng gói và tạo mã vận đơn.
-6. Ghi nhận thông tin tài xế, chữ ký và khối lượng bàn giao.
-7. Xác nhận xuất kho để trừ tồn. Thông báo khách hàng ở bước này chỉ là bản ghi mô phỏng, không gửi email/SMS thật.
+6. Nhập tên tài xế và khối lượng thực giao. Khối lượng phải khớp toàn bộ đơn trước khi nút tiếp tục cho phép ký.
+7. Tải biên bản đã ký, in và chọn **Xác nhận đã in biên bản**. Hệ thống ghi lại xác nhận của nhân viên, không tự kiểm tra máy in.
+8. **NV xuất kho** hoặc **Quản lý kho** chọn **Xác nhận Đã xuất kho** để trừ tồn. Thông báo khách hàng chỉ là bản ghi mô phỏng, không gửi email/SMS thật.
 
 ### 5.3 Kiểm kê và điều chỉnh tồn
 
 1. Tạo nhiệm vụ kiểm kê ưu tiên theo phân loại ABC.
 2. Nhân viên kiểm kê xác nhận đúng vị trí và nhập khối lượng thực tế.
 3. Nếu có chênh lệch, nhiệm vụ chuyển trạng thái chờ duyệt.
-4. Quản lý/Admin duyệt hoặc từ chối; khi duyệt, tồn kho được điều chỉnh và ghi Audit Trail.
+4. Quản lý/Admin duyệt hoặc từ chối. Nếu vị trí hoặc tồn của lô đã thay đổi kể từ lúc đếm, hệ thống chặn duyệt số cũ; từ chối phiếu cũ và kiểm lại thay vì ghi đè tồn mới.
 
 ---
 
@@ -278,17 +290,11 @@ PORT=8001 python app.py
 
 Khi đó hãy mở `http://127.0.0.1:8001/`. Bản sao chỉ chạy nội bộ vẫn bind vào loopback kể cả khi đổi cổng; bản gốc tiếp tục bind theo cấu hình `0.0.0.0` trong `app.py`.
 
-### 6.5 Đưa ứng dụng lên Internet bằng Render
+### 6.5 Bản demo Render và cách triển khai riêng
 
-Để có một địa chỉ HTTPS cố định mà máy khác có thể truy cập, hãy deploy ứng dụng lên Render. Khi deploy, Render dùng tệp `render.yaml` ở thư mục gốc để cài dependencies từ `requirements.txt` và tự khởi động Uvicorn; không cần bật server trên máy cá nhân.
+Bản demo của nhóm đang ở [cold-storage-app-rnop.onrender.com](https://cold-storage-app-rnop.onrender.com/). Người xem chỉ cần mở trình duyệt. Dịch vụ hiện tại theo nhánh `main` trên GitHub và tự triển khai sau khi nhánh nhận bản cập nhật hợp lệ.
 
-1. Đẩy mã nguồn lên repository GitHub.
-2. Đăng nhập [Render](https://render.com/) bằng GitHub.
-3. Chọn **New + → Blueprint**, kết nối repository `FrostFlow_WMS_SuperInfor` và chọn nhánh `main`.
-4. Kiểm tra cấu hình được đọc từ `render.yaml`, sau đó chọn **Apply** để tạo dịch vụ.
-5. Đợi lần deploy đầu tiên hoàn tất rồi mở URL `https://frostflow-wms.onrender.com` (hoặc URL chính xác Render hiển thị trong trang dịch vụ). Gửi URL đó cho người dùng trên máy khác; họ chỉ cần mở bằng trình duyệt.
-
-Sau này, mỗi lần push commit mới lên nhánh đã kết nối, Render sẽ tự deploy lại. Gói miễn phí có thể đưa dịch vụ vào trạng thái ngủ khi không có truy cập, nên lần mở đầu sau thời gian nghỉ có thể mất thêm thời gian để khởi động. Dữ liệu nghiệp vụ hiện chỉ lưu trong bộ nhớ và sẽ được tạo lại khi ứng dụng khởi động; không dùng bản demo để lưu dữ liệu thật.
+Nếu cần **tự dựng một bản riêng**, kết nối repository với Render và dùng [`render.yaml`](render.yaml) làm cấu hình Blueprint. Dùng URL HTTPS mà Render thông báo cho dịch vụ mới; tên miền của bản mới có thể khác bản demo của nhóm. Gói miễn phí có thể ngủ khi ít truy cập, vì vậy lần mở đầu có thể chậm hơn. Khi dịch vụ khởi động lại, dữ liệu mẫu được nạp lại; dữ liệu nhập trong phiên cũ không được lưu bền.
 
 ---
 
@@ -324,11 +330,10 @@ Mỗi lần chạy, ứng dụng nạp bộ dữ liệu minh họa gồm danh m�
 
 ### 8.1 Bắt đầu
 
-1. Khởi chạy server và mở trang Dashboard.
-2. Đăng nhập bằng một tài khoản demo hoặc chọn đăng nhập nhanh.
-3. Chọn phân hệ phù hợp với nhiệm vụ. Các mục nhìn thấy phụ thuộc vai trò.
-4. Thử các bản ghi có sẵn trước khi tạo dữ liệu mới; đây là dữ liệu demo và có thể khôi phục bằng cách khởi động lại server.
-5. Khi hoàn tất, đăng xuất hoặc nhấn `Ctrl+C` ở cửa sổ server.
+1. Để **xem bản demo**, mở [web Render](https://cold-storage-app-rnop.onrender.com/) hoặc [mobile đầy đủ](https://cold-storage-app-rnop.onrender.com/mobile) và làm theo [Bắt đầu nhanh](#bắt-đầu-nhanh).
+2. Để **thực hành có thay đổi dữ liệu**, khởi chạy bản riêng theo [mục 6](#6-cài-đặt-và-khởi-chạy), rồi chọn tài khoản demo theo công việc trong [bảng vai trò](#4-vai-trò-người-dùng-và-quyền-hạn).
+3. Tên các mục và nút dưới đây dùng tiếng Việt. Nếu menu không xuất hiện, kiểm tra vai trò đang đăng nhập trước.
+4. Khi xong, chọn **Đăng xuất**. Chỉ dùng `Ctrl+C` nếu bạn đang chạy server riêng của mình.
 
 ### 8.2 Nhập ASN từ CSV hoặc Excel
 
@@ -343,15 +348,16 @@ Endpoint nhập chấp nhận CSV UTF-8 hoặc tệp `.xlsx`. Hàng đầu tiên
 | `pallet_volume_m3` | Thể tích pallet | `2.8` |
 | `expiry_date` | Hạn sử dụng theo `YYYY-MM-DD` | `2027-03-15` |
 
-`sku_code` phải trỏ tới SKU đang hoạt động. Mỗi dòng hợp lệ sẽ tạo một ASN; nên thử với một vài dòng dữ liệu mẫu trước khi nhập danh sách dài.
+Trên bản riêng, chọn **NV nhận hàng → Nhập hàng → Import ASN (.csv/.xlsx)**. `sku_code` phải trỏ tới SKU đang hoạt động. Hệ thống kiểm cả tệp trước khi ghi: nếu một dòng không hợp lệ, sửa dòng được báo và tải lại; các dòng còn lại không được nhập dở.
 
 ### 8.3 Tiếp nhận và QC
 
 - Chọn ASN đang chờ nhận.
 - Nhập/scan mã ASN hoặc mã lô và khối lượng thực nhận.
 - Mã hàng không khớp sẽ bị từ chối; chênh lệch khối lượng được ghi nhận để kiểm tra.
-- Với ASN đã đối chiếu, nhân viên QC nhập nhiệt độ lõi và tình trạng bao bì.
-- Chỉ lô đạt các điều kiện QC mới được chuyển tiếp bình thường sang Putaway. Kết quả không đạt được cách ly để quản lý xử lý.
+- Không thể đối chiếu nhận lại lô đã cất. Vào **Tồn kho** để tra lô đã hoàn tất.
+- **NV QC → Nhập hàng → Kiểm tra QC** trên dashboard đầy đủ: ghi nhiệt độ lõi và bao bì. Số đo ngoài phạm vi nhập hợp lý (-50°C đến 50°C) phải nhập lại; số đo hợp lý nhưng ngoài dải chuẩn của mặt hàng là kết quả không đạt, không được sửa thành số đẹp để qua bước.
+- Lô không đạt bị cách ly để Quản lý kho xử lý. Đối với lỗi một phần, phần đạt có thể được tách để cất kho theo kết quả QC.
 
 ### 8.4 Gợi ý và xác nhận Putaway
 
@@ -373,8 +379,8 @@ Trọng số mặc định của thuật toán gợi ý là cân bằng tải 40
 
 - Tạo nhiệm vụ kiểm kê; ưu tiên được xác định theo lớp ABC của SKU.
 - Nhập khối lượng đếm được và mã vị trí; nếu có chênh lệch, ghi lý do khi được yêu cầu.
-- Quản lý/Admin duyệt kết quả trước khi điều chỉnh tồn.
-- Điều chuyển yêu cầu vị trí đích hợp lệ; xác nhận mã vị trí nguồn và đích khi hoàn tất.
+- Quản lý/Admin duyệt phiếu chênh lệch trước khi điều chỉnh tồn. Nếu lô đã đổi vị trí hoặc số lượng sau khi đếm, không dùng phiếu cũ để ghi đè.
+- Quản lý kho lập lệnh điều chuyển tới vị trí hợp lệ. Khi xác nhận trên màn thao tác nhanh, nhập đúng mã ô nguồn rồi mới tới ô đích.
 - Chỉ lập đề nghị hủy cho lô đã hết hạn hoặc bị cách ly. Việc duyệt hủy do quản lý/Admin thực hiện.
 
 ### 8.7 Xuất hàng
@@ -383,12 +389,15 @@ Trọng số mặc định của thuật toán gợi ý là cân bằng tải 40
 - Hệ thống phân bổ một hoặc nhiều lô theo FEFO, loại các lô không đủ điều kiện.
 - Tạo Wave khi có tối thiểu hai đơn phù hợp.
 - Khi picking, nhập/scan mã lô được yêu cầu; quét nhầm lô sẽ bị chặn và có cảnh báo.
-- Sau khi lấy đủ, xác nhận đóng gói; ghi nhận bàn giao tài xế và cuối cùng xác nhận xuất kho.
-- Khối lượng bàn giao phải khớp yêu cầu trong ngưỡng hệ thống cho phép.
+- Sau khi lấy đủ, xác nhận **Đóng gói**, rồi mở **Bàn giao Tài xế**. Ví dụ đơn **10 kg**: **6 kg** hay **11 kg** đều không mở bước ký; đúng **10 kg** mới ký. Nếu cần giao 6 kg và 4 kg cho hai nơi, tạo hai đơn riêng từ đầu, không dùng một đơn 10 kg cho hai lần xác nhận.
+- Sau khi ký, đơn ở trạng thái **Đã bàn giao**, chưa trừ tồn. Nếu một cửa sổ khác đã ký đơn, quay về danh sách để xem biên bản và không ký lại.
+- Tải và in biên bản, bấm **Xác nhận đã in biên bản**, sau đó **Xác nhận Đã xuất kho** theo quyền. Đừng thử ký hoặc chốt xuất trên demo công khai.
 
 ### 8.8 Báo cáo và tem QR
 
-Trang báo cáo hỗ trợ tải Excel hoặc PDF cho các loại dữ liệu mà hệ thống đang quản lý. QR có thể biểu diễn mã lô, mã vị trí hoặc mã vận đơn; nếu nội dung QR là liên kết `127.0.0.1`, hãy mở liên kết trên chính máy chạy server.
+- Trên bản riêng, chọn **Quản lý kho → Báo cáo & Cài đặt → Báo cáo & Truy vết**. Chọn báo cáo tồn kho, lưu kho lâu hoặc kiểm kê, rồi chọn **Xuất Excel** hoặc **Xuất PDF**. Việc tạo tệp có ghi nhật ký xuất.
+- Excel theo ngôn ngữ đã chọn. Cột kg/m³ có thể tính tổng; ô **0 kg** là đã đếm bằng 0, còn ô trống là chưa có số đếm. PDF có bố cục A4 nhưng chưa hỗ trợ đủ ngôn ngữ như Excel.
+- QR mở thẻ lô, mã ô kệ hoặc đơn xuất. Ví dụ chỉ xem: [thẻ lô mẫu trên Render](https://cold-storage-app-rnop.onrender.com/qr?type=lot&code=LOT-2612-01). QR chứa `127.0.0.1` thuộc bản chạy trên máy riêng, không phải link demo.
 
 ---
 
@@ -468,7 +477,7 @@ Trình duyệt
 | `app.py` | Tạo Starlette app, định nghĩa trang, endpoint API, xác thực session và xuất báo cáo. |
 | `models.py` | Các lớp dữ liệu, dữ liệu seed, quy tắc nghiệp vụ, phân quyền thao tác và in-memory store. |
 | `qr_util.py` | Tạo QR dưới dạng SVG hoặc ảnh để dùng trong PDF. |
-| `excel_export.py` | Dựng workbook Excel có định dạng báo cáo. |
+| `excel_export.py`, `export_locale.py` | Dựng tệp Excel và chọn nhãn theo ngôn ngữ; lưu các giá trị đo ở dạng số. |
 | `pdf_export.py` | Dựng báo cáo/tem PDF dạng hình ảnh. |
 | `requirements.txt` | Danh sách thư viện Python cần cài. |
 | `templates/dashboard.html` | Cấu trúc HTML của dashboard. |
@@ -555,7 +564,8 @@ Các endpoint dưới đây phục vụ giao diện web và nhận JSON/biểu m
 | `POST` | `/api/order/wave` | Gom đơn vào Wave |
 | `POST` | `/api/order/pick` | Xác nhận picking |
 | `POST` | `/api/order/pack` | Đóng gói và tạo tracking QR |
-| `POST` | `/api/order/handover` | Ghi nhận bàn giao tài xế |
+| `POST` | `/api/order/handover` | Kiểm khối lượng và lưu chữ ký bàn giao |
+| `POST` | `/api/order/handover/confirm-print` | Ghi nhận xác nhận đã in biên bản ký |
 | `POST` | `/api/order/ship` | Xác nhận xuất kho |
 | `GET` | `/api/dashboard` | Dữ liệu dashboard và Heatmap |
 | `POST` | `/api/mis/weights` | Cập nhật trọng số gợi ý Putaway |
@@ -565,7 +575,7 @@ Các endpoint dưới đây phục vụ giao diện web và nhận JSON/biểu m
 | `POST` | `/api/admin/zone-temp` | Cập nhật dải nhiệt khu vực |
 | `POST` | `/api/admin/users` | Tạo/khóa/mở khóa tài khoản theo quyền |
 | `POST` | `/api/alerts/ack` | Đánh dấu cảnh báo đã được ghi nhận |
-| `GET` | `/api/export` | Xuất báo cáo Excel/PDF |
+| `GET` | `/api/export` | Xuất báo cáo Excel/PDF và ghi nhật ký; tham số `lang` chọn ngôn ngữ Excel |
 
 ---
 
@@ -603,7 +613,7 @@ Cài các gói bằng `python -m pip install -r requirements.txt`.
 - Các thay đổi không được ghi xuống database; tải báo cáo là xuất dữ liệu tại thời điểm hiện tại.
 - Email/SMS, cảm biến nhiệt độ và kết nối thiết bị kho chưa được tích hợp.
 - Chế độ offline của giao diện nhân viên lưu hàng chờ trong trình duyệt; không đồng nghĩa toàn bộ ứng dụng có thể vận hành ngoại tuyến.
-- Giao diện và API được thiết kế cho demo cục bộ. Không nên đưa ứng dụng lên mạng công cộng hoặc dùng cho kho thật nếu chưa bổ sung lưu trữ bền vững, cấu hình bảo mật và kiểm thử quyền truy cập.
+- Bản Render công khai chỉ để trình diễn với dữ liệu giả. Không dùng cho kho thật hoặc nhập dữ liệu thật khi chưa có lưu trữ bền vững, cấu hình bảo mật và kiểm thử quyền truy cập đầy đủ.
 
 ---
 
@@ -634,7 +644,7 @@ Kiểm tra tên đăng nhập trong bảng tài khoản và dùng mật khẩu d
 
 ### Trang không tải được hoặc thiếu giao diện
 
-Khởi chạy lệnh từ thư mục dự án có `app.py`, `templates/` và `static/`; sau đó truy cập đúng cổng server vừa thông báo. Nếu vừa sửa tệp tĩnh, tải lại trang trình duyệt.
+Nếu dùng link Render, đợi một chút khi trang khởi động lại sau thời gian không truy cập, rồi mở lại link demo. Nếu tự chạy trên máy, khởi chạy từ thư mục dự án chứa `app.py`, `templates/` và `static/`, rồi mở đúng cổng server thông báo. Tải lại trang nếu vừa đổi ngôn ngữ hoặc thấy mã giao diện cũ.
 
 ---
 
@@ -644,4 +654,4 @@ Các tệp PDF/PPTX ở thư mục gốc là tài liệu phân tích, sơ đồ 
 
 ---
 
-**FrostFlow WMS — bản mô phỏng quản lý kho lạnh chạy cục bộ.**
+**FrostFlow WMS — mô phỏng quản lý kho lạnh, dùng thử trên Render hoặc chạy riêng để thực hành.**
