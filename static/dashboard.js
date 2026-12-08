@@ -1327,10 +1327,14 @@ document.getElementById('btn-create-wave').addEventListener('click', async () =>
   await fetchDashboard();
 });
 
-window.openPickModal = function(orderId) {
+window.openPickModal = async function(orderId) {
   const o = appData.orders.find(x => x.id === orderId);
-  const next = o.assigned_lots.find(x => !x.picked);
-  if (!next) return;
+  if (!o) return;
+  let pick;
+  try {
+    pick = await api('/api/order/pick/start', { method: 'POST', body: JSON.stringify({ order_id: orderId }) });
+  } catch (_) { return; }
+  const next = pick.line;
   document.getElementById('modal-title').textContent = `${t('Picking List')} — ${o.order_code} (FR-OUT-05 / FR-INV-07)`;
   document.getElementById('modal-body').innerHTML = `
     <div class="zone-card" style="margin-bottom:12px;">
@@ -1349,7 +1353,7 @@ window.openPickModal = function(orderId) {
   document.getElementById('pick-scan-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const ok = await submitRetry(e.currentTarget, lotInput, document.getElementById('pick-error'),
-      () => api('/api/order/pick', { method: 'POST', body: JSON.stringify({ order_id: orderId, scanned_lot: lotInput.value }) }));
+      () => api('/api/order/pick', { method: 'POST', body: JSON.stringify({ order_id: orderId, scanned_lot: lotInput.value, pick_token: pick.pick_token }) }));
     if (!ok) return;
     showToast('Khớp lô FEFO! Đã lấy hàng thành công.');
     document.getElementById('modal-backdrop').classList.remove('open');
@@ -1469,7 +1473,7 @@ window.shipOrder = async function(oid) {
 function renderBottlenecks() {
   const bn = appData.bottlenecks;
   const seconds = value => value == null ? t('Chưa có mẫu') : t('{sec} giây', {sec:value});
-  document.getElementById('dock-time-label').textContent = t('TB tạo ASN → đối chiếu: {duration}', {duration:seconds(bn.dock_avg_receiving_sec)});
+  document.getElementById('dock-time-label').textContent = t('TB chờ hàng về (tạo ASN → đối chiếu): {duration}', {duration:seconds(bn.dock_avg_receiving_sec)});
 
   const bnHtml = bn.zones.map(z => `
     <div class="alert-item ${z.has_bottleneck ? 'critical' : ''}" style="border-left-color: ${z.has_bottleneck ? 'var(--danger)' : 'var(--success)'};">

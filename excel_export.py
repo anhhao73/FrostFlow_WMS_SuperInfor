@@ -11,6 +11,8 @@ from unicodedata import east_asian_width
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 
+from models import warehouse_now
+
 
 def build_excel_report(
     title: str,
@@ -20,13 +22,14 @@ def build_excel_report(
     sheet_name: str = "Report",
     *,
     metadata_labels: tuple[str, str] = ("Thời gian xuất", "Người xuất"),
+    exported_at: datetime | None = None,
 ) -> bytes:
     """Create a formatted .xlsx workbook with Timestamp and Exporter metadata."""
     wb = Workbook()
     ws = wb.active
     ws.title = sheet_name[:31]
 
-    ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    ts = (exported_at or warehouse_now()).strftime("%Y-%m-%d %H:%M:%S")
     ws.append([f"FROSTFLOW WMS — {title}"])
     timestamp_label, exporter_label = metadata_labels
     ws.append([f"{timestamp_label}: {ts}", f"{exporter_label}: {exported_by}"])

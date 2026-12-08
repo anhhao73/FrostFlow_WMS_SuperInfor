@@ -248,7 +248,7 @@ function renderMobile() {
               <strong>${o.order_code}</strong> — ${t('Ô')} <strong>${nx.bin_id}</strong> (${t('Tầng')} ${nx.level_num})
               <div style="font-size:12px;color:var(--text-muted);">${t('Lô FEFO:')} <strong>${nx.lot_code}</strong> (${nx.take_kg} kg)</div>
             </div>
-            <button class="btn btn-primary btn-touch" onclick="mPick('${o.id}', '${nx.lot_code}')">${t('Quét Lấy')}</button>
+            <button class="btn btn-primary btn-touch" onclick="mPick('${o.id}')">${t('Quét Lấy')}</button>
           </div>
         `;
       }).join('')
@@ -383,9 +383,13 @@ window.mSuggestAndPut = async function(asnId) {
   await loadMobileData();
 };
 
-window.mPick = async function(orderId, expectedLot) {
-  const result = await mobileScanRetry(t('Quét mã vạch lô FEFO (Kỳ vọng: {code}):', {code: expectedLot}),
-    scanned => mApi('/api/order/pick', { method: 'POST', body: JSON.stringify({ order_id: orderId, scanned_lot: scanned }) }),
+window.mPick = async function(orderId) {
+  let pick;
+  try {
+    pick = await mApi('/api/order/pick/start', { method: 'POST', body: JSON.stringify({ order_id: orderId }) });
+  } catch (_) { return; }
+  const result = await mobileScanRetry(t('Quét mã vạch lô FEFO (Kỳ vọng: {code}):', {code: pick.line.lot_code}),
+    scanned => mApi('/api/order/pick', { method: 'POST', body: JSON.stringify({ order_id: orderId, scanned_lot: scanned, pick_token: pick.pick_token }) }),
     msg => /SAI LÔ FEFO|Hết hạn\/Cách ly|đang ở trạng thái/i.test(msg));
   if (!result) return;
   mToast('Đã lấy đúng lô FEFO!');

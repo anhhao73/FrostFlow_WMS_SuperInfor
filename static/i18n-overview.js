@@ -145,7 +145,7 @@ overviewLabels.push(
   ['Thời gian nhận hàng trung bình toàn kho (Cửa nhận): {sec} giây','Average warehouse receiving time (dock): {sec} seconds','창고 평균 입고 시간 (도크): {sec}초','倉庫全体の平均入荷時間（荷受口）：{sec}秒','仓库平均收货时间（收货口）：{sec} 秒'],
   ['Chưa có mẫu', 'No samples yet', '측정값 없음', '測定データなし', '暂无样本'],
   ['{sec} giây', '{sec} s', '{sec}초', '{sec}秒', '{sec} 秒'],
-  ['TB tạo ASN → đối chiếu: {duration}', 'Avg. ASN creation → receiving match: {duration}', 'ASN 생성 → 입고 대조 평균: {duration}', 'ASN作成から入荷照合までの平均：{duration}', '创建 ASN 至收货核对平均用时：{duration}'],
+  ['TB chờ hàng về (tạo ASN → đối chiếu): {duration}', 'Avg. wait for arrival (ASN creation to receiving match): {duration}', '평균 입고 대기 시간 (ASN 생성부터 입고 대조까지): {duration}', '平均入荷待ち時間（ASN作成から入荷照合まで）：{duration}', '平均到货等待时间（从创建 ASN 到收货核对）：{duration}'],
   ['Đầy: {fill}% | TB cất: {put} | TB lấy: {pick} | Mẫu nhiệt lệch (24 giờ): {faults}', 'Utilization: {fill}% | Avg. putaway: {put} | Avg. picking: {pick} | Out-of-range readings (24 h): {faults}', '사용률: {fill}% | 평균 적치: {put} | 평균 피킹: {pick} | 온도 범위 초과(24시간): {faults}건', '使用率：{fill}% | 平均棚入れ：{put} | 平均ピッキング：{pick} | 温度範囲外（24時間）：{faults}件', '占用率：{fill}% | 平均上架：{put} | 平均拣货：{pick} | 温度超限记录（24 小时）：{faults} 次'],
   ['Ô từ 80% chuyển đỏ. Cảnh báo quá tải chỉ phát khi cả khu đạt từ 80%.', 'Bins turn red at 80%. Overload alerts are triggered only when the zone reaches 80%.', '칸 사용률이 80% 이상이면 빨간색으로 표시됩니다. 구역 전체가 80%에 도달해야 과부하 경고가 발생합니다.', '棚の使用率が80%以上になると赤色で表示されます。過負荷警告はゾーン全体が80%以上になった場合にのみ発生します。', '库位占用率达到 80% 时显示红色。仅当整个库区达到 80% 时才发出超载警报。'],
   ['Xem đề xuất cân bằng tải và kiểm tra sức chứa trước khi điều chuyển.', 'Review load balancing suggestions and check capacity before transferring.', '이동 전에 적재 균형 제안과 수용량을 확인하세요.', '移動前に負荷分散の提案と空き容量を確認してください。', '移库前请查看负载均衡建议并检查剩余容量。'],

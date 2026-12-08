@@ -147,7 +147,7 @@ const labels = [
   ["Lưu ASN & Sinh tem QR", "Save ASN & generate QR label", "ASN 저장 및 QR 라벨 생성", "ASNを保存してQRラベルを生成", "保存 ASN 并生成二维码标签"],
   ["2. Quét mã & Đối chiếu thực nhận (FR-IN-03/04)", "2. Scan and reconcile receipt (FR-IN-03/04)", "2. 스캔 및 실제 입고 대조 (FR-IN-03/04)", "2. スキャンと実受入の照合 (FR-IN-03/04)", "2. 扫码并核对实收（FR-IN-03/04）"],
   ["Quét QR / Nhập tay Mã Lô hoặc ASN", "Scan QR or enter lot / ASN code", "QR을 스캔하거나 로트/ASN 코드 입력", "QRをスキャンするか、ロット／ASNコードを入力", "扫描二维码或输入批次/ASN 编码"],
-  ["VD: LOT-2611-901", "E.g. LOT-2611-901", "예: LOT-2611-901", "例：LOT-2611-901", "例如：LOT-2611-901"],
+  ["Nhập hoặc quét mã lô / ASN", "Enter or scan a lot / ASN code", "로트 또는 ASN 코드를 입력하거나 스캔하세요", "ロットまたはASNコードを入力・スキャン", "输入或扫描批次码或 ASN 编号"],
   ["SKU thực tế (Để trống nếu khớp)", "Actual SKU (leave blank if it matches)", "실제 SKU (일치하면 비워 둠)", "実際のSKU（一致する場合は空欄）", "实收 SKU（一致时留空）"],
   ["VD: SKU-BO-01", "E.g. SKU-BO-01", "예: SKU-BO-01", "例：SKU-BO-01", "例如：SKU-BO-01"],
   ["Khối lượng thực nhận (kg)", "Actual received weight (kg)", "실제 입고 중량 (kg)", "実受入重量 (kg)", "实收重量 (kg)"],

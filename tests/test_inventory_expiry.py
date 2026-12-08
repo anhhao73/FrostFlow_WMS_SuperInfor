@@ -1,7 +1,7 @@
-from datetime import date, timedelta
+from datetime import timedelta
 import unittest
 
-from models import FrostFlowStore, InventoryLot
+from models import FrostFlowStore, InventoryLot, warehouse_now
 
 
 class InventoryExpiryTest(unittest.TestCase):
@@ -10,7 +10,7 @@ class InventoryExpiryTest(unittest.TestCase):
         self.store.lots.clear()
         self.sku = self.store.skus["SKU-BO-01"]
         self.sku.near_expiry_days = 7
-        self.today = date.today()
+        self.today = warehouse_now().date()
 
     def lot(self, days_left, status="normal"):
         code = f"QA-{days_left}"

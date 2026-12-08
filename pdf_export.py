@@ -11,6 +11,7 @@ from typing import List
 from unicodedata import normalize
 from PIL import Image, ImageDraw, ImageFont
 
+from models import warehouse_now
 from qr_util import generate_qr_image
 
 
@@ -51,6 +52,7 @@ def build_locked_pdf(
     footer_note: str = "Tài liệu chỉ đọc (Read-only locked PDF) — Hệ thống Quản lý Kho lạnh FrostFlow WMS",
     *,
     qr_code: str = "",
+    exported_at: datetime | None = None,
 ) -> bytes:
     """Render structured report/label/certificate into a multi-page non-editable PDF."""
     width, height = 1240, 1754  # A4 @ 150 DPI
@@ -61,7 +63,7 @@ def build_locked_pdf(
     font_td = _load_font(15, bold=False)
     font_small = _load_font(13, bold=False)
 
-    ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    ts = (exported_at or warehouse_now()).strftime("%Y-%m-%d %H:%M:%S")
     pages: List[Image.Image] = []
     col_count = max(1, len(columns))
     col_w = (width - 2 * margin) / col_count
@@ -106,7 +108,7 @@ def build_locked_pdf(
         draw.rectangle([margin, 150, width - margin, 200], fill="#F1F5F9", outline="#CBD5E1")
         draw.text(
             (margin + 14, 165),
-            f"Timestamp: {ts}   |   Người xuất: {exported_by}   |   Trang {p_idx}/{len(chunks)}   |   [KHÓA CHỈNH SỬA]",
+            f"Thời gian xuất: {ts}   |   Người xuất: {exported_by}   |   Trang {p_idx}/{len(chunks)}   |   [KHÓA CHỈNH SỬA]",
             fill="#1E293B",
             font=font_small,
         )

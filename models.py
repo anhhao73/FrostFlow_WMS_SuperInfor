@@ -355,10 +355,12 @@ class FrostFlowStore:
         self.temp_history: List[TempRecord] = []
         self.acknowledged_alerts: Set[str] = set()
         self.operation_samples: List[Tuple[datetime, str, str, float]] = []
+        # A sample starts at the explicit scan action, not while the order is queued.
+        self.pick_attempts: Dict[Tuple[str, str], Tuple[str, str, datetime]] = {}
         self.bottleneck_thresholds: Dict[str, float] = {
             "fill_pct": 80.0,
             "ops_sec": 180.0,
-            "temp_anomalies": 1,
+            "temp_anomalies": 3,  # repeated out-of-range samples in 24h, or currently out of range
         }
         today = warehouse_now().date()
         def _prev_month(offset: int) -> str:
@@ -389,7 +391,7 @@ class FrostFlowStore:
         with self._global_lock:
             entry = AuditEntry(
                 id=f"AUD-{uuid.uuid4().hex[:6].upper()}",
-                timestamp=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                timestamp=warehouse_now().strftime("%Y-%m-%d %H:%M:%S"),
                 user_id=user.id if user else "SYSTEM",
                 username=user.username if user else "system",
                 role=user.role if user else "system",
@@ -1385,7 +1387,7 @@ class FrostFlowStore:
             from_bin=lot.bin_id,
             to_bin=to_bin_id,
             weight_kg=lot.weight_kg,
-            created_at=datetime.now().strftime("%Y-%m-%d %H:%M"),
+            created_at=warehouse_now().strftime("%Y-%m-%d %H:%M"),
         )
         self.transfers[order.id] = order
         self.log_audit(user, "Inventory", "Tạo lệnh luân chuyển (FR-INV-09)", order.id, f"{lot.lot_code}: {lot.bin_id} -> {to_bin_id}")
@@ -1442,7 +1444,7 @@ class FrostFlowStore:
                 lot_code=lt.lot_code,
                 abc_class=abc,
                 system_weight_kg=lt.weight_kg,
-                created_at=datetime.now().strftime("%Y-%m-%d %H:%M"),
+                created_at=warehouse_now().strftime("%Y-%m-%d %H:%M"),
             )
             self.cycle_counts[t.id] = t
             created.append(asdict(t))
@@ -1475,7 +1477,7 @@ class FrostFlowStore:
         if abs(t.diff_kg) < 0.01:
             t.status = "matched"
             if t.lot_id in self.lots:
-                self.lots[t.lot_id].last_counted_at = datetime.now().strftime("%Y-%m-%d %H:%M")
+                self.lots[t.lot_id].last_counted_at = warehouse_now().strftime("%Y-%m-%d %H:%M")
             self.log_audit(user, "Inventory", "Kiểm kê khớp 100% (FR-INV-10)", t.lot_code, f"Tại {t.bin_id}: {actual_weight}kg")
         else:
             t.status = "pending_approval"
@@ -1522,7 +1524,7 @@ class FrostFlowStore:
             expiry_date=lot.expiry_date,
             reason=reason,
             witnesses=witnesses or "Quản lý kho & NV QC",
-            created_at=datetime.now().strftime("%Y-%m-%d %H:%M"),
+            created_at=warehouse_now().strftime("%Y-%m-%d %H:%M"),
         )
         self.disposals[req.id] = req
         self.log_audit(user, "Inventory", "Lập đề nghị hủy hàng (FR-INV-14)", req.lot_code, f"Lý do: {reason}")
@@ -1584,7 +1586,7 @@ class FrostFlowStore:
             customer_contact=data.get("customer_contact", "khachhang@example.vn"),
             sku_code=sku_code,
             requested_weight_kg=qty,
-            created_at=datetime.now().strftime("%Y-%m-%d %H:%M"),
+            created_at=created.strftime("%Y-%m-%d %H:%M"),
         )
         self.orders[order.id] = order
         try:
@@ -1685,14 +1687,35 @@ class FrostFlowStore:
                 "id": wave_id,
                 "criteria": criteria,
                 "order_ids": [o.id for o in valid_orders],
-                "created_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                "created_at": warehouse_now().strftime("%Y-%m-%d %H:%M"),
             }
             self.log_audit(user, "Outbound", "Gom đợt Wave Picking (FR-OUT-03)", wave_id, f"Gom {len(valid_orders)} đơn theo {criteria}")
             return self.waves[wave_id]
 
-    def scan_pick_lot(self, user: Optional[UserAccount], order_id: str, scanned_lot_code: str) -> dict:
-        """FR-OUT-05 & FR-INV-07: Scan barcode/QR to confirm pick; block & warn on wrong FEFO lot!"""
-        self.require_roles(user, {"admin", "manager", "picker", "outbound"})
+    def start_pick_attempt(self, user: Optional[UserAccount], order_id: str) -> dict:
+        """Start measuring the current FEFO line when the operator opens its scan step."""
+        actor = self.require_roles(user, {"admin", "manager", "picker", "outbound"})
+        with self._global_lock:
+            order = self.orders.get(order_id)
+            if not order or not order.assigned_lots:
+                raise ValueError("Đơn chưa có Picking List FEFO.")
+            line = next((ln for ln in order.assigned_lots if not ln["picked"]), None)
+            if line is None:
+                raise ValueError("Đơn hàng đã lấy đủ toàn bộ kiện hàng.")
+            now = warehouse_now()
+            cutoff = now - timedelta(hours=1)
+            self.pick_attempts = {key: item for key, item in self.pick_attempts.items() if item[2] >= cutoff}
+            token = uuid.uuid4().hex
+            self.pick_attempts[(order_id, actor.id)] = (token, line["lot_code"], now)
+            return {"pick_token": token, "line": dict(line)}
+
+    def scan_pick_lot(self, user: Optional[UserAccount], order_id: str, scanned_lot_code: str, pick_token: str = "") -> dict:
+        """FR-OUT-05 & FR-INV-07: validate, then confirm the expected pick once."""
+        actor = self.require_roles(user, {"admin", "manager", "picker", "outbound"})
+        with self._global_lock:
+            return self._scan_pick_lot(actor, order_id, scanned_lot_code, pick_token)
+
+    def _scan_pick_lot(self, user: UserAccount, order_id: str, scanned_lot_code: str, pick_token: str) -> dict:
         order = self.orders.get(order_id)
         if not order or not order.assigned_lots:
             raise ValueError("Đơn chưa có Picking List FEFO.")
@@ -1712,8 +1735,16 @@ class FrostFlowStore:
             raise ValueError(f"SAI LÔ FEFO (FR-INV-07): Bạn vừa quét '{code}', hệ thống yêu cầu lấy đúng lô FEFO '{next_line['lot_code']}' tại ô {next_line['bin_id']} (Tầng {next_line['level_num']})!")
 
         next_line["picked"] = True
-        if order.fefo_assigned_at:
-            self._record_operation("pick", next_line["zone_id"], datetime.fromisoformat(order.fefo_assigned_at))
+        attempt = self.pick_attempts.get((order_id, user.id))
+        if attempt is not None:
+            token, lot_code, started_at = attempt
+            elapsed = (warehouse_now() - started_at).total_seconds()
+            if token == pick_token and lot_code == next_line["lot_code"] and 0 <= elapsed <= 3600:
+                self._record_operation("pick", next_line["zone_id"], started_at)
+        # Completing this line consumes pending measurements for all operators.
+        for key, item in list(self.pick_attempts.items()):
+            if key[0] == order_id and item[1] == next_line["lot_code"]:
+                self.pick_attempts.pop(key, None)
         if all(ln["picked"] for ln in order.assigned_lots):
             order.status = "picked"
         self.log_audit(user, "Outbound", "Quét xác nhận lấy hàng (FR-OUT-05)", order.order_code, f"Đã lấy lô FEFO {code} ({next_line['take_kg']}kg) tại {next_line['bin_id']}")
@@ -1769,7 +1800,7 @@ class FrostFlowStore:
                 return asdict(order)
             if order.status != "handed_over":
                 raise ValueError("Đơn đã xuất; không thể bổ sung xác nhận in cho lần xuất cũ.")
-            order.handover_printed_at = datetime.now().isoformat(timespec="seconds")
+            order.handover_printed_at = warehouse_now().isoformat(timespec="seconds")
             order.handover_printed_by = user.id
             self.log_audit(user, "Outbound", "Xác nhận đã in biên bản (FR-OUT-09)", order.order_code, "Nhân viên xác nhận đã in biên bản bàn giao.")
             return asdict(order)
@@ -1820,7 +1851,7 @@ class FrostFlowStore:
             raise
 
         order.status = "shipped"
-        order.shipped_at = datetime.now().strftime("%Y-%m-%d %H:%M")
+        order.shipped_at = warehouse_now().strftime("%Y-%m-%d %H:%M")
         order.notified_customer = True
         msg = f"[Email/SMS Giả lập -> {order.customer_contact}] Đơn hàng {order.order_code} (Vận đơn {order.tracking_code}) ĐÃ XUẤT KHO lúc {order.shipped_at}."
         self.notifications_log.insert(0, {"timestamp": order.shipped_at, "customer": order.customer_name, "contact": order.customer_contact, "message": msg})

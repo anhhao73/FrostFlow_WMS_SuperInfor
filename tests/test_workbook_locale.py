@@ -1,5 +1,5 @@
 """Validate workbook cells, metadata and export audit with isolated fixtures."""
-from datetime import date, timedelta
+from datetime import timedelta
 from io import BytesIO
 import unittest
 from unittest.mock import patch
@@ -7,15 +7,15 @@ from unittest.mock import patch
 from openpyxl import load_workbook
 from starlette.testclient import TestClient
 from app import app
-from models import CycleCountTask, DisposalRequest, FrostFlowStore
+from models import CycleCountTask, DisposalRequest, FrostFlowStore, warehouse_now
 
 
 class WorkbookLocaleTest(unittest.TestCase):
     def test_real_exports_in_five_languages_with_typed_numbers(self):
         store = FrostFlowStore()
         manager = store.users["U02"]
-        lot = next(item for item in store.lots.values() if item.lot_code == "LOT-2612-01")
-        lot.inbound_date = (date.today() - timedelta(days=120)).isoformat()
+        lot = next(item for item in store.lots.values() if item.lot_code.endswith("-01"))
+        lot.inbound_date = (warehouse_now().date() - timedelta(days=120)).isoformat()
         lot.status = "quarantined"
         snapshot = store.search_inventory()
         kg_total = sum(item["weight_kg"] for item in snapshot)

@@ -257,3 +257,9 @@ Tất cả 11 vai trò đăng nhập đúng tên trên desktop và mobile. Đăn
 ### Hồi quy 09/12/2026: nhãn tiếng Việt ở nhật ký và các màn chính
 - FR-MIS-05, FR-MIS-17: nền `79c4176` trên web và mobile để nguyên nhãn Auth, Inbound, Inventory, MIS khi chọn tiếng Việt. Bản sửa dịch tên các phân hệ và vai trò ngay trên giao diện; không đổi nhật ký gốc, tên đăng nhập, tên nhà cung cấp, mã lô hoặc dữ liệu người dùng nhập. Bảng nhật ký và truy vết dùng cùng nhãn theo ngôn ngữ.
 - Rà thêm nhãn hiển thị ở Tổng quan, Nhập, Tồn, Xuất, Cảnh báo và thao tác nhanh: sơ đồ nhiệt, lấy hàng, tồn kho an toàn, trực tuyến/ngoại tuyến, nền sáng/tối. Thuật ngữ viết tắt nghiệp vụ, tên riêng, mã và định dạng tệp giữ nguyên.
+
+### Hồi quy 09/12/2026: khắc phục phản hồi sau bản điểm nghẽn
+- FR-MIS-15: trên `bebc342`, khu C 20→10°C vẫn có nhãn nhiệt sau một mẫu lệch. Bản sửa vẫn giữ số mẫu lịch sử nhưng chỉ gắn nhãn khi đang ngoài dải hoặc có từ 3 mẫu lệch trong 24 giờ. Có ca khu B đang lệch, khu C đã hồi, 3 mẫu lệch và mẫu hết cửa sổ.
+- FR-MIS-14, FR-OUT-05: đồng hồ cô lập tái hiện đơn chờ 610 giây bị tính là thao tác. Bản sửa đo riêng từ lúc mở bước quét đến lần quét FEFO đúng của từng dòng. Kiểm đơn hai dòng: chờ 10/12 phút trước khi bắt đầu không tính, kết quả 5/8 giây; quét sai không tạo mẫu. Ca trình duyệt trên cả ba màn.
+- FR-MIS-05/13, FR-INV-03: nhật ký/chứng từ/XLSX/PDF dùng giờ Việt Nam dù máy chủ chạy UTC. Vòng 00 giờ ghi lỗi của một lượt và tiếp tục lịch ngày sau. Thử mốc qua nửa đêm và lỗi giả lập, không đổi môi trường hoặc ghi nghiệp vụ trên Render.
+- FR-IN-03/04: bỏ mã tháng 11 cố định ở ô nhận hàng; kiểm 5 ngôn ngữ trên cả 3 giao diện. Bài kiểm tra truy vết đã đọc tháng động từ bản trước.

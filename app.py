@@ -9,6 +9,7 @@ import csv
 from datetime import datetime, time, timedelta
 import html
 import json
+import logging
 from io import BytesIO, StringIO
 import os
 from pathlib import Path
@@ -35,6 +36,7 @@ TEMPLATES_DIR = BASE_DIR / "templates"
 STATIC_DIR = BASE_DIR / "static"
 
 store = FrostFlowStore()
+logger = logging.getLogger(__name__)
 
 
 def _extract_token(request: Request) -> Optional[str]:
@@ -586,11 +588,22 @@ async def api_order_wave(request: Request) -> JSONResponse:
         return _err(str(exc), 400)
 
 
+async def api_order_pick_start(request: Request) -> JSONResponse:
+    user = _current_user(request)
+    data = await request.json()
+    try:
+        return JSONResponse({"status": "ok", **store.start_pick_attempt(user, data["order_id"])})
+    except PermissionError as exc:
+        return _err(str(exc), 403)
+    except Exception as exc:
+        return _err(str(exc), 400)
+
+
 async def api_order_pick(request: Request) -> JSONResponse:
     user = _current_user(request)
     data = await request.json()
     try:
-        return JSONResponse({"status": "ok", "order": store.scan_pick_lot(user, data["order_id"], data["scanned_lot"])})
+        return JSONResponse({"status": "ok", "order": store.scan_pick_lot(user, data["order_id"], data["scanned_lot"], data.get("pick_token", ""))})
     except PermissionError as exc:
         return _err(str(exc), 403)
     except Exception as exc:
@@ -799,10 +812,11 @@ async def api_export_report(request: Request) -> Response:
 
     store.log_audit(user, "MIS", f"Xuất báo cáo {fmt.upper()} (FR-MIS-13 / NFR-MIS-01)", kind, title)
 
+    exported_at = warehouse_now()
     if fmt == "pdf":
         data_bytes = build_locked_pdf(
-            title, f"Xuất theo yêu cầu lúc {datetime.now().strftime('%H:%M:%S %d/%m/%Y')}",
-            cols, rows, exporter, qr_code=label_qr,
+            title, f"Xuất theo yêu cầu lúc {exported_at.strftime('%H:%M:%S %d/%m/%Y')}",
+            cols, rows, exporter, qr_code=label_qr, exported_at=exported_at,
         )
         return Response(
             content=data_bytes,
@@ -812,7 +826,9 @@ async def api_export_report(request: Request) -> Response:
     title, cols, sheet, metadata = localize_workbook(
         kind, title, cols, rows, request.query_params.get("lang", "vi"), title_values=title_values,
     )
-    data_bytes = build_excel_report(title, cols, rows, exporter, sheet_name=sheet, metadata_labels=metadata)
+    data_bytes = build_excel_report(
+        title, cols, rows, exporter, sheet_name=sheet, metadata_labels=metadata, exported_at=exported_at,
+    )
     return Response(
         content=data_bytes,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -947,7 +963,10 @@ async def _expiry_scan_loop() -> None:
     while True:
         now = warehouse_now()
         await asyncio.sleep((next_expiry_scan(now) - now).total_seconds())
-        store.run_expiry_scan(None)
+        try:
+            store.run_expiry_scan(None)
+        except Exception:
+            logger.exception("FR-INV-03: lỗi quét hạn dùng theo lịch 00:00; sẽ thử lại vào ngày kế tiếp.")
 
 
 routes = [
@@ -989,6 +1008,7 @@ routes = [
     Route("/api/disposal/approve", api_disposal_approve, methods=["POST"]),
     Route("/api/order/create", api_order_create, methods=["POST"]),
     Route("/api/order/wave", api_order_wave, methods=["POST"]),
+    Route("/api/order/pick/start", api_order_pick_start, methods=["POST"]),
     Route("/api/order/pick", api_order_pick, methods=["POST"]),
     Route("/api/order/pack", api_order_pack, methods=["POST"]),
     Route("/api/order/handover", api_order_handover, methods=["POST"]),

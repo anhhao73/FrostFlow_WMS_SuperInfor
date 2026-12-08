@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import datetime, timedelta
 import unittest
 from unittest.mock import patch
@@ -45,20 +46,78 @@ class OperationalMetricsTest(unittest.TestCase):
         })
         self.assertTrue(order["order_code"].startswith("SO-2612-"))
         line = order["assigned_lots"][0]
+        self.now += timedelta(minutes=10)  # time queued before starting work must not count
+        attempt = store.start_pick_attempt(self.roles["picker"], order["id"])
         self.now += timedelta(seconds=29)
-        store.scan_pick_lot(self.roles["picker"], order["id"], line["lot_code"])
+        store.scan_pick_lot(self.roles["picker"], order["id"], line["lot_code"], attempt["pick_token"])
         self.assertEqual(self.zone(line["zone_id"])["avg_pick_sec"], 29)
+
+    def test_pick_attempt_is_per_line_and_wrong_scan_does_not_measure(self):
+        store = self.store
+        sku_code = "SKU-BO-01"
+        sample = next(lot for lot in store.lots.values() if lot.sku_code == sku_code)
+        store.orders.clear()
+        store.lots.clear()
+        for suffix, days in (("1", 2), ("2", 3)):
+            lot = replace(sample, id=f"QA-{suffix}", lot_code=f"LOT-QA-{suffix}", weight_kg=10,
+                          status="normal", expiry_date=(self.now + timedelta(days=days)).date().isoformat())
+            store.lots[lot.id] = lot
+        order = store.create_outbound_order(self.roles["outbound"], {
+            "customer_name": "QA", "sku_code": sku_code, "requested_weight_kg": 11,
+        })
+        first, second = order["assigned_lots"][:2]
+        original_fefo = order["fefo_assigned_at"]
+        operator = self.roles["picker"]
+        self.now += timedelta(minutes=10)
+        attempt = store.start_pick_attempt(operator, order["id"])
+        self.assertEqual(attempt["line"]["lot_code"], first["lot_code"])
+        self.now += timedelta(seconds=2)
+        with self.assertRaisesRegex(ValueError, "SAI LÔ FEFO"):
+            store.scan_pick_lot(operator, order["id"], "WRONG", attempt["pick_token"])
+        self.assertFalse(any(s[1] == "pick" for s in store.operation_samples))
+        self.now += timedelta(seconds=3)
+        interim = store.scan_pick_lot(operator, order["id"], first["lot_code"], attempt["pick_token"])
+        self.assertEqual(interim["fefo_assigned_at"], original_fefo)
+        self.now += timedelta(minutes=12)
+        attempt = store.start_pick_attempt(operator, order["id"])
+        self.assertEqual(attempt["line"]["lot_code"], second["lot_code"])
+        self.now += timedelta(seconds=8)
+        done = store.scan_pick_lot(operator, order["id"], second["lot_code"], attempt["pick_token"])
+        self.assertEqual(done["status"], "picked")
+        self.assertEqual([s[3] for s in store.operation_samples if s[1] == "pick"], [5, 8])
+
+    def test_untracked_or_stale_picks_do_not_invent_samples(self):
+        store = self.store
+        for tracked in (False, True):
+            order = store.create_outbound_order(self.roles["outbound"], {
+                "customer_name": "QA", "sku_code": "SKU-BO-01", "requested_weight_kg": 1,
+            })
+            pick_token = ""
+            if tracked:
+                pick_token = store.start_pick_attempt(self.roles["picker"], order["id"])["pick_token"]
+                self.now += timedelta(hours=1, seconds=1)
+            r = store.scan_pick_lot(self.roles["picker"], order["id"], order["assigned_lots"][0]["lot_code"], pick_token)
+            self.assertEqual(r["status"], "picked")
+        self.assertFalse(any(s[1] == "pick" for s in store.operation_samples))
 
     def test_temperature_recovers_and_old_reading_leaves_window(self):
         store = self.store
         admin = self.roles["admin"]
         store.simulate_zone_temp(admin, "C", 20)
         self.assertEqual(self.zone("C")["temp_anomaly_count"], 1)
+        self.assertIn("Bất thường nhiệt độ", self.zone("C")["bottleneck_types"])
         self.now += timedelta(minutes=1)
         store.simulate_zone_temp(admin, "C", 10)
         self.assertFalse(any(alert["id"] == "ZONE-TEMP-C" for alert in store.compute_alerts()))
         self.assertEqual(self.zone("C")["temp_anomaly_count"], 1)
-        self.now += timedelta(hours=24)
+        self.assertNotIn("Bất thường nhiệt độ", self.zone("C")["bottleneck_types"])
+        self.assertIn("Bất thường nhiệt độ", self.zone("B")["bottleneck_types"])
+        for temperature in (20,10,20,10):
+            self.now += timedelta(minutes=1)
+            store.simulate_zone_temp(admin, "C", temperature)
+        self.assertEqual(self.zone("C")["temp_anomaly_count"], 3)
+        self.assertIn("Bất thường nhiệt độ", self.zone("C")["bottleneck_types"])
+        self.now += timedelta(hours=24, seconds=1)
         self.assertEqual(self.zone("C")["temp_anomaly_count"], 0)
         self.assertNotIn("Bất thường nhiệt độ", self.zone("C")["bottleneck_types"])
 
