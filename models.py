@@ -451,7 +451,7 @@ class FrostFlowStore:
         # 3. Zones & Bins (D5) - 3 Vùng nhiệt: A (2 dãy), B (3 dãy), C (2 dãy)
         zones = [
             Zone("A", "Khu A — Đông lạnh", "dong_lanh", "FROZEN FOODS, SEAFOOD, thịt đông (-25°C ~ -18°C)", -21.0, -25.0, -18.0, -20.4),
-            Zone("B", "Khu B — Lạnh", "lanh", "DAIRY, DELI, EGGS, thịt tươi (0°C ~ 4°C)", 2.0, 0.0, 4.0, 4.8),
+            Zone("B", "Khu B — Lạnh", "lanh", "DAIRY, DELI, EGGS, thịt tươi (0°C ~ 4°C)", 2.0, 0.0, 4.0, 2.0),
             Zone("C", "Khu C — Mát", "mat", "PRODUCE — Rau củ quả (8°C ~ 12°C)", 10.0, 8.0, 12.0, 9.6),
         ]
         today = warehouse_now().date()

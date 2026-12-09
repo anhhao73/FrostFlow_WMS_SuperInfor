@@ -1906,8 +1906,7 @@ document.getElementById('profile-btn')?.addEventListener('click', openProfile);
 // Default ASN expiry date = today + 90 days
 const asnExpEl = document.getElementById('asn-exp');
 if (asnExpEl) {
-  const d = new Date(Date.now() + 90 * 86400000);
-  asnExpEl.value = d.toISOString().slice(0, 10);
+  asnExpEl.value = warehouseDateAfter(90);
 }
 
 // Init

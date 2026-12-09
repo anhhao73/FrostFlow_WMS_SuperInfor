@@ -457,14 +457,28 @@ function skuDisplayName(code, name) {
   return seed?.[0] === name ? seed[localeIndex] : name;
 }
 
+const warehouseTimeZone = 'Asia/Ho_Chi_Minh';
 const clockDateFormat = new Intl.DateTimeFormat(language, {
+  timeZone: warehouseTimeZone,
   weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit',
 });
 const clockTimeFormat = new Intl.DateTimeFormat(language, {
+  timeZone: warehouseTimeZone,
   hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
 });
 function localizedClock(now) {
   return `${clockDateFormat.format(now)} • ${clockTimeFormat.format(now)}`;
+}
+
+const warehouseDateFormat = new Intl.DateTimeFormat('en-CA', {
+  timeZone: warehouseTimeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+});
+
+function warehouseDateAfter(days, now = new Date()) {
+  const parts = warehouseDateFormat.formatToParts(now);
+  const datePart = (name) => Number(parts.find(({type}) => type === name).value);
+  const date = new Date(Date.UTC(datePart('year'), datePart('month') - 1, datePart('day') + days));
+  return date.toISOString().slice(0, 10);
 }
 function statusLabel(code, context) {
   const key = code === 'pending' && context === 'order' ? 'order_pending' : code;
