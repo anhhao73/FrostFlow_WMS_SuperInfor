@@ -365,6 +365,40 @@ body {
 .zone-head h4 { font-size: 14px; font-weight: 700; }
 .zone-head small { font-size: 12px; color: var(--text-muted); }
 
+/* Share the header and aisle tracks of the two side-by-side Heatmap cards.
+   A long description or wrapped badge must not push one zone's aisles down. */
+@media (min-width: 961px) {
+  .dashboard-page[data-layout="desktop"] .heatmap-zones:has(> .zone-card:nth-child(2):not(.zone-card-wide))
+    > .zone-card:nth-child(-n + 2):not(.zone-card-wide) > .zone-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-block-size: 60px;
+  }
+  .dashboard-page[data-layout="desktop"] .heatmap-zones:has(> .zone-card:nth-child(2):not(.zone-card-wide))
+    > .zone-card:nth-child(-n + 2):not(.zone-card-wide) > .zone-head > div:first-child {
+    overflow-wrap: anywhere;
+  }
+
+  @supports (grid-template-rows: subgrid) {
+    .dashboard-page[data-layout="desktop"] .heatmap-zones:has(> .zone-card:nth-child(2):not(.zone-card-wide))
+      > .zone-card:nth-child(-n + 2):not(.zone-card-wide) {
+      display: grid;
+      grid-row: span 2;
+      grid-template-rows: subgrid;
+      row-gap: 10px;
+    }
+    .dashboard-page[data-layout="desktop"] .heatmap-zones:has(> .zone-card:nth-child(2):not(.zone-card-wide))
+      > .zone-card:nth-child(-n + 2):not(.zone-card-wide) > .zone-head {
+      min-block-size: 0;
+      margin-bottom: 0;
+    }
+    .dashboard-page[data-layout="desktop"] .heatmap-zones:has(> .zone-card:nth-child(2):not(.zone-card-wide))
+      > .zone-card:nth-child(-n + 2):not(.zone-card-wide) > .aisle-grid {
+      grid-auto-rows: 1fr;
+    }
+  }
+}
+
 .rack-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .rack-cell {
   border-radius: 8px;

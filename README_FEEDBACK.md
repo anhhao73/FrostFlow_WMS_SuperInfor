@@ -282,3 +282,7 @@ Tất cả 11 vai trò đăng nhập đúng tên trên desktop và mobile. Đăn
 ### Hồi quy 09/12/2026: tự mở giao diện theo thiết bị
 - Dashboard web: trên bản nền `30bf51e`, nút 📱 mở tab mới tới đường dẫn mobile nhưng vẫn hiển thị cột bên kiểu desktop trên PC; iPhone mở link gốc không đi tới /mobile. Bản sửa mở bố cục mobile trong cùng tab; nút 🖥️ quay lại bố cục máy tính. Phiên đăng nhập được dùng lại khi chuyển.
 - Link gốc tự chọn mobile cho thiết bị nhận diện được; đường dẫn /desktop, /mobile và /mobile/staff không bị đổi ngoài ý muốn. Kiểm Chromium mô phỏng iPhone, Android, iPad nhận dạng như Mac, máy tính cảm ứng và nút chuyển hai chiều. Không đổi phân quyền hoặc giao dịch; chưa kiểm trên thiết bị vật lý.
+
+### Hồi quy 09/12/2026: căn hàng Khu A và Khu C trên Heatmap
+- FR-MIS-01 (giao diện): trên nền `0656278`, mô tả xuống dòng khiến đầu dãy của hai khu chênh 24 px tại cửa sổ 1.160 và 1.280 px. Bản sửa cho hai vùng đặt cạnh nhau dùng chung hàng tiêu đề; không cắt mô tả, đổi chỉ số, màu, vai trò hay quyền thao tác.
+- Chromium cô lập so sánh mép và vị trí từng dãy/ô của A–C ở 5 ngôn ngữ và 4 kích thước cửa sổ máy tính. Khu B vẫn ở dưới, bộ lọc còn hoạt động và mobile 390 px giữ một cột.
