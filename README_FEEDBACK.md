@@ -290,3 +290,7 @@ Tất cả 11 vai trò đăng nhập đúng tên trên desktop và mobile. Đăn
 ### Hồi quy 09/12/2026, 10:00 ICT: kết quả tra cứu tồn kho theo từ khóa mới nhất
 - FR-INV-13: nền `5ed0237` trả đúng lô từ API nhưng màn hình có thể trống nếu dán mã kèm khoảng trắng hoặc một kết quả cũ trả về sau kết quả mới. Sửa bỏ khoảng trắng đầu/cuối và chỉ cập nhật bảng theo truy vấn mới nhất của phiên hiện tại. Bộ lọc khu và chi tiết vị trí, kg, hạn sử dụng, trạng thái giữ nguyên.
 - Chromium cô lập xác minh cả dashboard máy tính và mobile đầy đủ (390×844) với NV quản lý kho, lô mẫu 1.250 kg tại A1-T1-01. Màn thao tác nhanh không có trang tra cứu tồn tổng. Hồi quy FR-INV-03 mô phỏng đồng hồ UTC qua 00:00 giờ Việt Nam, không suy diễn lịch chạy khi Render Free ngủ.
+
+### Hồi quy 09/12/2026, 15:00 ICT: cập nhật ca kiểm theo dữ liệu nhiệt mẫu
+- Nền `bb00728` của nhóm đặt Khu B từ 4,8°C về 2,0°C khi khởi động và dùng ngày/giờ kho trên dashboard. Hai ca hồi quy cũ còn dựa vào Khu B bất thường ngay từ đầu; nay chương trình kiểm chủ động tạo mẫu 4,8°C trên máy chủ cô lập để kiểm cảnh báo và bản dịch, không đổi dải nhiệt hoặc mã ứng dụng.
+- Chromium desktop và mobile ở hai múi giờ thiết bị khác nhau, khi đến 00:00 ICT ngày 09/12, cùng hiển thị đúng giờ kho và ASN mặc định 09/03/2027. Kiểm ba giao dịch nhập 450 kg và ba giao dịch xuất 10 kg trên ba bộ dữ liệu 16 lô, hai giao diện mỗi bộ; đây là mẫu đo cục bộ, không phải nghiệm thu thời gian đáp ứng trên mạng công khai.

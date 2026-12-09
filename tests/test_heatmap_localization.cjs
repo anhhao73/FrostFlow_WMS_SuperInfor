@@ -38,6 +38,15 @@ const workflow = {
       await p.goto(base + route);
       await submitDemoPassword(p);
       await p.locator('#heatmap-zones .rack-cell').first().waitFor();
+      // Create the warning on the isolated server instead of relying on demo seed temperatures.
+      const token = await p.evaluate(() => localStorage.getItem('frostflow_token'));
+      const simulated = await p.request.post(base + '/api/mis/temp-sim', {
+        headers: {Authorization: 'Bearer ' + token},
+        data: {zone_id: 'B', temp_c: 4.8},
+      });
+      assert.ok(simulated.ok(), await simulated.text());
+      await p.reload();
+      await p.locator('#heatmap-zones .rack-cell').first().waitFor();
       for (const [lang, legend, zone, aisle, bin, condition, temp, level] of Object.values(locales)) {
         if (await p.locator('html').getAttribute('lang') !== lang) {
           await Promise.all([p.waitForEvent('load'), p.locator('[data-language-picker]').selectOption(lang)]);

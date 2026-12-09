@@ -140,7 +140,7 @@ Các mã QR có thể chứa đường dẫn tra cứu dựa trên địa chỉ 
 - Tổng hợp một số điểm nghẽn về sức chứa, thời gian thao tác và nhiệt độ.
 - Thời gian lấy hàng tính riêng từng dòng, từ lúc bấm mở bước quét FEFO đến khi quét đúng; không tính lúc đơn hoặc dòng tiếp theo còn chờ bắt đầu. Lượt đo bỏ dở, không có mốc bắt đầu hoặc kéo dài quá 60 phút không đưa vào số trung bình. Chỉ số từ tạo ASN đến đối chiếu là thời gian chờ hàng về, không phải thời gian thao tác của nhân viên nhận hàng.
 - Khu được phân loại bất thường khi đang ngoài dải nhiệt hoặc có ít nhất 3 mẫu lệch trong 24 giờ. Một mẫu lệch vẫn hiện trong số liệu lịch sử, nhưng nếu khu đã về đúng dải thì riêng mẫu đó không tạo nhãn điểm nghẽn.
-- Nhật ký, chứng từ và thời gian xuất báo cáo dùng giờ Việt Nam (UTC+7). Khi ứng dụng đang chạy, lịch quét hạn dùng hoạt động lúc 00:00 giờ Việt Nam; nếu một lượt lỗi, ứng dụng ghi lỗi và vẫn thử lại đêm sau. Render Free có thể ngủ nên không bảo đảm chạy đúng giờ khi dịch vụ không hoạt động.
+- Đồng hồ trên dashboard, nhật ký, chứng từ và thời gian xuất báo cáo dùng giờ Việt Nam (UTC+7), kể cả khi thiết bị ở múi giờ khác. Khi ứng dụng đang chạy, lịch quét hạn dùng hoạt động lúc 00:00 giờ Việt Nam; nếu một lượt lỗi, ứng dụng ghi lỗi và vẫn thử lại đêm sau. Render Free có thể ngủ nên không bảo đảm chạy đúng giờ khi dịch vụ không hoạt động.
 - Đưa ra gợi ý cân bằng tải hoặc gom hàng ở mức mô phỏng; người dùng vẫn cần xem xét trước khi thực hiện điều chuyển.
 - Cho phép xác nhận đã xử lý cảnh báo (ACK).
 - Có chế độ sáng/tối và bộ chọn tiếng Việt, Anh, Hàn, Nhật, Trung giản thể. Lựa chọn được giữ trong trình duyệt. Nhãn ứng dụng và một số nội dung mẫu được hiển thị theo ngôn ngữ đã chọn; mã, tên riêng và nội dung người dùng nhập không tự dịch. Một số thông báo ít gặp và nội dung PDF chưa theo đủ mọi ngôn ngữ.
@@ -343,6 +343,8 @@ Mỗi lần chạy, ứng dụng nạp bộ dữ liệu minh họa gồm danh m�
 4. Khi xong, chọn **Đăng xuất**. Chỉ dùng `Ctrl+C` nếu bạn đang chạy server riêng của mình.
 
 ### 8.2 Nhập ASN từ CSV hoặc Excel
+
+Khi tạo ASN bằng biểu mẫu trên dashboard, web gợi ý hạn sử dụng là ngày hiện tại tại kho (giờ Việt Nam) cộng 90 ngày. Hãy thay bằng hạn sử dụng thực tế của lô. Nếu nhập tệp, dùng ngày ghi trong từng dòng.
 
 Endpoint nhập chấp nhận CSV UTF-8 hoặc tệp `.xlsx`. Hàng đầu tiên của bảng tính cần có các tiêu đề sau:
 

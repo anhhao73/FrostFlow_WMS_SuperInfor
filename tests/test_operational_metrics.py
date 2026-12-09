@@ -111,6 +111,8 @@ class OperationalMetricsTest(unittest.TestCase):
         self.assertFalse(any(alert["id"] == "ZONE-TEMP-C" for alert in store.compute_alerts()))
         self.assertEqual(self.zone("C")["temp_anomaly_count"], 1)
         self.assertNotIn("Bất thường nhiệt độ", self.zone("C")["bottleneck_types"])
+        self.assertNotIn("Bất thường nhiệt độ", self.zone("B")["bottleneck_types"])
+        store.simulate_zone_temp(admin, "B", 4.8)
         self.assertIn("Bất thường nhiệt độ", self.zone("B")["bottleneck_types"])
         for temperature in (20,10,20,10):
             self.now += timedelta(minutes=1)
