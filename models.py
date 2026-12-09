@@ -496,19 +496,8 @@ class FrostFlowStore:
                             qr_code=f"QR-BIN-{bid}",
                         )
 
-        # Compute adjacency (left/right col, up/down level, opposite row)
-        for bid, b in self.bins.items():
-            adj = []
-            for obid, ob in self.bins.items():
-                if obid == bid or ob.zone_id != b.zone_id:
-                    continue
-                if ob.row_num == b.row_num and ob.level_num == b.level_num and abs(ob.col_num - b.col_num) == 1:
-                    adj.append(obid)
-                elif ob.row_num == b.row_num and ob.col_num == b.col_num and abs(ob.level_num - b.level_num) == 1:
-                    adj.append(obid)
-                elif ob.level_num == b.level_num and ob.col_num == b.col_num and abs(ob.row_num - b.row_num) == 1:
-                    adj.append(obid)
-            b.adjacent_ids = adj
+        for b in self.bins.values():
+            b.adjacent_ids = [other.id for other in self.bins.values() if self._bins_are_adjacent(b, other)]
 
         # 4. Seed Lots (D2) — Phân bổ đúng dãy tránh lây nhiễm chéo (ngày tháng tính động theo hiện tại)
         seed_lots = [
@@ -2186,28 +2175,41 @@ class FrostFlowStore:
         self.log_audit(user, "Admin", "Cấu hình dải nhiệt khu vực (FR-MIS-08)", zone_id, f"Chuẩn {t_min}°C ~ {t_max}°C")
         return asdict(z)
 
+    @staticmethod
+    def _bins_are_adjacent(left: BinLocation, right: BinLocation) -> bool:
+        return left.zone_id == right.zone_id and (
+            abs(left.row_num - right.row_num)
+            + abs(left.level_num - right.level_num)
+            + abs(left.col_num - right.col_num)
+        ) == 1
+
     def admin_create_bin(self, user: Optional[UserAccount], zone_id: str, row_num: int, level_num: int, col_num: int, max_w: float, max_v: float) -> dict:
         self.require_roles(user, {"admin"})
-        if zone_id not in self.zones:
-            raise ValueError("Khu vực không tồn tại.")
-        bid = f"{zone_id}{row_num}-T{level_num}-0{col_num}"
-        if bid in self.bins:
-            raise ValueError(f"Mã vị trí {bid} đã tồn tại (FR-MIS-16).")
-        b = BinLocation(
-            id=bid,
-            zone_id=zone_id,
-            row_num=row_num,
-            level_num=level_num,
-            col_num=col_num,
-            door_distance=(row_num - 1) * 2 + col_num,
-            max_weight_kg=max_w,
-            max_volume_m3=max_v,
-            current_temp=self.zones[zone_id].current_temp,
-            qr_code=f"QR-BIN-{bid}",
-        )
-        self.bins[bid] = b
-        self.log_audit(user, "Admin", "Khai báo ô kệ mới & Sinh QR (FR-MIS-16)", bid, f"Khu {zone_id}, Tầng {level_num}, Max {max_w}kg")
-        return self.get_bin_metrics(bid)
+        with self._global_lock:
+            if zone_id not in self.zones:
+                raise ValueError("Khu vực không tồn tại.")
+            bid = f"{zone_id}{row_num}-T{level_num}-0{col_num}"
+            if bid in self.bins:
+                raise ValueError(f"Mã vị trí {bid} đã tồn tại (FR-MIS-16).")
+            b = BinLocation(
+                id=bid,
+                zone_id=zone_id,
+                row_num=row_num,
+                level_num=level_num,
+                col_num=col_num,
+                door_distance=(row_num - 1) * 2 + col_num,
+                max_weight_kg=max_w,
+                max_volume_m3=max_v,
+                current_temp=self.zones[zone_id].current_temp,
+                qr_code=f"QR-BIN-{bid}",
+            )
+            for other in self.bins.values():
+                if self._bins_are_adjacent(b, other):
+                    b.adjacent_ids.append(other.id)
+                    other.adjacent_ids.append(bid)
+            self.bins[bid] = b
+            self.log_audit(user, "Admin", "Khai báo ô kệ mới & Sinh QR (FR-MIS-16)", bid, f"Khu {zone_id}, Tầng {level_num}, Max {max_w}kg")
+            return self.get_bin_metrics(bid)
 
     def admin_manage_user(self, user: Optional[UserAccount], data: dict) -> dict:
         """FR-MIS-04 & FR-MIS-06."""

@@ -456,7 +456,7 @@ Danh mục mẫu gồm sáu nhóm:
 - `rau_cu_qua` — rau củ quả.
 - `nang_mui` — thực phẩm/gia vị nặng mùi.
 
-Khi gợi ý vị trí, ứng dụng kiểm tra nhóm hàng tương kỵ trong cùng ô và các ô liền kề, đồng thời xem nhiệt độ khu vực, sức chứa, trạng thái cách ly và chỗ đang được giữ. Bộ quy tắc hiện là dữ liệu mẫu có thể cấu hình, không thay thế tiêu chuẩn vệ sinh hoặc quy trình HACCP của đơn vị vận hành.
+Khi gợi ý vị trí, ứng dụng kiểm tra nhóm hàng tương kỵ trong cùng ô và các ô liền kề, đồng thời xem nhiệt độ khu vực, sức chứa, trạng thái cách ly và chỗ đang được giữ. Khi Quản trị viên thêm ô, hệ thống tự nối các ô liền kề theo dãy, tầng hoặc cột trong cùng khu; mở chi tiết ô trên Heatmap để xem danh sách. Bộ quy tắc hiện là dữ liệu mẫu có thể cấu hình, không thay thế tiêu chuẩn vệ sinh hoặc quy trình HACCP của đơn vị vận hành.
 
 ---
 
