@@ -1149,7 +1149,7 @@ function renderInventory(isBackground = false) {
 }
 
 function renderInventoryRows(rows) {
-  const q = document.getElementById('inv-search').value.toLowerCase();
+  const q = document.getElementById('inv-search').value.trim().toLowerCase();
   const zf = document.getElementById('inv-zone-filter').value;
   const filtered = rows.filter(r => {
     const matchQ = !q || `${r.lot_code} ${r.sku_code} ${r.sku_name} ${r.bin_id}`.toLowerCase().includes(q);
@@ -1178,13 +1178,27 @@ function renderInventoryRows(rows) {
   }).join('');
 }
 
+let inventorySearchVersion = 0;
 document.getElementById('inv-search').addEventListener('input', async () => {
-  const q = document.getElementById('inv-search').value;
+  const q = document.getElementById('inv-search').value.trim();
   const z = document.getElementById('inv-zone-filter').value;
-  const data = await api(`/api/inventory/search?q=${encodeURIComponent(q)}&zone_id=${encodeURIComponent(z)}`);
-  renderInventoryRows(data.rows);
+  const version = ++inventorySearchVersion;
+  const session = authToken;
+  if (appData) renderInventoryRows(appData.inventory);
+  try {
+    const data = await api(`/api/inventory/search?q=${encodeURIComponent(q)}&zone_id=${encodeURIComponent(z)}`);
+    // An earlier request can finish after the user changes the query or zone.
+    if (version === inventorySearchVersion && session === authToken) {
+      renderInventoryRows(data.rows);
+    }
+  } catch (_) {
+    // The shared API handler handles session expiry and application errors.
+  }
 });
-document.getElementById('inv-zone-filter').addEventListener('change', () => renderInventoryRows(appData.inventory));
+document.getElementById('inv-zone-filter').addEventListener('change', () => {
+  ++inventorySearchVersion;
+  if (appData) renderInventoryRows(appData.inventory);
+});
 
 document.getElementById('btn-expiry-scan').addEventListener('click', async () => {
   const res = await api('/api/inventory/expiry-scan', { method: 'POST' });

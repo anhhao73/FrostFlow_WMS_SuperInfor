@@ -286,3 +286,7 @@ Tất cả 11 vai trò đăng nhập đúng tên trên desktop và mobile. Đăn
 ### Hồi quy 09/12/2026: căn hàng Khu A và Khu C trên Heatmap
 - FR-MIS-01 (giao diện): trên nền `0656278`, mô tả xuống dòng khiến đầu dãy của hai khu chênh 24 px tại cửa sổ 1.160 và 1.280 px. Bản sửa cho hai vùng đặt cạnh nhau dùng chung hàng tiêu đề; không cắt mô tả, đổi chỉ số, màu, vai trò hay quyền thao tác.
 - Chromium cô lập so sánh mép và vị trí từng dãy/ô của A–C ở 5 ngôn ngữ và 4 kích thước cửa sổ máy tính. Khu B vẫn ở dưới, bộ lọc còn hoạt động và mobile 390 px giữ một cột.
+
+### Hồi quy 09/12/2026, 10:00 ICT: kết quả tra cứu tồn kho theo từ khóa mới nhất
+- FR-INV-13: nền `5ed0237` trả đúng lô từ API nhưng màn hình có thể trống nếu dán mã kèm khoảng trắng hoặc một kết quả cũ trả về sau kết quả mới. Sửa bỏ khoảng trắng đầu/cuối và chỉ cập nhật bảng theo truy vấn mới nhất của phiên hiện tại. Bộ lọc khu và chi tiết vị trí, kg, hạn sử dụng, trạng thái giữ nguyên.
+- Chromium cô lập xác minh cả dashboard máy tính và mobile đầy đủ (390×844) với NV quản lý kho, lô mẫu 1.250 kg tại A1-T1-01. Màn thao tác nhanh không có trang tra cứu tồn tổng. Hồi quy FR-INV-03 mô phỏng đồng hồ UTC qua 00:00 giờ Việt Nam, không suy diễn lịch chạy khi Render Free ngủ.

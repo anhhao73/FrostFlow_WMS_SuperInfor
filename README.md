@@ -112,7 +112,7 @@ Các mã QR có thể chứa đường dẫn tra cứu dựa trên địa chỉ 
 
 ### 3.2 Tồn kho (Inventory)
 
-- Tra cứu lô theo mã lô, SKU, tên hàng hoặc vị trí; lọc theo khu vực.
+- Tra cứu lô theo mã lô, SKU, tên hàng hoặc vị trí; lọc theo khu vực. Có thể dán mã lô hoặc SKU: khoảng trắng ở đầu và cuối được bỏ qua.
 - Xem khối lượng, thể tích, vị trí, nhóm hàng, trạng thái và số ngày còn lại đến hạn.
 - Quản lý danh mục SKU: tạo/cập nhật và bật/tắt mặt hàng.
 - Phân loại lô thành bình thường, cận hạn, hết hạn, cách ly, đã hủy hoặc không còn hoạt động.
