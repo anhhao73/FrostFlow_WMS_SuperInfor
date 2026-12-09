@@ -187,15 +187,21 @@ function forceToLogin(msg = '') {
 // Login & Demo Pills
 // ---------------------------------------------------------------------------
 let dashboardOneClickDemo = false;
-let dashboardAdminDemoAvailable = false;
+let dashboardDemoUsernames = new Set();
 const dashboardLoginUser = document.getElementById('login-user');
 const dashboardLoginPassword = document.getElementById('login-pass');
-const dashboardCanSubmitAdminDemo = () => dashboardAdminDemoAvailable && dashboardLoginUser.value === 'admin';
+const dashboardCanSubmitDemo = () => dashboardDemoUsernames.has(dashboardLoginUser.value.trim());
 function updateDashboardPasswordPrompt() {
-  const optional = dashboardCanSubmitAdminDemo();
+  const optional = dashboardCanSubmitDemo();
   dashboardLoginPassword.required = !optional;
-  if (optional) dashboardLoginPassword.placeholder = t('Để trống để vào demo');
-  else dashboardLoginPassword.removeAttribute('placeholder');
+  if (optional) {
+    // Render masked dots without placing a credential in the password field.
+    dashboardLoginPassword.placeholder = '••••••••';
+    dashboardLoginPassword.setAttribute('aria-description', t('Sẵn sàng đăng nhập demo'));
+  } else {
+    dashboardLoginPassword.removeAttribute('placeholder');
+    dashboardLoginPassword.removeAttribute('aria-description');
+  }
 }
 dashboardLoginUser.addEventListener('input', updateDashboardPasswordPrompt);
 dashboardLoginUser.addEventListener('change', updateDashboardPasswordPrompt);
@@ -203,7 +209,7 @@ async function loadDemoAccounts() {
   const res = await fetch('/api/demo-accounts');
   const { accounts, one_click_enabled } = await res.json();
   dashboardOneClickDemo = one_click_enabled === true;
-  dashboardAdminDemoAvailable = dashboardOneClickDemo && accounts.some(account => account.username === 'admin');
+  dashboardDemoUsernames = new Set(dashboardOneClickDemo ? accounts.map(account => account.username) : []);
   updateDashboardPasswordPrompt();
   document.getElementById('demo-role-pills').innerHTML = accounts.map(a => `
     <button type="button" class="demo-pill" onclick="quickLogin('${a.username}')">${t(a.role_label)} (${a.username})</button>
@@ -242,7 +248,7 @@ async function doLogin(username, password) {
 document.getElementById('login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const password = dashboardLoginPassword.value;
-  await doLogin(dashboardLoginUser.value, dashboardCanSubmitAdminDemo() && password === '' ? undefined : password);
+  await doLogin(dashboardLoginUser.value.trim(), dashboardCanSubmitDemo() && password === '' ? undefined : password);
 });
 
 document.getElementById('logout-btn').addEventListener('click', async () => {

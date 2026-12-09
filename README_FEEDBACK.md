@@ -274,3 +274,7 @@ Tất cả 11 vai trò đăng nhập đúng tên trên desktop và mobile. Đăn
 ### Hồi quy 09/12/2026: nhãn Sáng/Tối và đăng nhập quản trị demo
 - FR-MIS-17/NFR-MIS-08: trên dashboard, mobile đầy đủ và màn thao tác nhanh, nút đổi giao diện tiếng Việt chỉ ghi Sáng hoặc Tối. Khi bật đăng nhập demo một chạm, tài khoản mẫu `admin` để trống mật khẩu có thể bấm nút đăng nhập thường; yêu cầu demo chỉ chứa tên tài khoản. Không điền hay tải mật khẩu mẫu về trình duyệt.
 - Chromium cô lập: đã kiểm nút vai trò, gửi trống đối với `admin`, nhập mật khẩu sai vẫn dùng luồng thường, tài khoản khác vẫn yêu cầu mật khẩu khi dùng biểu mẫu và giao diện giữ ô bắt buộc nếu tắt demo.
+
+### Hồi quy 09/12/2026: dấu chấm đăng nhập cho tất cả vai trò demo
+- FR-MIS-17/NFR-MIS-08: chức năng đã mở rộng từ riêng `admin` sang 11 tài khoản mẫu trên dashboard, mobile đầy đủ và màn thao tác nhanh. Ô mật khẩu hiển thị dấu chấm báo sẵn sàng; không chứa mật khẩu thật. Bấm đăng nhập chỉ gửi tên tài khoản demo nếu chưa tự nhập mật khẩu. Chế độ tắt demo hoặc tên ngoài danh sách vẫn bắt buộc nhập mật khẩu.
+- Kiểm hồi quy ba màn × 11 vai trò trên bản cô lập, cả biểu mẫu và nút một chạm đại diện; nhập tay vẫn dùng luồng thường, không đổi xử lý mật khẩu trên máy chủ.

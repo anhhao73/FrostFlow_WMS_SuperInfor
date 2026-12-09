@@ -134,15 +134,21 @@ document.querySelectorAll('.mobile-nav-item').forEach(btn => {
 
 // Login
 let mobileOneClickDemo = false;
-let staffAdminDemoAvailable = false;
+let staffDemoUsernames = new Set();
 const staffLoginUser = document.getElementById('m-user');
 const staffLoginPassword = document.getElementById('m-pass');
-const staffCanSubmitAdminDemo = () => staffAdminDemoAvailable && staffLoginUser.value === 'admin';
+const staffCanSubmitDemo = () => staffDemoUsernames.has(staffLoginUser.value.trim());
 function updateStaffPasswordPrompt() {
-  const optional = staffCanSubmitAdminDemo();
+  const optional = staffCanSubmitDemo();
   staffLoginPassword.required = !optional;
-  if (optional) staffLoginPassword.placeholder = t('Để trống để vào demo');
-  else staffLoginPassword.removeAttribute('placeholder');
+  if (optional) {
+    // Render masked dots without placing a credential in the password field.
+    staffLoginPassword.placeholder = '••••••••';
+    staffLoginPassword.setAttribute('aria-description', t('Sẵn sàng đăng nhập demo'));
+  } else {
+    staffLoginPassword.removeAttribute('placeholder');
+    staffLoginPassword.removeAttribute('aria-description');
+  }
 }
 staffLoginUser.addEventListener('input', updateStaffPasswordPrompt);
 staffLoginUser.addEventListener('change', updateStaffPasswordPrompt);
@@ -150,7 +156,7 @@ async function loadMobileDemo() {
   const res = await fetch('/api/demo-accounts');
   const { accounts, one_click_enabled } = await res.json();
   mobileOneClickDemo = one_click_enabled === true;
-  staffAdminDemoAvailable = mobileOneClickDemo && accounts.some(account => account.username === 'admin');
+  staffDemoUsernames = new Set(mobileOneClickDemo ? accounts.map(account => account.username) : []);
   updateStaffPasswordPrompt();
   document.getElementById('m-demo-pills').innerHTML = accounts.map(a =>
     `<button type="button" class="demo-pill" onclick="mQuickLogin('${a.username}')">${t(a.role_label)}</button>`
@@ -185,7 +191,7 @@ async function mDoLogin(username, password) {
 document.getElementById('m-login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const password = staffLoginPassword.value;
-  await mDoLogin(staffLoginUser.value, staffCanSubmitAdminDemo() && password === '' ? undefined : password);
+  await mDoLogin(staffLoginUser.value.trim(), staffCanSubmitDemo() && password === '' ? undefined : password);
 });
 
 async function loadMobileData() {
