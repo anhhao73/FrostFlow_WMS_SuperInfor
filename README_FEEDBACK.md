@@ -298,3 +298,7 @@ Tất cả 11 vai trò đăng nhập đúng tên trên desktop và mobile. Đăn
 ### Hồi quy 09/12/2026, 20:00 ICT: ô kệ mới phải có quan hệ liền kề
 - FR-MIS-16/FR-IN-09/12: trên nền `361e7d4`, thêm ô C1-T1-03 để trống danh sách ô liền kề ở cả hai phía. Vì vậy bộ lọc có thể tính ô mới là phù hợp cho SKU-MAM-11 dù ô C1-T1-02 đang có táo. Sau sửa, nối hai chiều khi thêm ô, dùng cùng quy tắc một bước theo dãy, tầng hoặc cột trong cùng khu như ô mẫu. Ô mới vẫn hiển thị và phù hợp với táo, nhưng bị loại với gia vị có mùi; khi kiểm tra lại ở bước quét, lô tương kỵ bị chặn trước khi cộng tồn.
 - NFR-MIS-06 và FR-MIS-07/08: trên bản cô lập, 10 vai trò không phải quản trị đều bị từ chối khi thêm ô, sửa sức chứa hoặc sửa dải nhiệt; ba thao tác hợp lệ của quản trị có bản ghi nhật ký tương ứng. Dùng thư viện QR thật, giải mã số thành công một tem lô mới và một tem vị trí mới, mở đúng thẻ thông tin; chưa kiểm máy quét hay máy in vật lý.
+
+### Hồi quy 10/12/2026, 00:00 ICT: QC ngoài dải không cho tách phần đạt
+- FR-IN-05/06/08: nền `aacb409` nhận lô sữa 450 kg chuẩn 0–4°C; nhập -0,1°C, 4,1°C hoặc 5°C và đánh dấu 50 kg lỗi cục bộ thì vẫn gắn 400 kg còn lại là đạt. Sau sửa, một phép đo lõi ngoài dải cách ly toàn bộ 450 kg, giữ nguyên khối lượng thực nhận và ghi nhật ký; gợi ý cất bị chặn, tồn không tăng. Nếu Quản lý cho tái kiểm và NV QC đo 2°C đạt, lô đủ 450 kg mới được tiếp tục.
+- FR-IN-07: ở đúng 0°C hoặc 4°C, bao bì lỗi cục bộ 50 kg vẫn giữ phần đạt 400 kg theo quy trình cũ. Ca thất bại và ca đúng dùng dữ liệu thử cô lập; không ghi kho công khai.

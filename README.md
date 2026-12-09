@@ -366,7 +366,7 @@ Trên bản riêng, chọn **NV nhận hàng → Nhập hàng → Import ASN (.c
 - Mã hàng không khớp sẽ bị từ chối; chênh lệch khối lượng được ghi nhận để kiểm tra.
 - Không thể đối chiếu nhận lại lô đã cất. Vào **Tồn kho** để tra lô đã hoàn tất.
 - **NV QC → Nhập hàng → Kiểm tra QC** trên dashboard đầy đủ: ghi nhiệt độ lõi và bao bì. Số đo ngoài phạm vi nhập hợp lý (-50°C đến 50°C) phải nhập lại; số đo hợp lý nhưng ngoài dải chuẩn của mặt hàng là kết quả không đạt, không được sửa thành số đẹp để qua bước.
-- Lô không đạt bị cách ly để Quản lý kho xử lý. Đối với lỗi một phần, phần đạt có thể được tách để cất kho theo kết quả QC.
+- Nếu nhiệt độ lõi ngoài dải chuẩn, cách ly cả lô để Quản lý kho xử lý; không tách phần đạt từ một phép đo nhiệt không đạt. Nếu nhiệt độ đúng chuẩn và lỗi bao bì chỉ ở một phần, ghi khối lượng phần lỗi để phần đạt có thể được cất kho.
 
 ### 8.4 Gợi ý và xác nhận Putaway
 

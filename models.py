@@ -921,9 +921,11 @@ class FrostFlowStore:
         # Failed QC -> FR-IN-07 & FR-IN-08
         asn.qc_result = "Không đạt"
         asn.defect_type = defect_type or ("Vượt ngưỡng nhiệt độ" if not temp_ok else "Hư hỏng bao bì")
-        asn.defect_scope = defect_scope
         total_rec = asn.received_weight_kg or asn.expected_weight_kg
-        if defect_scope == "cuc_bo" and 0 < defect_weight_kg < total_rec:
+        # One core temperature applies to this receiving lot; a local packaging
+        # defect cannot turn a failed temperature check into a passing portion.
+        if temp_ok and defect_scope == "cuc_bo" and 0 < defect_weight_kg < total_rec:
+            asn.defect_scope = "cuc_bo"
             asn.defect_weight_kg = defect_weight_kg
             asn.received_weight_kg = round(total_rec - defect_weight_kg, 1)
             asn.status = "qc_passed"  # passing portion continues to Putaway
@@ -931,6 +933,7 @@ class FrostFlowStore:
             self.log_audit(user, "Inbound", "QC Lỗi cục bộ & Tách lô (FR-IN-07)", asn.lot_code, asn.defect_note)
             return {"status": "partial_passed", "asn": asdict(asn)}
         else:
+            asn.defect_scope = "toan_phan"
             asn.defect_weight_kg = total_rec
             asn.defect_note = defect_note or f"Toàn phần không đạt: {asn.defect_type}"
             asn.status = "quarantined"
