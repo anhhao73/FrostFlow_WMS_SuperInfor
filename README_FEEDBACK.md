@@ -302,3 +302,7 @@ Tất cả 11 vai trò đăng nhập đúng tên trên desktop và mobile. Đăn
 ### Hồi quy 10/12/2026, 00:00 ICT: QC ngoài dải không cho tách phần đạt
 - FR-IN-05/06/08: nền `aacb409` nhận lô sữa 450 kg chuẩn 0–4°C; nhập -0,1°C, 4,1°C hoặc 5°C và đánh dấu 50 kg lỗi cục bộ thì vẫn gắn 400 kg còn lại là đạt. Sau sửa, một phép đo lõi ngoài dải cách ly toàn bộ 450 kg, giữ nguyên khối lượng thực nhận và ghi nhật ký; gợi ý cất bị chặn, tồn không tăng. Nếu Quản lý cho tái kiểm và NV QC đo 2°C đạt, lô đủ 450 kg mới được tiếp tục.
 - FR-IN-07: ở đúng 0°C hoặc 4°C, bao bì lỗi cục bộ 50 kg vẫn giữ phần đạt 400 kg theo quy trình cũ. Ca thất bại và ca đúng dùng dữ liệu thử cô lập; không ghi kho công khai.
+
+### Hồi quy 10/12/2026, 05:00 ICT: nhận hàng theo khối lượng lẻ
+- FR-IN-03/04 và NFR-IN-04: nền `874563a` chặn nút đối chiếu ở phía trình duyệt khi nhập khối lượng hợp lệ 0,5 kg, mặc dù ASN đã ghi đúng khối lượng dự kiến. Biểu mẫu đối chiếu trên desktop, mobile đầy đủ và mobile thao tác nhanh dùng cùng cách đọc số thập phân sau sửa; 0, số âm và bỏ trống đều hiện lỗi tại ô khối lượng, không gửi kết quả.
+- Chromium trên dữ liệu cô lập: 0,5/0,5 kg và 20/20 kg chuyển đúng sang chờ QC; 19,5/20 kg được ghi chênh lệch. Tải lại giữ kết quả. Ba lô 0,5 kg qua QC 2°C và cất hàng, mỗi lô ghi đúng 0,5 kg vào tồn. Màn thao tác nhanh dùng dấu phẩy trong phép thử. Chưa kiểm bàn phím/thiết bị quét vật lý; không ghi dữ liệu kho công khai.

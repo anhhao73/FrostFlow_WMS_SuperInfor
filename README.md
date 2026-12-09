@@ -362,7 +362,7 @@ Trên bản riêng, chọn **NV nhận hàng → Nhập hàng → Import ASN (.c
 ### 8.3 Tiếp nhận và QC
 
 - Chọn ASN đang chờ nhận.
-- Nhập/scan mã ASN hoặc mã lô và khối lượng thực nhận.
+- Nhập hoặc quét mã ASN/mã lô, rồi nhập khối lượng thực nhận lớn hơn 0. Cả màn đầy đủ và màn thao tác nhanh đều nhận số lẻ như `0,5` hoặc `0.5` kg; để trống, nhập 0 hoặc số âm thì phải nhập lại ở ô khối lượng.
 - Mã hàng không khớp sẽ bị từ chối; chênh lệch khối lượng được ghi nhận để kiểm tra.
 - Không thể đối chiếu nhận lại lô đã cất. Vào **Tồn kho** để tra lô đã hoàn tất.
 - **NV QC → Nhập hàng → Kiểm tra QC** trên dashboard đầy đủ: ghi nhiệt độ lõi và bao bì. Số đo ngoài phạm vi nhập hợp lý (-50°C đến 50°C) phải nhập lại; số đo hợp lý nhưng ngoài dải chuẩn của mặt hàng là kết quả không đạt, không được sửa thành số đẹp để qua bước.

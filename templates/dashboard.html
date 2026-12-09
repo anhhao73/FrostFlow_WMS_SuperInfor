@@ -255,7 +255,7 @@
               <div class="section-header">
                 <h3>2. Quét mã &amp; Đối chiếu thực nhận (FR-IN-03/04)</h3>
               </div>
-              <form id="match-form" style="display: flex; flex-direction: column; gap: 10px;">
+              <form id="match-form" novalidate style="display: flex; flex-direction: column; gap: 10px;">
                 <div class="form-grid">
                   <div class="field">
                     <label>Quét QR / Nhập tay Mã Lô hoặc ASN</label>
@@ -267,7 +267,7 @@
                   </div>
                   <div class="field">
                     <label>Khối lượng thực nhận (kg)</label>
-                    <input type="number" id="match-weight" value="600" min="1" required />
+                    <input type="text" inputmode="decimal" id="match-weight" value="600" required />
                   </div>
                   <div class="field">
                     <label>Ghi chú chênh lệch</label>
