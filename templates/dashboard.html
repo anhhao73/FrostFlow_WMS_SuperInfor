@@ -3,17 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    // iPadOS can identify itself as a Mac; respect explicit /mobile and /desktop links.
+    if (location.pathname === '/' && navigator.maxTouchPoints > 1 && /\bMacintosh\b/.test(navigator.userAgent)) {
+      location.replace('/mobile' + location.search + location.hash);
+    }
+  </script>
   <title>FrostFlow WMS — Hệ thống Quản lý Kho lạnh Thực phẩm</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261207-responsive" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261209-device-layout" />
+  <link rel="stylesheet" href="/static/dashboard-compact.css?v=20261209-device-layout" media="{{compact_media}}" />
 </head>
-<body class="dashboard-page">
+<body class="dashboard-page" data-layout="{{dashboard_mode}}">
   <div class="topbar-actions">
     <div id="live-clock" class="badge badge-primary mono" style="padding: 7px 12px; font-size: 12px;">--/--/---- --:--:--</div>
-    <a class="btn topbar-mobile" href="/mobile" target="_blank" rel="noopener" aria-label="Mở giao diện mobile" title="Mở giao diện mobile">
-      <span aria-hidden="true">📱</span>
+    <a class="btn topbar-mobile" href="{{switch_url}}" aria-label="{{switch_label}}" title="{{switch_label}}">
+      <span aria-hidden="true">{{switch_icon}}</span>
     </a>
     <select class="language-picker topbar-language" data-language-picker aria-label="Ngôn ngữ" title="Ngôn ngữ">
       <option value="vi" aria-label="Tiếng Việt">VI</option>
@@ -752,7 +759,7 @@
   <script src="/static/i18n-workflows.js?v=20261208-inbound"></script>
   <script src="/static/i18n-staff.js?v=20261207-staff-locales"></script>
   <script src="/static/i18n-profile.js?v=20261208-profile"></script>
-  <script src="/static/i18n.js?v=20261209-demo-all-roles"></script>
+  <script src="/static/i18n.js?v=20261209-device-layout"></script>
   <script src="/static/input-validation.js?v=20261207-retry"></script>
   <script src="/static/i18n-customers.js?v=20261207-audit"></script>
   <script src="/static/i18n-audit.js?v=20261209-vi-labels"></script>

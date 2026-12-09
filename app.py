@@ -13,6 +13,7 @@ import logging
 from io import BytesIO, StringIO
 import os
 from pathlib import Path
+import re
 import socket
 from typing import Optional
 
@@ -21,7 +22,7 @@ from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, JSONResponse, Response
+from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 import uvicorn
@@ -64,9 +65,37 @@ def _sync_base_url(request: Request) -> None:
 # ---------------------------------------------------------------------------
 # Pages
 # ---------------------------------------------------------------------------
-async def dashboard_page(request: Request) -> HTMLResponse:
+TOUCH_DEVICE_UA = re.compile(r"android|iphone|ipad|ipod|mobile|silk|kindle|opera mini|opera mobi", re.I)
+
+
+async def dashboard_page(request: Request) -> Response:
     _sync_base_url(request)
-    return HTMLResponse((TEMPLATES_DIR / "dashboard.html").read_text(encoding="utf-8"))
+    path = request.url.path
+    headers = {"Cache-Control": "no-store"}
+    if path == "/":
+        headers["Vary"] = "User-Agent, Sec-CH-UA-Mobile"
+        if (
+            request.headers.get("sec-ch-ua-mobile") == "?1"
+            or TOUCH_DEVICE_UA.search(request.headers.get("user-agent", ""))
+        ):
+            suffix = f"?{request.url.query}" if request.url.query else ""
+            return RedirectResponse("/mobile" + suffix, status_code=302, headers=headers)
+
+    is_mobile = path == "/mobile"
+    attributes = {
+        "dashboard_mode": "mobile" if is_mobile else "desktop",
+        "compact_media": "screen" if is_mobile else "screen and (max-width: 860px)",
+        "switch_url": "/desktop" if is_mobile else "/mobile",
+        "switch_label": "Mở giao diện máy tính" if is_mobile else "Mở giao diện mobile",
+        "switch_icon": "🖥️" if is_mobile else "📱",
+    }
+    if path == "/desktop":
+        # Respect the explicit override even when opened on a phone.
+        attributes["compact_media"] = "not all"
+    template = (TEMPLATES_DIR / "dashboard.html").read_text(encoding="utf-8")
+    for key, value in attributes.items():
+        template = template.replace("{{" + key + "}}", value)
+    return HTMLResponse(template, headers=headers)
 
 
 async def mobile_staff_page(request: Request) -> HTMLResponse:
@@ -981,6 +1010,7 @@ async def _expiry_scan_loop() -> None:
 
 routes = [
     Route("/", dashboard_page),
+    Route("/desktop", dashboard_page),
     Route("/mobile", dashboard_page),
     Route("/mobile/staff", mobile_staff_page),
     Route("/qr", qr_info_page),

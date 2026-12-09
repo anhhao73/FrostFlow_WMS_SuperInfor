@@ -87,6 +87,7 @@ const labels = [
   ['Khối lượng đặt (kg)', 'Requested weight (kg)', '요청 중량 (kg)', '注文重量 (kg)', '申请重量 (kg)'],
   ['Email / SĐT nhận thông báo', 'Notification email / phone', '알림 이메일 / 전화번호', '通知先メール / 電話番号', '通知邮箱 / 电话'],
   ["FrostFlow WMS — Hệ thống Quản lý Kho lạnh Thực phẩm", "FrostFlow WMS — Cold storage management", "FrostFlow WMS — 식품 저온 창고 관리", "FrostFlow WMS — 食品低温倉庫管理", "FrostFlow WMS — 食品冷库管理"],
+  ["Mở giao diện máy tính", "Open desktop dashboard", "데스크톱 대시보드 열기", "デスクトップ画面を開く", "打开桌面端仪表板"],
   ["Mở giao diện mobile", "Open mobile dashboard", "모바일 대시보드 열기", "モバイル画面を開く", "打开移动端仪表板"],
   ["Hệ thống Quản lý Kho lạnh Thực phẩm — Đăng nhập phân quyền (RBAC)", "Cold storage management — role-based sign-in (RBAC)", "식품 저온 창고 관리 — 역할 기반 로그인 (RBAC)", "食品低温倉庫管理 — ロール別ログイン (RBAC)", "食品冷库管理 — 角色登录（RBAC）"],
   ["Chọn tài khoản demo:", "Choose a demo account:", "데모 계정 선택:", "デモアカウントを選択：", "选择演示账户："],

@@ -65,9 +65,11 @@ Các mục tiêu chính:
 
 | Màn hình | Địa chỉ demo trên Render | Khi nào dùng |
 |---|---|---|
-| Dashboard | [Mở web](https://cold-storage-app-rnop.onrender.com/) | Dùng màn hình đầy đủ để xem tổng quan và thực hiện nghiệp vụ theo vai trò. |
+| Dashboard máy tính | [Mở giao diện máy tính](https://cold-storage-app-rnop.onrender.com/desktop) | Dùng màn hình đầy đủ để xem tổng quan và thực hiện nghiệp vụ theo vai trò. |
 | Mobile đầy đủ | [Mở trên điện thoại](https://cold-storage-app-rnop.onrender.com/mobile) | Cùng các phân hệ và quyền như dashboard, bố cục thích ứng với màn hình nhỏ. |
 | Thao tác nhanh cho nhân viên | [Mở màn thao tác nhanh](https://cold-storage-app-rnop.onrender.com/mobile/staff) | Nhận hàng, ghi nhiệt độ và tình trạng bao bì QC, cất hàng, lấy hàng FEFO, kiểm kê và xác nhận điều chuyển nếu vai trò cho phép. |
+
+Dùng [link chung](https://cold-storage-app-rnop.onrender.com/) để web tự mở giao diện máy tính hoặc mobile theo thiết bị. Nút 📱 hoặc 🖥️ ở góc trên cho phép đổi giao diện trong cùng tab mà không cần đăng nhập lại. Link /mobile và /desktop mở đúng giao diện đã chọn.
 
 Cả ba đều chạy trong trình duyệt; không cần cài ứng dụng iOS/Android. Dùng **Mobile đầy đủ** khi cần ghi lỗi QC cục bộ, đóng gói, bàn giao, xem báo cáo hoặc quản trị. Địa chỉ dành cho bản tự chạy trên máy nằm ở [mục 6](#6-cài-đặt-và-khởi-chạy).
 
