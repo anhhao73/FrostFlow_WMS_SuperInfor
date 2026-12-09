@@ -64,7 +64,7 @@ const locales = {
          assert.match(li,/ketoan \(Kế toán kho\)/);
          const all=await p.evaluate(()=>['Auth','Inbound','Outbound','Inventory','MIS','Admin','MasterData','Hệ thống'].map(key=>auditT(key)));
          assert.deepEqual(all,['Xác thực','Nhập hàng','Xuất hàng','Tồn kho','Báo cáo và phân tích','Quản trị','Dữ liệu danh mục','Hệ thống']);
-         assert.match(await p.locator('#theme-toggle').innerText(),/Nền (sáng|tối)/);
+         assert.match(await p.locator('#theme-toggle').innerText(),/ (Sáng|Tối)$/);
          const labels=await p.locator('h3, th, label').allTextContents();
          for (const phrase of ['Sơ đồ nhiệt trực tiếp','Tồn kho an toàn (kg)','Lô FEFO và danh sách lấy hàng','Nhật ký thao tác bất biến'])
            assert.ok(labels.some(label=>label.includes(phrase)),phrase);

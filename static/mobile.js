@@ -134,17 +134,32 @@ document.querySelectorAll('.mobile-nav-item').forEach(btn => {
 
 // Login
 let mobileOneClickDemo = false;
+let staffAdminDemoAvailable = false;
+const staffLoginUser = document.getElementById('m-user');
+const staffLoginPassword = document.getElementById('m-pass');
+const staffCanSubmitAdminDemo = () => staffAdminDemoAvailable && staffLoginUser.value === 'admin';
+function updateStaffPasswordPrompt() {
+  const optional = staffCanSubmitAdminDemo();
+  staffLoginPassword.required = !optional;
+  if (optional) staffLoginPassword.placeholder = t('Để trống để vào demo');
+  else staffLoginPassword.removeAttribute('placeholder');
+}
+staffLoginUser.addEventListener('input', updateStaffPasswordPrompt);
+staffLoginUser.addEventListener('change', updateStaffPasswordPrompt);
 async function loadMobileDemo() {
   const res = await fetch('/api/demo-accounts');
   const { accounts, one_click_enabled } = await res.json();
   mobileOneClickDemo = one_click_enabled === true;
+  staffAdminDemoAvailable = mobileOneClickDemo && accounts.some(account => account.username === 'admin');
+  updateStaffPasswordPrompt();
   document.getElementById('m-demo-pills').innerHTML = accounts.map(a =>
     `<button type="button" class="demo-pill" onclick="mQuickLogin('${a.username}')">${t(a.role_label)}</button>`
   ).join('');
 }
 
 window.mQuickLogin = async function(u) {
-  document.getElementById('m-user').value = u;
+  staffLoginUser.value = u;
+  updateStaffPasswordPrompt();
   const password = document.getElementById('m-pass');
   password.value = '';
   if (mobileOneClickDemo) await mDoLogin(u);
@@ -169,7 +184,8 @@ async function mDoLogin(username, password) {
 
 document.getElementById('m-login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  await mDoLogin(document.getElementById('m-user').value, document.getElementById('m-pass').value);
+  const password = staffLoginPassword.value;
+  await mDoLogin(staffLoginUser.value, staffCanSubmitAdminDemo() && password === '' ? undefined : password);
 });
 
 async function loadMobileData() {

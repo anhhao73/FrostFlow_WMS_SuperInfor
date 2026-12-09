@@ -323,7 +323,7 @@ Các tài khoản demo dùng chung mật khẩu được cấu hình trên máy 
 | `ketoan` | Kế toán kho | Đặng Kế Toán |
 | `giamdoc` | Ban Giám đốc | Phan Giám Đốc |
 
-Trên Render công khai, nút chọn vai trò đăng nhập một chạm vào tài khoản demo, kể cả Quản trị viên. Ai có link đều có thể dùng các nút này; không đưa dữ liệu thật vào bản demo. Mật khẩu chỉ bảo vệ luồng nhập tay, không hạn chế nút demo đã bật. Tài khoản do người dùng tạo không tham gia đăng nhập một chạm.
+Trên Render công khai, nút chọn vai trò đăng nhập một chạm vào tài khoản demo, kể cả Quản trị viên. Với tài khoản mẫu `admin`, cũng có thể để trống ô mật khẩu và bấm nút đăng nhập thường khi chế độ demo một chạm đang bật. Mật khẩu không được điền sẵn; nếu đã nhập mật khẩu thì trình duyệt gửi yêu cầu đăng nhập thường. Ai có link đều có thể dùng các nút này; không đưa dữ liệu thật vào bản demo. Mật khẩu chỉ bảo vệ luồng nhập tay, không hạn chế nút demo đã bật. Tài khoản do người dùng tạo không tham gia đăng nhập một chạm.
 
 ### 7.2 Dữ liệu khởi tạo
 

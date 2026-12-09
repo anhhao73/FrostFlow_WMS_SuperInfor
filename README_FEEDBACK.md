@@ -270,3 +270,7 @@ Tất cả 11 vai trò đăng nhập đúng tên trên desktop và mobile. Đăn
 ### Hồi quy 09/12/2026, 05:00 ICT: mã phiếu xuất tự động
 - FR-OUT-01, trên nền `1bb0dfd`: cố định ứng viên sinh mã để tái hiện đơn thứ hai bị từ chối vì đụng `SO-2612-8D4`. Một ca riêng cho thấy ID nội bộ trùng có thể ghi đè đơn cũ dù mã phiếu khác nhau. Máy chủ nay chọn mã phiếu và ID còn trống trong cùng khóa tạo đơn. Mã tự cấp mới có dạng `SO-YYMM-XXXXXX`; mã cũ không đổi và mã nhập tay đã tồn tại vẫn bị từ chối.
 - FR-OUT-02: trên bản cô lập, hai đơn 10 kg dùng lần lượt 10 kg và 5 kg của lô gần hạn (ban đầu còn 15 kg), đơn sau lấy thêm 5 kg từ lô kế tiếp. Không trừ tồn khi mới tạo đơn; thiếu tồn không để lại đơn hay nhật ký dở. Chromium desktop và mobile 390×844 tạo và tải lại được hai đơn khác mã, mỗi đơn đã gán đủ 10 kg. Màn thao tác nhanh không có chức năng tạo đơn. Không ghi dữ liệu thử trên Render.
+
+### Hồi quy 09/12/2026: nhãn Sáng/Tối và đăng nhập quản trị demo
+- FR-MIS-17/NFR-MIS-08: trên dashboard, mobile đầy đủ và màn thao tác nhanh, nút đổi giao diện tiếng Việt chỉ ghi Sáng hoặc Tối. Khi bật đăng nhập demo một chạm, tài khoản mẫu `admin` để trống mật khẩu có thể bấm nút đăng nhập thường; yêu cầu demo chỉ chứa tên tài khoản. Không điền hay tải mật khẩu mẫu về trình duyệt.
+- Chromium cô lập: đã kiểm nút vai trò, gửi trống đối với `admin`, nhập mật khẩu sai vẫn dùng luồng thường, tài khoản khác vẫn yêu cầu mật khẩu khi dùng biểu mẫu và giao diện giữ ô bắt buộc nếu tắt demo.

@@ -57,6 +57,7 @@ const labels = [
   ['Tên đăng nhập', 'Username', '사용자 이름', 'ユーザー名', '用户名'],
   ['Đăng nhập demo một chạm không được bật.', 'One-click demo sign-in is disabled.', '원터치 데모 로그인이 꺼져 있습니다.', 'ワンタップのデモログインは無効です。', '未启用一键演示登录。'],
   ['Tài khoản demo không hợp lệ.', 'Invalid demo account.', '유효하지 않은 데모 계정입니다.', '無効なデモアカウントです。', '演示账户无效。'],
+  ['Để trống để vào demo', 'Leave blank for demo sign-in', '데모 로그인은 비워 두세요', 'デモログインは空欄のまま', '演示登录请留空'],
   ['Mật khẩu', 'Password', '비밀번호', 'パスワード', '密码'],
   ['↻ Làm mới', '↻ Refresh', '↻ 새로 고침', '↻ 更新', '↻ 刷新'],
   ['Nhận & QC', 'Receiving & QC', '입고 접수 및 품질 검사', '受入・品質検査', '收货与质检'],
@@ -375,8 +376,8 @@ const dictionary = new Map([...labels,
   ...(typeof staffLabels === 'undefined' ? [] : staffLabels),
 ].map(row => [row[0], row]));
 const viUiLabels = new Map(Object.entries({
-  Dark: 'Nền tối', Light: 'Nền sáng', Online: 'Trực tuyến', Offline: 'Ngoại tuyến',
-  '🌙 Dark': '🌙 Nền tối', '☀️ Light': '☀️ Nền sáng',
+  Dark: 'Tối', Light: 'Sáng', Online: 'Trực tuyến', Offline: 'Ngoại tuyến',
+  '🌙 Dark': '🌙 Tối', '☀️ Light': '☀️ Sáng',
   'Quản lý Nhập hàng (ASN → QC → Putaway)': 'Quản lý nhập hàng (ASN → QC → cất hàng)',
   'Danh sách Lô nhập kho (ASN -> QC -> Putaway)': 'Danh sách lô nhập kho (ASN → QC → cất hàng)',
   'Cấu hình trọng số Xếp hạng Putaway (FR-IN-10 — Tổng = 100%)': 'Cấu hình trọng số xếp hạng vị trí cất hàng (FR-IN-10, tổng 100%)',
