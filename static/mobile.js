@@ -302,6 +302,11 @@ function renderMobile() {
 }
 
 // Actions
+// Keyboard-wedge scanners may append Enter. Reading a code must not confirm a weight.
+document.getElementById('m-match-ref').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing) e.preventDefault();
+});
+
 document.getElementById('m-match-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const ref = document.getElementById('m-match-ref');
@@ -316,16 +321,17 @@ document.getElementById('m-match-form').addEventListener('submit', async (e) => 
   const value = window.frostDecimal(weight.value);
   if (!ref.value.trim()) return fail(ref, 'Nhập mã lô hoặc ASN.');
   if (!Number.isFinite(value) || value <= 0) return fail(weight, 'Nhập khối lượng thực nhận lớn hơn 0.');
+  const form = e.currentTarget;
   const payload = {asn_ref: ref.value.trim(), actual_sku: sku.value.trim(), actual_weight: value};
   if (isOffline) {
     const q = getOfflineQueue();
     q.push(payload);
     localStorage.setItem('frostflow_offline_queue', JSON.stringify(q));
     mToast('Đang Offline: Đã lưu tạm lượt quét nhận hàng vào máy!');
+    form.reset();
     renderOfflineQueue();
     return;
   }
-  const form = e.currentTarget;
   const submit = form.querySelector('button[type="submit"]');
   if (submit.disabled) return;
   submit.disabled = true;
@@ -336,6 +342,7 @@ document.getElementById('m-match-form').addEventListener('submit', async (e) => 
   } finally {
     submit.disabled = false;
   }
+  form.reset();
   mToast('Đối chiếu ASN thành công!');
   await loadMobileData();
 });

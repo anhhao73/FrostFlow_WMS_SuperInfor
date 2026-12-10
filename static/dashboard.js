@@ -792,7 +792,7 @@ function renderInbound() {
   document.getElementById('asn-tbody').innerHTML = appData.asns.map(a => {
     let actionHtml = '';
     if (a.status === 'pending_receive' && hasRole('admin', 'manager', 'receiver')) {
-      actionHtml = `<button class="btn btn-sm" onclick="fillMatch('${a.lot_code}', ${a.expected_weight_kg})">${escAttr(t('Đối chiếu nhận'))}</button>
+      actionHtml = `<button class="btn btn-sm" onclick="fillMatch('${a.lot_code}')">${escAttr(t('Đối chiếu nhận'))}</button>
                     <button class="btn btn-sm" onclick="reprintQR('${a.id}')">${t('In lại QR ({count})', {count:a.qr_reprint_count})}</button>`;
     } else if (['matched_wait_qc', 'discrepancy_wait_qc'].includes(a.status) && hasRole('qc')) {
       actionHtml = `<button class="btn btn-primary btn-sm" onclick="openQcModal('${a.id}')">${escAttr(t('Kiểm tra QC (FR-IN-05)'))}</button>`;
@@ -894,10 +894,11 @@ document.getElementById('asn-import-file').addEventListener('change', async (e) 
   await fetchDashboard();
 });
 
-window.fillMatch = function(lotCode, w) {
+window.fillMatch = function(lotCode) {
+  document.getElementById('match-form').reset();
   document.getElementById('match-ref').value = lotCode;
-  document.getElementById('match-weight').value = w;
-  document.getElementById('match-ref').focus();
+  document.getElementById('match-error').textContent = '';
+  document.getElementById('match-weight').focus();
 };
 
 window.reprintQR = async function(asnId) {
@@ -905,6 +906,11 @@ window.reprintQR = async function(asnId) {
   showQrLabel(res.qr_svg, res.lot_code, res.qr_content, res.qr_url);
   await fetchDashboard();
 };
+
+// Keyboard-wedge scanners may append Enter. Reading a code must not confirm a weight.
+document.getElementById('match-ref').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing) e.preventDefault();
+});
 
 document.getElementById('match-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -924,6 +930,7 @@ document.getElementById('match-form').addEventListener('submit', async (e) => {
       }),
     }));
   if (!res) return;
+  document.getElementById('match-form').reset();
   const note = res.asn.discrepancy_note;
   const summary = note === 'Khớp 100% ASN' ? t(note) : note;
   showToast(t('Đối chiếu hoàn tất: {note}', {note: summary}));
