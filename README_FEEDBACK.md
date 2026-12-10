@@ -314,3 +314,8 @@ Tất cả 11 vai trò đăng nhập đúng tên trên desktop và mobile. Đăn
 ### Hồi quy 10/12/2026, 15:00 ICT: bảo vệ FEFO khi lô qua hạn qua đêm
 - FR-INV-03/07, FR-OUT-02/05/09: trên nền `bd84355` và đồng hồ kho giả lập qua 00:00 ngày 13/12, nếu lượt quét HSD chưa chạy thì lô bò L04 đã quá hạn vẫn được gán cho đơn mới, vẫn quét lấy được cho đơn cũ, và một đơn đã ký/in vẫn có thể chốt xuất. Nếu quét hạn đã chạy thì các bước lấy và chốt đã bị chặn trước sửa. Không thử ghi trên Render.
 - Bản sửa đối chiếu trực tiếp HSD theo ngày kho Việt Nam ở ba bước. Đơn mới chọn L01 trong bộ mẫu; đơn cũ gán L04 bị chặn, không đổi số cân, trạng thái lưu, chữ ký hoặc số thông báo. L04 vẫn xuất được lúc 23:59:59 của chính ngày HSD, đúng 10 kg và một thông báo; không tự đổi lô cho đơn đã tạo. Lỗi quá hạn hiển thị mã lô theo ngôn ngữ đã chọn. Việc tự quét thật lúc nửa đêm và thiết bị quét vật lý không thuộc bằng chứng này.
+
+### Hồi quy 11/12/2026, 00:00 ICT: tạo phiếu xuất với khối lượng lẻ
+
+- FR-OUT-01/02: trên bản nền `28665d2`, tạo đơn 0,5 hoặc 10,5 kg không gửi yêu cầu từ hai màn đầy đủ dù nghiệp vụ nhận 0,5 kg và gán FEFO qua API. Đã thống nhất ô nhập với quy tắc sẵn có: số dương, đến 0,1 kg, dấu phẩy hoặc chấm. Dữ liệu trống, 0, âm, sai định dạng hoặc 0,55 kg báo tại ô và không tạo đơn.
+- Kiểm cô lập 5 ngôn ngữ × desktop/mobile: gán đúng lượng, chưa trừ tồn lúc tạo, tải lại còn đúng phiếu. Hai ca giao tiếng Việt 0,5/10,5 kg đi qua NV lấy, NV đóng gói, NV xuất: sai kg không mở ký, tải PDF được, chưa xác nhận in không chốt; chốt sau xác nhận in trừ đúng lượng, một thông báo giả lập, xác nhận lặp không trừ thêm. Chưa kiểm thiết bị hay in thật.

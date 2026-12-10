@@ -458,7 +458,7 @@
                 <div class="field"><label>Khách hàng</label><input type="text" id="ord-cust" placeholder="VD: Siêu thị Mega Market" required /></div>
                 <div class="field"><label>Email / SĐT nhận thông báo</label><input type="text" id="ord-contact" value="megamarket@example.vn" required /></div>
                 <div class="field"><label>Mã SKU</label><select id="ord-sku"></select></div>
-                <div class="field"><label>Khối lượng đặt (kg)</label><input type="number" id="ord-qty" value="300" min="1" required /></div>
+                <div class="field"><label for="ord-qty">Khối lượng đặt (kg)</label><input type="text" id="ord-qty" value="300" inputmode="decimal" aria-required="true" aria-describedby="ord-qty-error" /><p id="ord-qty-error" role="alert" style="color:var(--danger);font-size:13px;"></p></div>
                 <div class="field" style="display: flex; align-items: flex-end;">
                   <button type="submit" class="btn btn-primary" style="width: 100%;">Tạo đơn &amp; Gán FEFO</button>
                 </div>
@@ -757,12 +757,12 @@
   </dialog>
   <script src="/static/i18n-overview.js?v=20261209-feedback"></script>
   <script src="/static/i18n-workflows.js?v=20261208-inbound"></script>
-  <script src="/static/i18n-staff.js?v=20261210-fefo-expiry"></script>
+  <script src="/static/i18n-staff.js?v=20261211-order-decimal"></script>
   <script src="/static/i18n-profile.js?v=20261208-profile"></script>
   <script src="/static/i18n.js?v=20261210-fefo-expiry"></script>
   <script src="/static/input-validation.js?v=20261207-retry"></script>
   <script src="/static/i18n-customers.js?v=20261207-audit"></script>
   <script src="/static/i18n-audit.js?v=20261209-vi-labels"></script>
-  <script src="/static/dashboard.js?v=20261210-fefo-expiry"></script>
+  <script src="/static/dashboard.js?v=20261211-order-decimal"></script>
 </body>
 </html>

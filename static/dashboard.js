@@ -1355,15 +1355,22 @@ function renderOutbound() {
 
 document.getElementById('order-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const res = await api('/api/order/create', {
+  const weight = document.getElementById('ord-qty');
+  const error = document.getElementById('ord-qty-error');
+  const amount = window.frostDecimal(weight.value);
+  if (!Number.isFinite(amount) || amount <= 0 || Number(amount.toFixed(1)) !== amount) {
+    return fieldRetry(error, weight, 'Khối lượng đặt phải lớn hơn 0 và tối đa một chữ số thập phân.');
+  }
+  const res = await submitRetry(e.currentTarget, weight, error, () => api('/api/order/create', {
     method: 'POST',
     body: JSON.stringify({
       customer_name: document.getElementById('ord-cust').value,
       customer_contact: document.getElementById('ord-contact').value,
       sku_code: document.getElementById('ord-sku').value,
-      requested_weight_kg: document.getElementById('ord-qty').value,
+      requested_weight_kg: amount,
     }),
-  });
+  }));
+  if (!res) return;
   showToast(t('Đã tạo đơn {code} & tự động gán lô FEFO.', {code: res.order.order_code}));
   await fetchDashboard();
 });

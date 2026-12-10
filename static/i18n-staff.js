@@ -27,6 +27,7 @@ const staffLabels = [
   ["Nhập SL đếm", "Enter counted quantity", "실사 수량 입력", "実測数量を入力", "输入实盘数量"],
   ["Đã hoàn tất kiểm kê ca này.", "Stock counts for this shift are complete.", "현재 교대조의 재고 실사가 완료되었습니다.", "このシフトの棚卸しは完了しました。", "本班盘点已完成。"],
   ["Nhập mã lô hoặc ASN.", "Enter a lot or ASN code.", "로트 또는 ASN 코드를 입력하세요.", "ロットまたはASNコードを入力してください。", "请输入批次或 ASN 编码。"],
+  ["Khối lượng đặt phải lớn hơn 0 và tối đa một chữ số thập phân.", "Enter an order weight greater than 0 with at most one decimal place.", "주문 중량은 0보다 커야 하며 소수점 첫째 자리까지만 입력할 수 있습니다.", "注文重量は0より大きい値を、小数第1位まで入力してください。", "订单重量必须大于 0，且最多保留一位小数。"],
   ["Nhập khối lượng thực nhận lớn hơn 0.", "Enter a received weight greater than 0.", "실제 입고 중량에 0보다 큰 값을 입력하세요.", "実受入重量には0より大きい値を入力してください。", "请输入大于 0 的实收重量。"],
   ["Đang Offline: Đã lưu tạm lượt quét nhận hàng vào máy!", "Offline: The receiving scan was saved on this device.", "오프라인: 입고 스캔을 이 기기에 임시 저장했습니다.", "オフライン：受入スキャンをこの端末に一時保存しました。", "离线：收货扫码已临时保存在此设备。"],
   ["Chưa lưu được kết quả. Vui lòng thử lại.", "Couldn't save the result. Please try again.", "결과를 저장하지 못했습니다. 다시 시도하세요.", "結果を保存できませんでした。もう一度お試しください。", "未能保存结果。请重试。"],
