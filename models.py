@@ -1622,6 +1622,14 @@ class FrostFlowStore:
             raise
         return asdict(order)
 
+    @staticmethod
+    def _outbound_lot_status(lot: InventoryLot, today: date) -> str:
+        # A delayed expiry scan must not make a past-date lot eligible for export.
+        # The printed expiry date itself remains inclusive.
+        if lot.status in {"normal", "near_expiry"} and date.fromisoformat(lot.expiry_date) < today:
+            return "expired"
+        return lot.status
+
     def assign_fefo(self, user: Optional[UserAccount], order_id: str) -> dict:
         """FR-OUT-02: Filter available lots (exclude expired/quarantined/locked bins) and sort earliest expiry first."""
         with self._global_lock:
@@ -1637,10 +1645,11 @@ class FrostFlowStore:
                         reserved_by_lot[ln["lot_id"]] = reserved_by_lot.get(ln["lot_id"], 0.0) + float(ln.get("take_kg", 0.0))
 
             available = []
+            today = warehouse_now().date()
             for lt in self.lots.values():
                 if (
                     lt.sku_code == order.sku_code
-                    and lt.status in {"normal", "near_expiry"}
+                    and self._outbound_lot_status(lt, today) in {"normal", "near_expiry"}
                     and self.bins[lt.bin_id].status != "quarantine"
                 ):
                     free_kg = round(lt.weight_kg - reserved_by_lot.get(lt.id, 0.0), 1)
@@ -1752,9 +1761,12 @@ class FrostFlowStore:
         code = _extract_qr_identifier(scanned_lot_code).strip().upper()
         # Check if scanned lot is expired or quarantined
         lot_obj = next((lt for lt in self.lots.values() if lt.lot_code == code), None)
-        if lot_obj and lot_obj.status in {"expired", "quarantined"}:
+        lot_status = self._outbound_lot_status(lot_obj, warehouse_now().date()) if lot_obj else None
+        if lot_status in {"expired", "quarantined"}:
             self.log_audit(user, "Outbound", "Chặn lấy hàng Hết hạn/Cách ly (FR-INV-07)", code, f"Đơn {order.order_code}")
-            raise ValueError(f"CẢNH BÁO ĐỎ (FR-INV-07): Lô {code} đang ở trạng thái '{lot_obj.status}'! Tuyệt đối không xuất.")
+            if lot_status == "expired":
+                raise ValueError(f"Lô {code} đã hết hạn. Không thể lấy hàng hoặc chốt xuất (FR-INV-07).")
+            raise ValueError(f"CẢNH BÁO ĐỎ (FR-INV-07): Lô {code} đang ở trạng thái '{lot_status}'! Tuyệt đối không xuất.")
 
         if code != next_line["lot_code"]:
             self.log_audit(user, "Outbound", "Cảnh báo quét sai lô FEFO (FR-INV-07)", order.order_code, f"Quét {code}, kỳ vọng FEFO {next_line['lot_code']}")
@@ -1849,9 +1861,13 @@ class FrostFlowStore:
             raise ValueError("Cần xác nhận đã in biên bản bàn giao trước khi chốt xuất (FR-OUT-09).")
 
         # Pre-validate all lots before deducting any stock (atomic check)
+        today = warehouse_now().date()
         for ln in order.assigned_lots:
             lot = self.lots.get(ln["lot_id"])
-            if not lot or lot.status not in {"normal", "near_expiry"} or self.bins[lot.bin_id].status == "quarantine" or lot.weight_kg < ln["take_kg"] - 1e-6:
+            lot_status = self._outbound_lot_status(lot, today) if lot else None
+            if lot_status == "expired":
+                raise ValueError(f"Lô {lot.lot_code} đã hết hạn. Không thể lấy hàng hoặc chốt xuất (FR-INV-07).")
+            if not lot or lot_status not in {"normal", "near_expiry"} or self.bins[lot.bin_id].status == "quarantine" or lot.weight_kg < ln["take_kg"] - 1e-6:
                 raise ValueError(f"Lô {ln.get('lot_code', ln.get('lot_id'))} không đủ tồn khả dụng để xuất, đã hoàn tác giao dịch.")
 
         # Inventory updates also refresh expiry and bin statuses and append audit entries.

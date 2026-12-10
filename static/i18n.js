@@ -424,6 +424,8 @@ function workflowErrorText(message) {
         'Chênh lệch {percent}% (>10%)! Bắt buộc nhập lý do nghi vấn (FR-INV-10).'],
       [/^Sai vị trí gợi ý! Hệ thống đã giữ chỗ ô (?<expected>[^,]+), bạn vừa quét (?<actual>[^.]+)\. Vui lòng quét đúng ô (?<required>[^ ]+) hoặc hủy để gợi ý lại\.$/,
         'Sai vị trí gợi ý! Hệ thống đã giữ chỗ ô {expected}, bạn vừa quét {actual}. Vui lòng quét đúng ô {required} hoặc hủy để gợi ý lại.'],
+      [/^Lô (?<lot>\S+) đã hết hạn\. Không thể lấy hàng hoặc chốt xuất \(FR-INV-07\)\.$/,
+        'Lô {lot} đã hết hạn. Không thể lấy hàng hoặc chốt xuất (FR-INV-07).'],
       [/^SAI LÔ FEFO \(FR-INV-07\): Bạn vừa quét '(?<code>.*)', hệ thống yêu cầu lấy đúng lô FEFO '(?<lot>[^']+)' tại ô (?<bin>[^ ]+) \(Tầng (?<level>\d+)\)!$/,
         "SAI LÔ FEFO (FR-INV-07): Bạn vừa quét '{code}', hệ thống yêu cầu lấy đúng lô FEFO '{lot}' tại ô {bin} (Tầng {level})!"],
     ];

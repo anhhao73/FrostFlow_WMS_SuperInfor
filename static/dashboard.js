@@ -1510,7 +1510,9 @@ window.confirmHandoverPrint = async function(oid) {
 };
 
 window.shipOrder = async function(oid) {
-  await api('/api/order/ship', { method: 'POST', body: JSON.stringify({ order_id: oid }) });
+  try {
+    await api('/api/order/ship', { method: 'POST', body: JSON.stringify({ order_id: oid }) });
+  } catch (_) { return; }
   showToast('Đã xác nhận xuất kho, trừ tồn & gửi Email/SMS thông báo khách hàng (FR-OUT-08/09)!');
   await fetchDashboard();
 };
