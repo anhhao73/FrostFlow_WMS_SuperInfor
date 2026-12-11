@@ -129,7 +129,7 @@ Các mã QR có thể chứa đường dẫn tra cứu dựa trên địa chỉ 
 - Xác nhận lấy hàng bằng mã lô; hệ thống chặn lô không đúng thứ tự FEFO hoặc lô hết hạn/cách ly.
 - Xác nhận đóng gói, tạo mã vận đơn và nội dung QR.
 - Kiểm đủ khối lượng của đơn trước khi mở bước ký xác nhận bàn giao.
-- Người có quyền xác nhận đã in biên bản đã ký, sau đó mới chốt xuất kho. Chỉ khi chốt xuất, hệ thống mới trừ tồn và ghi thông báo mô phỏng.
+- Người có quyền xác nhận đã in biên bản đã ký, sau đó mới chốt xuất kho. Chỉ khi chốt xuất, hệ thống mới trừ tồn và ghi thông báo mô phỏng. Lô vẫn được tính trong số lượng trên kệ nếu còn 0,1 kg; lô hết khối lượng khi còn 0 kg. Điều kiện hạn dùng, cách ly và cấp phát vẫn được kiểm riêng.
 
 ### 3.4 Dashboard, Heatmap và cảnh báo
 

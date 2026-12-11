@@ -1318,14 +1318,14 @@ class FrostFlowStore:
                     cur.weight_kg = round(max(0.0, cur.weight_kg - delta_kg), 1)
                     cur.volume_m3 = round(max(0.0, cur.volume_m3 * (1.0 - ratio)), 2)
                     cur.pallets = max(0, round(cur.pallets * (1.0 - ratio)))
-                    if cur.weight_kg <= 0.1:
+                    if cur.weight_kg == 0.0:
                         cur.status = "inactive"
                 elif tx_type == "ADJUST":
                     cur = self.lots[lot.id]
                     if delta_kg < 0:
                         raise ValueError("Số lượng tồn sau điều chỉnh không thể âm.")
                     cur.weight_kg = round(delta_kg, 1)
-                    if cur.weight_kg <= 0.1:
+                    if cur.weight_kg == 0.0:
                         cur.status = "inactive"
 
                 self.run_expiry_scan(user=None, log_it=False)

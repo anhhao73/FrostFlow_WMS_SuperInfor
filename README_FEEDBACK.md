@@ -1,5 +1,11 @@
 # Kiểm thử nghiệm thu FrostFlow WMS
 
+## Lượt 00:00 ngày 12/12/2026 (giờ Việt Nam)
+
+- Bản nền `13709a0`. FR-INV-04, FR-OUT-02/09: sau khi chốt xuất 1.099,9 kg của lô 1.100 kg, bản cũ gắn lô còn 0,1 kg là không hoạt động, khiến số trên kệ và khả dụng mất 0,1 kg. Điều chỉnh kiểm kê về 0,1 kg cũng gặp lỗi.
+- Tại bản thử sạch, xuất lần một giữ đúng 0,1 kg trên ô và đưa tổng khả dụng về 1.250,1 kg (gồm 1.250 kg lô còn lại). Đơn tiếp theo 0,1 kg lấy đúng lô cũ theo FEFO. Khi xuất hết, lô về 0 kg và không còn xuất; tổng khả dụng 1.250 kg. Thử chốt lại không cộng thông báo hay trừ tồn lần hai. Hồi quy trên desktop và mobile đầy đủ; không thử ghi dữ liệu thật.
+
+
 ## Lượt 22:30 ngày 11/12/2026 (giờ Việt Nam)
 
 - Bản nền: `677cba7`. FR-IN-11/12: mở lại gợi ý cùng ASN trong thời hạn từng chuyển ô và khởi động lại thời gian giữ (mẫu 50 kg táo từ C1-T2-02 sang C2-T1-02). Nay giữ ô đã cấp nếu vẫn hợp lệ và giữ nguyên mốc hết hạn; không tạo giữ chỗ trùng cho lô khác, không cộng tồn khi gợi ý.
