@@ -1191,12 +1191,64 @@ function renderInventoryRows(rows) {
         <td><span class="badge badge-primary">${r.bin_id}</span><div style="font-size:11px;color:var(--text-muted);">${t('Khu {zone} • Dãy {row} • Tầng {level}', {zone:r.zone_id, row:r.row_num, level:r.level_num})}</div></td>
         <td><strong>${r.weight_kg} kg</strong><div style="font-size:11px;color:var(--text-muted);">${r.volume_m3} m³ • ${t('Lưu {days} ngày', {days:r.days_in_storage})}</div></td>
         <td>${r.expiry_date}<div style="font-size:11px;color:var(--text-muted);">${t('Còn {days} ngày', {days:r.days_to_expiry})}</div></td>
-        <td><span class="badge ${stBadge}">${statusLabel(r.status)}</span> ${r.bin_quarantined ? `<span class="badge badge-purple">${t('Ô Cách ly')}</span>` : ''}</td>
-        <td><button class="btn btn-sm" onclick="openBinModal('${r.bin_id}')">${escAttr(t('Chi tiết ô'))}</button></td>
+        <td><span class="badge ${stBadge}">${statusLabel(r.status)}</span> ${r.bin_quarantined ? `<span class="badge badge-purple">${t('Ô Cách ly')}</span>` : ''}
+          ${r.allocation_disabled ? `<span class="badge badge-warning">${escAttr(t('Đang ngừng cấp phát'))}</span>` : ''}</td>
+        <td><button class="btn btn-sm" onclick="openBinModal('${r.bin_id}')">${escAttr(t('Chi tiết ô'))}</button>
+          ${hasRole('admin','manager') ? `<button class="btn btn-sm" onclick="openLotMaster('${r.id}')">${escAttr(t('Sửa thông tin lô'))}</button>` : ''}</td>
       </tr>
     `;
   }).join('');
 }
+
+window.openLotMaster = function(lotId) {
+  const lot = appData?.inventory.find(r => r.id === lotId);
+  if (!lot || !hasRole('admin','manager')) return;
+  const modal = document.getElementById('modal-backdrop');
+  document.getElementById('modal-title').textContent = t('Sửa thông tin lô') + ' · ' + lot.lot_code;
+  document.getElementById('modal-body').innerHTML = `
+    <form id="lot-master-form" class="form-grid" novalidate>
+      <div class="field"><label for="lot-master-exp">${escAttr(t('Hạn sử dụng'))}</label>
+        <input id="lot-master-exp" type="date" value="${escAttr(lot.expiry_date)}"></div>
+      <div class="field"><label for="lot-master-supplier">${escAttr(t('Nhà cung cấp'))}</label>
+        <input id="lot-master-supplier" type="text" value="${escAttr(lot.supplier)}"></div>
+      <p id="lot-master-error" role="alert" style="color:var(--danger)"></p>
+      <button class="btn btn-primary" type="submit">${escAttr(t('Lưu thông tin lô'))}</button>
+      <button class="btn" id="lot-master-allocation" type="button">${escAttr(t(lot.allocation_disabled ? 'Mở cấp phát cho đơn mới' : 'Ngừng cấp phát cho đơn mới'))}</button>
+    </form>`;
+  const form = document.getElementById('lot-master-form');
+  const error = document.getElementById('lot-master-error');
+  const expiry = document.getElementById('lot-master-exp');
+  const supplier = document.getElementById('lot-master-supplier');
+  const set = document.getElementById('lot-master-allocation');
+  async function change(path, payload) {
+    if (form.dataset.saving) return;
+    form.dataset.saving = '1';
+    error.textContent = '';
+    const buttons = Array.from(form.querySelectorAll('button'));
+    buttons.forEach(btn => {btn.disabled = true;});
+    try {
+      await api(path,{method:'POST',body:JSON.stringify({lot_id:lot.id,...payload})});
+    } catch (err) {
+      error.textContent = t(err.message);
+      return;
+    } finally {
+      delete form.dataset.saving;
+      buttons.forEach(btn => {btn.disabled = false;});
+    }
+    modal.classList.remove('open');
+    showToast('Đã cập nhật lô hàng.');
+    await fetchDashboard();
+  }
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    change('/api/lot/update',{expiry_date:expiry.value,supplier:supplier.value});
+  });
+  set.addEventListener('click', () => {
+    if (!window.confirm(t('Đổi quyền cấp phát cho đơn mới? Tồn thực tế vẫn giữ nguyên.'))) return;
+    change('/api/lot/allocation',{disabled:!lot.allocation_disabled});
+  });
+  modal.classList.add('open');
+};
 
 let inventorySearchVersion = 0;
 document.getElementById('inv-search').addEventListener('input', async () => {

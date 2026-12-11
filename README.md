@@ -386,9 +386,12 @@ Trọng số mặc định của thuật toán gợi ý là cân bằng tải 40
 
 ### 8.6 Kiểm kê, điều chuyển và hủy hàng
 
+- Danh sách kiểm kê ABC được tạo vào đầu ca **06:00, 14:00 và 22:00 giờ Việt Nam** khi ứng dụng đang hoạt động. **Tạo ngay** vẫn dùng được. Lô đã có nhiệm vụ chờ đếm hoặc chờ duyệt không được tạo trùng. Khi Render Free ngủ hoặc dịch vụ đã tắt, không bảo đảm chạy đúng giờ; có thể dùng **Tạo ngay** sau khi truy cập lại.
+
 - Tạo nhiệm vụ kiểm kê; ưu tiên được xác định theo lớp ABC của SKU.
 - Nhập khối lượng đếm được và mã vị trí; nếu có chênh lệch, ghi lý do khi được yêu cầu.
 - Quản lý/Admin duyệt phiếu chênh lệch trước khi điều chỉnh tồn. Nếu lô đã đổi vị trí hoặc số lượng sau khi đếm, không dùng phiếu cũ để ghi đè.
+- Trên bản riêng, **Quản lý kho/Quản trị viên → Tồn kho → Sửa thông tin lô** để sửa nhà cung cấp hoặc hạn sử dụng. **Ngừng cấp phát cho đơn mới** giữ nguyên số kg và chỗ chiếm kệ, nhưng FEFO không chọn lô đó cho đơn mới. Không ngừng cấp phát hoặc đổi hạn khi lô đang giữ cho đơn xuất hay đang điều chuyển. **Mở cấp phát cho đơn mới** không bỏ qua các điều kiện hết hạn hoặc cách ly. Tạo lô mới qua luồng nhập, QC và xác nhận cất hàng.
 - Quản lý kho lập lệnh điều chuyển tới vị trí hợp lệ. Khi xác nhận trên màn thao tác nhanh, nhập đúng mã ô nguồn rồi mới tới ô đích.
 - Chỉ lập đề nghị hủy cho lô đã hết hạn hoặc bị cách ly. Việc duyệt hủy do quản lý/Admin thực hiện.
 

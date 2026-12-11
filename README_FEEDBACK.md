@@ -337,3 +337,8 @@ Tất cả 11 vai trò đăng nhập đúng tên trên desktop và mobile. Đăn
 - FR-MIS-14: dữ liệu cô lập trước sửa, ASN đợi 5 giờ rồi thao tác tại cửa 3 phút bị tính thành 18.180 giây. Sau sửa chỉ lấy 180 giây từ mốc đọc mã đầu; quét không tự xác nhận, không cộng tồn. Nhắc lại mã không đổi mốc, xác nhận lại không thêm mẫu, lượt đồng bộ ngoại tuyến không bị tính như thời gian thao tác.
 - FR-MIS-15: trước sửa QC quá nhiệt không nằm trong số liệu điểm nghẽn. Sau sửa tách tín hiệu cảm biến khỏi số lần QC tại cửa của nhóm hàng phù hợp với đúng một khu; nếu không có một khu duy nhất, ghi riêng tại cửa, không làm tăng số của nhiều khu. Kiểm 2 QC lệch + 1 cảm biến lệch, QC chỉ lỗi bao bì, hết cửa sổ 24 giờ.
 - FR-MIS-16: cột 10 trước sinh C5-T1-010, sau C5-T1-10 (QR-BIN-C5-T1-10); cột 1 vẫn -01, giữ mã cũ và quan hệ liền kề.
+
+### 11/12/2026 — FEEDBACK A/D theo quy tắc đã chốt (FR-INV-01/05, NFR-INV-03)
+
+- Lô đang tồn: trước chỉ SKU có lệnh sửa/vô hiệu hóa; sau có sửa HSD/NCC và ngừng/mở cấp phát riêng với trạng thái vật lý. Lô ngừng cấp phát vẫn tra cứu/chiếm kệ và không được FEFO chọn; đơn/điều chuyển đang giữ bị chặn, sửa sai không làm đổi dữ liệu. Truy vết có người thao tác, thời gian, mã lô và nội dung.
+- Kiểm kê ABC: trước chỉ tạo bước đầu khi khởi động và nút thủ công; sau có thêm lịch 06/14/22 giờ Việt Nam khi tiến trình hoạt động. Thử đồng hồ 05:59:30 → 06:00, đúng đầu ca và qua nửa đêm; tạo tự động không trùng nhiệm vụ mở, nút Tạo ngay giữ nguyên. Chưa suy ra tính đúng giờ khi Render Free ngủ.

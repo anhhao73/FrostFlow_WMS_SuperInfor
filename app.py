@@ -497,6 +497,30 @@ async def api_putaway_exception(request: Request) -> JSONResponse:
 # ---------------------------------------------------------------------------
 # Inventory Module APIs (FR-INV-01 .. FR-INV-14)
 # ---------------------------------------------------------------------------
+async def api_lot_update(request: Request) -> JSONResponse:
+    user = _current_user(request)
+    try:
+        data = await request.json()
+        lot = store.update_lot_master(user, data["lot_id"], data["expiry_date"], data["supplier"])
+        return JSONResponse({"status": "ok", "lot": lot})
+    except PermissionError as exc:
+        return _err(str(exc), 403)
+    except (ValueError, KeyError, TypeError) as exc:
+        return _err(str(exc), 400)
+
+
+async def api_lot_allocation(request: Request) -> JSONResponse:
+    user = _current_user(request)
+    try:
+        data = await request.json()
+        lot = store.set_lot_allocation(user, data["lot_id"], data["disabled"])
+        return JSONResponse({"status": "ok", "lot": lot})
+    except PermissionError as exc:
+        return _err(str(exc), 403)
+    except (ValueError, KeyError, TypeError) as exc:
+        return _err(str(exc), 400)
+
+
 async def api_sku_upsert(request: Request) -> JSONResponse:
     user = _current_user(request)
     data = await request.json()
@@ -997,6 +1021,7 @@ async def lifespan(app: Starlette):
     tasks = [
         asyncio.create_task(_temp_sim_loop()),
         asyncio.create_task(_expiry_scan_loop()),
+        asyncio.create_task(_cycle_count_shift_loop()),
     ]
     try:
         yield
@@ -1018,6 +1043,29 @@ async def _expiry_scan_loop() -> None:
             store.run_expiry_scan(None)
         except Exception:
             logger.exception("FR-INV-03: lỗi quét hạn dùng theo lịch 00:00; sẽ thử lại vào ngày kế tiếp.")
+
+
+
+CYCLE_COUNT_SHIFT_TIMES = (time(6), time(14), time(22))
+
+
+def next_cycle_count_shift(now: datetime) -> datetime:
+    for starts_at in CYCLE_COUNT_SHIFT_TIMES:
+        candidate = datetime.combine(now.date(), starts_at, tzinfo=now.tzinfo)
+        if candidate > now:
+            return candidate
+    return datetime.combine(now.date() + timedelta(days=1), CYCLE_COUNT_SHIFT_TIMES[0], tzinfo=now.tzinfo)
+
+
+async def _cycle_count_shift_loop() -> None:
+    while True:
+        now = warehouse_now()
+        starts_at = next_cycle_count_shift(now)
+        await asyncio.sleep((starts_at - now).total_seconds())
+        try:
+            store.generate_shift_cycle_count(starts_at)
+        except Exception:
+            logger.exception("FR-INV-05: lỗi tạo kiểm kê đầu ca, sẽ thử ở ca tiếp theo.")
 
 
 routes = [
@@ -1049,6 +1097,8 @@ routes = [
     Route("/api/putaway/release", api_putaway_release, methods=["POST"]),
     Route("/api/putaway/confirm", api_putaway_confirm, methods=["POST"]),
     Route("/api/putaway/exception", api_putaway_exception, methods=["POST"]),
+    Route("/api/lot/update", api_lot_update, methods=["POST"]),
+    Route("/api/lot/allocation", api_lot_allocation, methods=["POST"]),
     Route("/api/sku/upsert", api_sku_upsert, methods=["POST"]),
     Route("/api/sku/toggle", api_sku_toggle, methods=["POST"]),
     Route("/api/inventory/expiry-scan", api_expiry_scan, methods=["POST"]),

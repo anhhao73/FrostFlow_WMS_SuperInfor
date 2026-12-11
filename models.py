@@ -193,6 +193,7 @@ class InventoryLot:
     supplier: str
     status: str = "normal"  # normal | near_expiry | expired | quarantined | disposed | inactive
     last_counted_at: str = ""
+    allocation_disabled: bool = False  # not eligible for new shipment; physical inventory remains
 
 
 @dataclass
@@ -355,6 +356,7 @@ class FrostFlowStore:
         self.session_timeout_minutes: int = 15
         self.public_base_url: str = ""
         self.cycle_counts: Dict[str, CycleCountTask] = {}
+        self.cycle_shift_runs: set[str] = set()
         self.disposals: Dict[str, DisposalRequest] = {}
         self.transfers: Dict[str, TransferOrder] = {}
         # D7
@@ -1363,6 +1365,64 @@ class FrostFlowStore:
         self.log_audit(user, "MasterData", "Đổi trạng thái SKU (FR-INV-01)", sku_code, f"Chuyển sang {state}")
         return asdict(sku)
 
+    def _lot_for_master(self, lot_id: str) -> InventoryLot:
+        lot = self.lots.get(lot_id)
+        if not lot or lot.status in {"disposed", "inactive"} or lot.weight_kg <= 0:
+            raise ValueError("Không tìm thấy lô còn tồn để cập nhật.")
+        return lot
+
+    def _ensure_lot_not_in_use(self, lot: InventoryLot) -> None:
+        shipment = any(o.status in {"fefo_assigned", "picked", "packed", "handed_over"}
+                       and any(line["lot_id"] == lot.id for line in o.assigned_lots)
+                       for o in self.orders.values())
+        transfer = any(t.lot_id == lot.id and t.status == "pending" for t in self.transfers.values())
+        if shipment or transfer:
+            raise ValueError("Lô đang giữ cho đơn xuất hoặc đang điều chuyển; chưa thể đổi hạn hoặc ngừng cấp phát.")
+
+    def update_lot_master(self, user: Optional[UserAccount], lot_id: str, expiry_date: str, supplier: str) -> dict:
+        self.require_roles(user, {"admin", "manager"})
+        with self._global_lock:
+            lot = self._lot_for_master(lot_id)
+            try:
+                expiry = date.fromisoformat(expiry_date)
+            except (ValueError, TypeError) as exc:
+                raise ValueError("Hạn sử dụng không hợp lệ.") from exc
+            if expiry < date.fromisoformat(lot.inbound_date):
+                raise ValueError("Hạn sử dụng không được trước ngày nhập kho.")
+            if not isinstance(supplier, str) or not supplier.strip():
+                raise ValueError("Nhà cung cấp không được để trống.")
+            supplier = supplier.strip()
+            new_date = expiry.isoformat()
+            changes = []
+            if lot.expiry_date != new_date:
+                self._ensure_lot_not_in_use(lot)
+                changes.append(f"HSD {lot.expiry_date} → {new_date}")
+            if lot.supplier != supplier:
+                changes.append(f"NCC {lot.supplier} → {supplier}")
+            lot.expiry_date, lot.supplier = new_date, supplier
+            if lot.status in {"normal", "near_expiry", "expired"}:
+                days = self._days_to_expiry(new_date)
+                threshold = self.skus[lot.sku_code].near_expiry_days if lot.sku_code in self.skus else 7
+                lot.status = "expired" if days < 0 else "near_expiry" if days <= threshold else "normal"
+            if changes:
+                self.log_audit(user, "MasterData", "Sửa thông tin lô (FR-INV-01)", lot.lot_code, "; ".join(changes))
+            return asdict(lot)
+
+    def set_lot_allocation(self, user: Optional[UserAccount], lot_id: str, disabled: bool) -> dict:
+        self.require_roles(user, {"admin", "manager"})
+        if not isinstance(disabled, bool):
+            raise ValueError("Trạng thái cấp phát không hợp lệ.")
+        with self._global_lock:
+            lot = self._lot_for_master(lot_id)
+            if lot.allocation_disabled == disabled:
+                return asdict(lot)
+            if disabled:
+                self._ensure_lot_not_in_use(lot)
+            lot.allocation_disabled = disabled
+            self.log_audit(user, "MasterData", "Đổi trạng thái cấp phát lô (FR-INV-01)", lot.lot_code,
+                           "Ngừng cấp phát lô" if disabled else "Mở cấp phát lô")
+            return asdict(lot)
+
     def run_expiry_scan(self, user: Optional[UserAccount], log_it: bool = True) -> dict:
         """FR-INV-03: Scan all active lots and classify Normal / Near Expiry / Expired."""
         changed = 0
@@ -1412,30 +1472,31 @@ class FrostFlowStore:
 
     def create_internal_transfer(self, user: Optional[UserAccount], lot_id: str, to_bin_id: str, execute_now: bool = False) -> dict:
         """FR-INV-09: Manager creates transfer; target bin must pass FR-IN-09."""
-        self.require_roles(user, {"manager"})
-        lot = self.lots.get(lot_id)
-        if not lot or lot.weight_kg <= 0:
-            raise ValueError("Không tìm thấy lô hàng hợp lệ.")
-        flt = self.filter_valid_bins(lot.sku_code, lot.weight_kg, lot.volume_m3)
-        valid_ids = {m["id"] for m in flt["valid_bins"]}
-        if to_bin_id not in valid_ids:
-            raise ValueError(f"Kệ đích {to_bin_id} không đạt bộ lọc hợp lệ FR-IN-09 (vùng nhiệt, sức chứa, lây nhiễm chéo hoặc đang cách ly).")
+        with self._global_lock:
+            self.require_roles(user, {"manager"})
+            lot = self.lots.get(lot_id)
+            if not lot or lot.weight_kg <= 0:
+                raise ValueError("Không tìm thấy lô hàng hợp lệ.")
+            flt = self.filter_valid_bins(lot.sku_code, lot.weight_kg, lot.volume_m3)
+            valid_ids = {m["id"] for m in flt["valid_bins"]}
+            if to_bin_id not in valid_ids:
+                raise ValueError(f"Kệ đích {to_bin_id} không đạt bộ lọc hợp lệ FR-IN-09 (vùng nhiệt, sức chứa, lây nhiễm chéo hoặc đang cách ly).")
 
-        order = TransferOrder(
-            id=f"TRF-{uuid.uuid4().hex[:5].upper()}",
-            lot_id=lot.id,
-            lot_code=lot.lot_code,
-            sku_name=self.skus[lot.sku_code].name,
-            from_bin=lot.bin_id,
-            to_bin=to_bin_id,
-            weight_kg=lot.weight_kg,
-            created_at=warehouse_now().strftime("%Y-%m-%d %H:%M"),
-        )
-        self.transfers[order.id] = order
-        self.log_audit(user, "Inventory", "Tạo lệnh luân chuyển (FR-INV-09)", order.id, f"{lot.lot_code}: {lot.bin_id} -> {to_bin_id}")
-        if execute_now:
-            return self.complete_internal_transfer(user, order.id, lot.bin_id, to_bin_id)
-        return asdict(order)
+            order = TransferOrder(
+                id=f"TRF-{uuid.uuid4().hex[:5].upper()}",
+                lot_id=lot.id,
+                lot_code=lot.lot_code,
+                sku_name=self.skus[lot.sku_code].name,
+                from_bin=lot.bin_id,
+                to_bin=to_bin_id,
+                weight_kg=lot.weight_kg,
+                created_at=warehouse_now().strftime("%Y-%m-%d %H:%M"),
+            )
+            self.transfers[order.id] = order
+            self.log_audit(user, "Inventory", "Tạo lệnh luân chuyển (FR-INV-09)", order.id, f"{lot.lot_code}: {lot.bin_id} -> {to_bin_id}")
+            if execute_now:
+                return self.complete_internal_transfer(user, order.id, lot.bin_id, to_bin_id)
+            return asdict(order)
 
     def complete_internal_transfer(self, user: Optional[UserAccount], transfer_id: str, scan_from: str, scan_to: str) -> dict:
         with self._global_lock:
@@ -1468,31 +1529,46 @@ class FrostFlowStore:
 
     def generate_abc_cycle_count(self, user: Optional[UserAccount], limit: int = 5) -> List[dict]:
         """FR-INV-05: Extract cycle count tasks prioritizing ABC classes."""
-        abc_rank = {"A": 0, "B": 1, "C": 2}
-        existing_lots = {t.lot_id for t in self.cycle_counts.values() if t.status in {"pending", "pending_approval"}}
-        candidates = [
-            lt for lt in self.lots.values()
-            if lt.status not in {"disposed", "inactive"} and lt.weight_kg > 0 and lt.id not in existing_lots
-        ]
-        candidates.sort(key=lambda lt: abc_rank.get(self.skus[lt.sku_code].abc_class if lt.sku_code in self.skus else "C", 2))
-        created = []
-        for lt in candidates[:limit]:
-            abc = self.skus[lt.sku_code].abc_class if lt.sku_code in self.skus else "B"
-            t = CycleCountTask(
-                id=f"CC-{uuid.uuid4().hex[:5].upper()}",
-                bin_id=lt.bin_id,
-                sku_code=lt.sku_code,
-                lot_id=lt.id,
-                lot_code=lt.lot_code,
-                abc_class=abc,
-                system_weight_kg=lt.weight_kg,
-                created_at=warehouse_now().strftime("%Y-%m-%d %H:%M"),
-            )
-            self.cycle_counts[t.id] = t
-            created.append(asdict(t))
-        if user:
-            self.log_audit(user, "Inventory", "Tạo danh sách kiểm kê ABC (FR-INV-05)", "CYCLE_COUNT", f"Sinh {len(created)} nhiệm vụ kiểm đếm")
-        return created
+        with self._global_lock:
+            abc_rank = {"A": 0, "B": 1, "C": 2}
+            existing_lots = {t.lot_id for t in self.cycle_counts.values() if t.status in {"pending", "pending_approval"}}
+            candidates = [
+                lt for lt in self.lots.values()
+                if lt.status not in {"disposed", "inactive"} and lt.weight_kg > 0 and lt.id not in existing_lots
+            ]
+            candidates.sort(key=lambda lt: abc_rank.get(self.skus[lt.sku_code].abc_class if lt.sku_code in self.skus else "C", 2))
+            created = []
+            for lt in candidates[:limit]:
+                abc = self.skus[lt.sku_code].abc_class if lt.sku_code in self.skus else "B"
+                t = CycleCountTask(
+                    id=f"CC-{uuid.uuid4().hex[:5].upper()}",
+                    bin_id=lt.bin_id,
+                    sku_code=lt.sku_code,
+                    lot_id=lt.id,
+                    lot_code=lt.lot_code,
+                    abc_class=abc,
+                    system_weight_kg=lt.weight_kg,
+                    created_at=warehouse_now().strftime("%Y-%m-%d %H:%M"),
+                )
+                self.cycle_counts[t.id] = t
+                created.append(asdict(t))
+            if user:
+                self.log_audit(user, "Inventory", "Tạo danh sách kiểm kê ABC (FR-INV-05)", "CYCLE_COUNT", f"Sinh {len(created)} nhiệm vụ kiểm đếm")
+            return created
+
+    def generate_shift_cycle_count(self, starts_at: datetime) -> List[dict]:
+        """One schedule invocation per shift per running demo, including empty shifts."""
+        marker = starts_at.isoformat()
+        with self._global_lock:
+            if marker in self.cycle_shift_runs:
+                return []
+            created = self.generate_abc_cycle_count(None)
+            self.cycle_shift_runs.add(marker)
+            if len(self.cycle_shift_runs) > 30:
+                self.cycle_shift_runs = set(sorted(self.cycle_shift_runs)[-30:])
+            self.log_audit(None, "Inventory", "Tự tạo kiểm kê đầu ca (FR-INV-05)", "CYCLE_COUNT",
+                           f"Ca {starts_at:%d/%m/%Y %H:%M}: Sinh {len(created)} nhiệm vụ kiểm đếm")
+            return created
 
     def submit_cycle_count(self, user: Optional[UserAccount], task_id: str, scanned_bin: str, actual_weight: float, reason: str = "") -> dict:
         """FR-INV-10: Blind count submission; creates approval ticket on discrepancy."""
@@ -1680,6 +1756,7 @@ class FrostFlowStore:
             for lt in self.lots.values():
                 if (
                     lt.sku_code == order.sku_code
+                    and not lt.allocation_disabled
                     and self._outbound_lot_status(lt, today) in {"normal", "near_expiry"}
                     and self.bins[lt.bin_id].status != "quarantine"
                 ):
@@ -1793,6 +1870,8 @@ class FrostFlowStore:
         # Check if scanned lot is expired or quarantined
         lot_obj = next((lt for lt in self.lots.values() if lt.lot_code == code), None)
         lot_status = self._outbound_lot_status(lot_obj, warehouse_now().date()) if lot_obj else None
+        if lot_obj and lot_obj.allocation_disabled:
+            raise ValueError(f"Lô {code} đang ngừng cấp phát, không thể lấy hàng.")
         if lot_status in {"expired", "quarantined"}:
             self.log_audit(user, "Outbound", "Chặn lấy hàng Hết hạn/Cách ly (FR-INV-07)", code, f"Đơn {order.order_code}")
             if lot_status == "expired":
@@ -1898,7 +1977,7 @@ class FrostFlowStore:
             lot_status = self._outbound_lot_status(lot, today) if lot else None
             if lot_status == "expired":
                 raise ValueError(f"Lô {lot.lot_code} đã hết hạn. Không thể lấy hàng hoặc chốt xuất (FR-INV-07).")
-            if not lot or lot_status not in {"normal", "near_expiry"} or self.bins[lot.bin_id].status == "quarantine" or lot.weight_kg < ln["take_kg"] - 1e-6:
+            if not lot or lot.allocation_disabled or lot_status not in {"normal", "near_expiry"} or self.bins[lot.bin_id].status == "quarantine" or lot.weight_kg < ln["take_kg"] - 1e-6:
                 raise ValueError(f"Lô {ln.get('lot_code', ln.get('lot_id'))} không đủ tồn khả dụng để xuất, đã hoàn tác giao dịch.")
 
         # Inventory updates also refresh expiry and bin statuses and append audit entries.

@@ -7,6 +7,11 @@ const viAuditLabels = new Map(Object.entries({
   'Gom đợt Wave Picking':'Gom đợt lấy hàng',
 }));
 const auditRows = [
+ ['Sửa thông tin lô','Edit lot details','로트 정보 수정','ロット情報を編集','编辑批次信息'],
+ ['Đổi trạng thái cấp phát lô','Change lot allocation eligibility','로트 할당 상태 변경','ロットの引当設定を変更','更改批次分配状态'],
+ ['Ngừng cấp phát lô','Pause lot allocation','로트 할당 중지','ロット引当を停止','暂停分配批次'],
+ ['Mở cấp phát lô','Resume lot allocation','로트 할당 재개','ロット引当を再開','恢复分配批次'],
+ ['Tự tạo kiểm kê đầu ca','Generate cycle count at shift start','교대 시작 시 순환 실사 생성','シフト開始時に循環棚卸を作成','班次开始时生成循环盘点'],
  ['Không có bản ghi phù hợp.','No matching records.','일치하는 기록이 없습니다.','該当する記録はありません。','没有匹配的记录。'],
  ['Auth','Authentication','인증','認証','身份验证'],
  ['Inbound','Inbound','입고','入荷','入库'],
