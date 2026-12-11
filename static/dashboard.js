@@ -1,6 +1,7 @@
 // FrostFlow WMS — Manager & Admin Web Dashboard Logic
 let authToken = localStorage.getItem('frostflow_token') || '';
 let appData = null;
+let initialDashboardRequest = null;
 let heatmapMode = 'load'; // load | temp | group
 let idleSecondsLeft = 15 * 60;
 let idleTimerHandle = null;
@@ -180,6 +181,8 @@ async function submitRetry(form, input, error, action) {
 function forceToLogin(msg = '') {
   resetAuditTrace();
   authToken = '';
+  appData = null;
+  initialDashboardRequest = null;
   localStorage.removeItem('frostflow_token');
   document.getElementById('main-app').style.display = 'none';
   document.getElementById('auth-overlay').style.display = 'flex';
@@ -246,7 +249,7 @@ async function doLogin(username, password) {
   document.getElementById('auth-overlay').style.display = 'none';
   document.getElementById('main-app').style.display = 'flex';
   startIdleCountdown();
-  await fetchDashboard();
+  await loadInitialDashboard();
 }
 
 document.getElementById('login-form').addEventListener('submit', async (e) => {
@@ -335,8 +338,17 @@ document.querySelectorAll('#heatmap-mode-toggle button').forEach(btn => {
 // ---------------------------------------------------------------------------
 // Fetch & Render All
 // ---------------------------------------------------------------------------
+function loadInitialDashboard() {
+  appData = null;
+  initialDashboardRequest = fetchDashboard();
+  return initialDashboardRequest;
+}
+
 async function fetchDashboard(isBackground = false) {
-  appData = await api(isBackground ? '/api/dashboard?bg=1' : '/api/dashboard');
+  const session = authToken;
+  const data = await api(isBackground ? '/api/dashboard?bg=1' : '/api/dashboard');
+  if (session !== authToken) return;
+  appData = data;
   if (!isBackground) resetIdleTimer();
   renderAll(isBackground);
 }
@@ -1810,8 +1822,18 @@ function getInitials(name) {
 }
 
 window.openProfile = async function() {
+  const session = authToken;
   const res = await api('/api/profile');
+  if (session !== authToken) return;
   if (!res || res.error) return showToast('Không tải được thông tin tài khoản.', true);
+
+  const isAdminOrMgr = ['admin','manager'].includes(res.role);
+  if (isAdminOrMgr && appData?.user?.username !== res.username) {
+    // Profile can return before the first dashboard has the account list.
+    try { await (initialDashboardRequest ?? fetchDashboard()); } catch {}
+    if (session !== authToken) return;
+  }
+  const canShowRbac = isAdminOrMgr && appData?.user?.username === res.username;
 
   // Fill info panel
   document.getElementById('drawer-name').textContent = res.full_name;
@@ -1839,12 +1861,9 @@ window.openProfile = async function() {
   document.getElementById('edit-fullname').value = res.full_name;
   document.getElementById('edit-email').value = res.email || '';
 
-  // Show/hide RBAC tab
-  const isAdminOrMgr = ['admin','manager'].includes(res.role);
-  document.getElementById('drawer-tab-rbac').style.display = isAdminOrMgr ? '' : 'none';
-
-  // Fill RBAC user list if admin/manager
-  if (isAdminOrMgr && appData) {
+  // Show the account panel only when the signed-in user's list is ready.
+  document.getElementById('drawer-tab-rbac').style.display = canShowRbac ? '' : 'none';
+  if (canShowRbac) {
     const userSel = document.getElementById('rbac-user-select');
     const roleSel = document.getElementById('rbac-role-select');
     const users = (appData.users || []).filter(u => res.role === 'admin' || u.role !== 'admin');
@@ -1975,5 +1994,5 @@ if (authToken) {
   document.getElementById('auth-overlay').style.display = 'none';
   document.getElementById('main-app').style.display = 'flex';
   startIdleCountdown();
-  fetchDashboard().catch(() => {});
+  loadInitialDashboard().catch(() => {});
 }

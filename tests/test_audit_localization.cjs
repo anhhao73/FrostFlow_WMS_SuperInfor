@@ -32,7 +32,12 @@ const locales = {
      await login();
      const session=await p.request.post(base+'/api/login',{data:{username:'admin',password:demoPassword}});
      assert.equal(session.status(),200);
-     await p.request.post(base+'/api/logout',{headers:{Authorization:'Bearer '+(await session.json()).token}});
+     const adminAuth={Authorization:'Bearer '+(await session.json()).token};
+     const dashboard=await p.request.get(base+'/api/dashboard',{headers:adminAuth});
+     assert.equal(dashboard.status(),200);
+     const sampleQc=(await dashboard.json()).asns.find(a=>a.id==='ASN03');
+     assert.ok(sampleQc && Number.isFinite(sampleQc.qc_temp));
+     await p.request.post(base+'/api/logout',{headers:adminAuth});
      if (process.env.AUDIT_BASELINE==='1') {
        await Promise.all([p.waitForEvent('load'),p.locator('[data-language-picker]').selectOption('zh-Hans')]);
        await p.locator('[data-tab=reports]').click();
@@ -53,9 +58,9 @@ const locales = {
        for (const t of expect.slice(0,4)) assert.ok(li.includes(t), lang+' login '+t+' '+li);
        const out=rows.filter({hasText:expect[4]}).filter({hasText:'U01'}).first();
        assert.match(await out.innerText(),/U01/);
-       const qc=rows.filter({hasText:/LOT-\d{4}-903/}).first();
+       const qc=rows.filter({hasText:sampleQc.lot_code}).first();
        const qcText=await qc.innerText();
-       for (const t of [expect[5],expect[6],expect[7],'-21.2'])
+       for (const t of [expect[5],expect[6],expect[7],String(sampleQc.qc_temp)])
          assert.ok(qcText.includes(t),lang+' QC '+t+' '+qcText);
        const from=await rows.filter({hasText:/LOT-\d{4}-901/}).first().innerText();
        assert.match(from,/ASN-\d{4}-101/);

@@ -553,7 +553,9 @@ class FrostFlowStore:
         # 8. Seed initial Audit Logs (D7)
         self.log_audit(seed_users[1], "MIS", "Khởi tạo hệ thống", "SYSTEM", "Khởi tạo dữ liệu mẫu FrostFlow WMS (D1-D8)")
         self.log_audit(seed_users[2], "Inbound", "Tiếp nhận ASN", f"LOT-{ym}-901", f"Nhận ASN-{ym}-101 từ MeatMaster VN")
-        self.log_audit(seed_users[3], "Inbound", "Kiểm tra QC", f"LOT-{ym}-903", "Đo nhiệt độ lõi -21.2°C -> Đạt QC")
+        sample_qc = self.asns["ASN03"]
+        self.log_audit(seed_users[3], "Inbound", "Kiểm tra QC", sample_qc.lot_code,
+                       f"Đo nhiệt độ lõi {sample_qc.qc_temp}°C -> Đạt QC")
 
     # -----------------------------------------------------------------------
     # Auth & Session Management (FR-MIS-04, FR-MIS-06, FR-MIS-17, NFR-MIS-04/08)

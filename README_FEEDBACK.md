@@ -324,3 +324,10 @@ Tất cả 11 vai trò đăng nhập đúng tên trên desktop và mobile. Đăn
 
 - Trước: lọc một mã lô cho kết quả đúng ban đầu, nhưng lần đồng bộ tổng quan tiếp theo (~4 giây) thay chúng bằng nhật ký toàn kho trong khi ô lọc còn nguyên. Tái hiện trên desktop tiếng Việt và iPhone 13 giả lập tiếng Hàn.
 - Sau: giữ nguyên kết quả và dòng đang xem trong lần làm mới nền; có thể bấm nút hoặc Enter để tra lại. Kết quả rỗng được ghi rõ; xóa hai ô để về nhật ký mới nhất; phản hồi cũ và phiên đăng nhập cũ không ghi đè kết quả mới. Không đổi lưu trữ, bản ghi gốc hoặc quyền truy vết.
+
+### 11/12/2026 15h ICT — đối chiếu nhiệt độ QC của lô mẫu (FR-IN-05/06, FR-MIS-05)
+
+- Trước: phiếu mẫu ASN có mã kết thúc 103 lưu nhiệt độ lõi -20,4°C, trong khi dòng nhật ký D7 của cùng lô (mã kết thúc 903) ghi -21,2°C. Cả hai trong dải -25°C đến -18°C, nên không sai trạng thái Đạt QC.
+- Sau: nhật ký khởi tạo lấy mã lô và nhiệt độ trực tiếp từ hồ sơ ASN; hai nơi cùng -20,4°C. Không đổi dải nhiệt, quy tắc QC, dữ liệu tồn hoặc nhật ký của ca QC mới. Ca QC mới 2,3°C đối chứng vẫn lưu và ghi nhật ký cùng giá trị.
+
+- Hồi quy liên quan: vừa vào web và mở Hồ sơ khi tổng quan còn tải, danh sách vai trò của Quản lý kho có thể rỗng. Trước sửa tái hiện trên cả baseline và bản QC với độ trễ 650 ms. Sau sửa Hồ sơ chờ dữ liệu đúng phiên trước khi bật phần Quản lý quyền; không đổi vai trò hoặc quyền.

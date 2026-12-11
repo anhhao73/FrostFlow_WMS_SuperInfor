@@ -19,6 +19,17 @@ const cases = {
     const ctx = await browser.newContext({viewport:mobile ? {width:390,height:844}:{width:1300,height:900}, isMobile:mobile, hasTouch:mobile});
     await ctx.addInitScript(lang => localStorage.setItem('frostflow-language',lang),lang);
     const p = await ctx.newPage();
+    if (account === 'quanly' && !mobile && lang === 'ko') {
+      // A realistic slow first dashboard, while the profile API returns promptly.
+      await p.route(url => url.pathname === '/api/dashboard' && !url.search,
+        async route => {
+          const response = await route.fetch();
+          await new Promise(resolve => setTimeout(resolve, 650));
+          await route.fulfill({response}).catch(error => {
+            if (!/closed|already handled/.test(error.message)) throw error;
+          });
+        }, {times:1});
+    }
     await p.goto(base + (mobile ? '/mobile' : '/'));
     await p.locator(`#demo-role-pills button[onclick="quickLogin('${account}')"]`).click();
     const profileResponse = p.waitForResponse(r => r.url().endsWith('/api/profile') && r.ok());
