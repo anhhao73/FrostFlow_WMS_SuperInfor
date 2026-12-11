@@ -7,6 +7,7 @@ const viAuditLabels = new Map(Object.entries({
   'Gom đợt Wave Picking':'Gom đợt lấy hàng',
 }));
 const auditRows = [
+ ['Không có bản ghi phù hợp.','No matching records.','일치하는 기록이 없습니다.','該当する記録はありません。','没有匹配的记录。'],
  ['Auth','Authentication','인증','認証','身份验证'],
  ['Inbound','Inbound','입고','入荷','入库'],
  ['Outbound','Outbound','출고','出荷','出库'],

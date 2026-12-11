@@ -575,11 +575,11 @@
           <div class="card">
             <div class="section-header">
               <h3>Nhật ký Thao tác Bất biến (Audit Trail D7) &amp; Truy vết Lô/Pallet (FR-MIS-05)</h3>
-              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <form id="audit-filter-form" style="display: flex; gap: 8px; flex-wrap: wrap;">
                 <input type="text" id="audit-q" placeholder="Mã Lô / Pallet / Ô kệ..." style="padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);" />
                 <input type="text" id="audit-user" placeholder="Tên tài khoản NV..." style="padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);" />
-                <button class="btn btn-primary btn-sm" id="btn-audit-search">Truy vết</button>
-              </div>
+                <button type="submit" class="btn btn-primary btn-sm" id="btn-audit-search">Truy vết</button>
+              </form>
             </div>
             <div class="table-wrap">
               <table>
@@ -762,7 +762,7 @@
   <script src="/static/i18n.js?v=20261210-fefo-expiry"></script>
   <script src="/static/input-validation.js?v=20261207-retry"></script>
   <script src="/static/i18n-customers.js?v=20261207-audit"></script>
-  <script src="/static/i18n-audit.js?v=20261209-vi-labels"></script>
-  <script src="/static/dashboard.js?v=20261211-order-decimal"></script>
+  <script src="/static/i18n-audit.js?v=20261211-audit-filter"></script>
+  <script src="/static/dashboard.js?v=20261211-audit-filter"></script>
 </body>
 </html>

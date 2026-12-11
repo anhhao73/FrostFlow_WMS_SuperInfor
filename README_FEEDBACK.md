@@ -319,3 +319,8 @@ Tất cả 11 vai trò đăng nhập đúng tên trên desktop và mobile. Đăn
 
 - FR-OUT-01/02: trên bản nền `28665d2`, tạo đơn 0,5 hoặc 10,5 kg không gửi yêu cầu từ hai màn đầy đủ dù nghiệp vụ nhận 0,5 kg và gán FEFO qua API. Đã thống nhất ô nhập với quy tắc sẵn có: số dương, đến 0,1 kg, dấu phẩy hoặc chấm. Dữ liệu trống, 0, âm, sai định dạng hoặc 0,55 kg báo tại ô và không tạo đơn.
 - Kiểm cô lập 5 ngôn ngữ × desktop/mobile: gán đúng lượng, chưa trừ tồn lúc tạo, tải lại còn đúng phiếu. Hai ca giao tiếng Việt 0,5/10,5 kg đi qua NV lấy, NV đóng gói, NV xuất: sai kg không mở ký, tải PDF được, chưa xác nhận in không chốt; chốt sau xác nhận in trừ đúng lượng, một thông báo giả lập, xác nhận lặp không trừ thêm. Chưa kiểm thiết bị hay in thật.
+
+### 11/12/2026 10h ICT — FR-MIS-05: bộ lọc nhật ký bị mất sau tự làm mới
+
+- Trước: lọc một mã lô cho kết quả đúng ban đầu, nhưng lần đồng bộ tổng quan tiếp theo (~4 giây) thay chúng bằng nhật ký toàn kho trong khi ô lọc còn nguyên. Tái hiện trên desktop tiếng Việt và iPhone 13 giả lập tiếng Hàn.
+- Sau: giữ nguyên kết quả và dòng đang xem trong lần làm mới nền; có thể bấm nút hoặc Enter để tra lại. Kết quả rỗng được ghi rõ; xóa hai ô để về nhật ký mới nhất; phản hồi cũ và phiên đăng nhập cũ không ghi đè kết quả mới. Không đổi lưu trữ, bản ghi gốc hoặc quyền truy vết.

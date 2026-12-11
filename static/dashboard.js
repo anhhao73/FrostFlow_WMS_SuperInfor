@@ -4,6 +4,8 @@ let appData = null;
 let heatmapMode = 'load'; // load | temp | group
 let idleSecondsLeft = 15 * 60;
 let idleTimerHandle = null;
+let auditTrace = null;
+let auditSearch = null;
 
 const qrDialog = document.getElementById('qr-dialog');
 
@@ -176,6 +178,7 @@ async function submitRetry(form, input, error, action) {
 }
 
 function forceToLogin(msg = '') {
+  resetAuditTrace();
   authToken = '';
   localStorage.removeItem('frostflow_token');
   document.getElementById('main-app').style.display = 'none';
@@ -237,6 +240,7 @@ async function doLogin(username, password) {
     showToast(data.message, true);
     return;
   }
+  resetAuditTrace();
   authToken = data.token;
   localStorage.setItem('frostflow_token', authToken);
   document.getElementById('auth-overlay').style.display = 'none';
@@ -1612,10 +1616,31 @@ function renderReports() {
     `;
   }).join('');
 
-  renderAuditRows(appData.audit_logs);
+  renderCurrentAudit(true);
 }
 
-function renderAuditRows(logs) {
+function resetAuditTrace() {
+  auditSearch?.abort();
+  auditSearch = null;
+  auditTrace = null;
+  document.getElementById('audit-filter-form').reset();
+}
+
+function renderCurrentAudit(preserveTrace = false) {
+  if (!hasRole('admin', 'manager', 'accountant', 'director')) {
+    if (auditSearch || auditTrace) resetAuditTrace();
+    renderAuditRows([]);
+    return;
+  }
+  if (preserveTrace && auditTrace !== null) return;
+  renderAuditRows(auditTrace ?? appData.audit_logs, auditTrace !== null);
+}
+
+function renderAuditRows(logs, filtered = false) {
+  if (filtered && logs.length === 0) {
+    document.getElementById('audit-tbody').innerHTML = `<tr><td colspan="6">${escAttr(auditT('Không có bản ghi phù hợp.'))}</td></tr>`;
+    return;
+  }
   document.getElementById('audit-tbody').innerHTML = logs.map(l => `
     <tr>
       <td>${escAttr(l.timestamp)}</td>
@@ -1628,11 +1653,30 @@ function renderAuditRows(logs) {
   `).join('');
 }
 
-document.getElementById('btn-audit-search').addEventListener('click', async () => {
-  const q = document.getElementById('audit-q').value;
-  const u = document.getElementById('audit-user').value;
-  const res = await api(`/api/audit/trace?q=${encodeURIComponent(q)}&user=${encodeURIComponent(u)}`);
-  renderAuditRows(res.logs);
+document.getElementById('audit-filter-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const q = document.getElementById('audit-q').value.trim();
+  const u = document.getElementById('audit-user').value.trim();
+  auditSearch?.abort();
+  if (!q && !u) {
+    resetAuditTrace();
+    renderCurrentAudit();
+    return;
+  }
+  const search = new AbortController();
+  auditSearch = search;
+  const token = authToken;
+  try {
+    const params = new URLSearchParams({ q, user: u });
+    const res = await api(`/api/audit/trace?${params}`, {signal: search.signal});
+    if (auditSearch !== search || authToken !== token) return;
+    auditTrace = res.logs;
+    renderCurrentAudit();
+  } catch {
+    // The API displays failed responses. A superseded request is intentionally ignored.
+  } finally {
+    if (auditSearch === search) auditSearch = null;
+  }
 });
 
 window.downloadReport = function(kind, fmt, id = '') {
