@@ -1,5 +1,11 @@
 # Kiểm thử nghiệm thu FrostFlow WMS
 
+## Lượt 22:30 ngày 11/12/2026 (giờ Việt Nam)
+
+- Bản nền: `677cba7`. FR-IN-11/12: mở lại gợi ý cùng ASN trong thời hạn từng chuyển ô và khởi động lại thời gian giữ (mẫu 50 kg táo từ C1-T2-02 sang C2-T1-02). Nay giữ ô đã cấp nếu vẫn hợp lệ và giữ nguyên mốc hết hạn; không tạo giữ chỗ trùng cho lô khác, không cộng tồn khi gợi ý.
+- Đồng hồ thử cố định: phút 19 lặp vẫn cùng ô/giờ; đúng phút 20 xác nhận cũ bị chặn, gợi ý lại mới mở một mốc mới. Ô sai báo “Sai vị trí gợi ý!”, không đổi tồn; ô đúng cộng đúng 50 kg một lần. Các thao tác ghi trên máy thử riêng. Chromium kiểm mở lại, quét sai rồi đúng ở desktop, mobile đầy đủ và thao tác nhanh.
+
+
 ## Sửa theo phản hồi người dùng, 07/12/2026 (giờ Việt Nam)
 
 - Bản đối chiếu: main và Render live `7cd4766`. Các ca ghi chỉ chạy trên bản thử cô lập.

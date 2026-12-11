@@ -1002,7 +1002,7 @@ class FrostFlowStore:
                     return True, f"Xung đột lây nhiễm chéo với {self.food_groups.get(other_sku.food_group)} tại {check_id}"
         return False, ""
 
-    def filter_valid_bins(self, sku_code: str, weight_kg: float, volume_m3: float, target_zone_id: Optional[str] = None) -> Dict[str, Any]:
+    def filter_valid_bins(self, sku_code: str, weight_kg: float, volume_m3: float, target_zone_id: Optional[str] = None, *, held_lot_ref: Optional[str] = None) -> Dict[str, Any]:
         """FR-IN-09 & NFR-IN-06: Strict 100% filter (temp zone, capacity, cross-contamination, quarantine/reserved)."""
         self._cleanup_expired_reservations()
         sku = self.skus[sku_code]
@@ -1016,8 +1016,9 @@ class FrostFlowStore:
             if b.status == "quarantine":
                 rejected_reasons.append(f"{bid}: Đang cách ly")
                 continue
-            if bid in self.reservations:
-                rejected_reasons.append(f"{bid}: Đang giữ chỗ bởi {self.reservations[bid].username}")
+            reservation = self.reservations.get(bid)
+            if reservation is not None and reservation.lot_ref != held_lot_ref:
+                rejected_reasons.append(f"{bid}: Đang giữ chỗ bởi {reservation.username}")
                 continue
             if b.max_weight_kg <= 0 or b.max_volume_m3 <= 0:
                 rejected_reasons.append(f"{bid}: Chưa khai báo sức chứa")
@@ -1064,7 +1065,10 @@ class FrostFlowStore:
         days_left = self._days_to_expiry(asn.expiry_date)
 
         with self._global_lock:
-            flt = self.filter_valid_bins(asn.sku_code, weight_kg, volume_m3, target_zone_id=target_zone_id)
+            flt = self.filter_valid_bins(
+                asn.sku_code, weight_kg, volume_m3, target_zone_id=target_zone_id,
+                held_lot_ref=asn.id if reserve_top1 else None,
+            )
             valid_bins = flt["valid_bins"]
             if not valid_bins:
                 self.log_audit(user, "Inbound", "Cảnh báo hết chỗ Putaway (FR-IN-13)", asn.lot_code, "Không còn vị trí hợp lệ sau lọc FR-IN-09")
@@ -1138,31 +1142,44 @@ class FrostFlowStore:
                     },
                 ))
 
-            scored.sort(key=lambda x: (x[0], -x[1]["projected_fill_pct"]), reverse=True)
+            # Preserve the existing valid slot on a retry for the same ASN.
+            # Otherwise opening the prompt again can move the active hold.
+            active_hold = next(
+                (r for r in self.reservations.values() if reserve_top1 and r.lot_ref == asn.id), None,
+            )
+            if active_hold and active_hold.expires_at <= warehouse_now():
+                active_hold = None
+            scored.sort(
+                key=lambda x: (bool(active_hold and x[1]["bin_id"] == active_hold.bin_id),
+                               x[0], -x[1]["projected_fill_pct"]),
+                reverse=True,
+            )
             top_list = [s[1] for s in scored[:4]]
 
             # FR-IN-11: Real-time 20-minute reservation on top-1 slot
             reserved = None
             if reserve_top1 and top_list:
-                # Release any prior reservation held for this lot
-                for rbid in [k for k, v in self.reservations.items() if v.lot_ref == asn.id]:
-                    del self.reservations[rbid]
                 top_bin = top_list[0]["bin_id"]
-                now = warehouse_now()
-                res_obj = Reservation(
-                    bin_id=top_bin,
-                    lot_ref=asn.id,
-                    user_id=user.id,
-                    username=user.username,
-                    reserved_at=now,
-                    expires_at=now + timedelta(minutes=20),
-                )
-                self.reservations[top_bin] = res_obj
+                if active_hold and active_hold.bin_id == top_bin:
+                    res_obj = active_hold
+                else:
+                    for rbid in [k for k, v in self.reservations.items() if v.lot_ref == asn.id]:
+                        del self.reservations[rbid]
+                    now = warehouse_now()
+                    res_obj = Reservation(
+                        bin_id=top_bin,
+                        lot_ref=asn.id,
+                        user_id=user.id,
+                        username=user.username,
+                        reserved_at=now,
+                        expires_at=now + timedelta(minutes=20),
+                    )
+                    self.reservations[top_bin] = res_obj
+                    self.log_audit(user, "Inbound", "Xếp hạng & Giữ chỗ 20p (FR-IN-10/11)", asn.lot_code, f"Giữ chỗ ô {top_bin} (Điểm {top_list[0]['total_score']})")
                 reserved = {
                     "bin_id": top_bin,
                     "expires_at": res_obj.expires_at.strftime("%H:%M:%S"),
                 }
-                self.log_audit(user, "Inbound", "Xếp hạng & Giữ chỗ 20p (FR-IN-10/11)", asn.lot_code, f"Giữ chỗ ô {top_bin} (Điểm {top_list[0]['total_score']})")
 
             zone_near_full = any(
                 self.get_zone_fill_pct(s["zone_id"]) >= 80.0 for s in top_list[:1]

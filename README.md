@@ -372,7 +372,7 @@ Trên bản riêng, chọn **NV nhận hàng → Nhập hàng → Import ASN (.c
 
 - Chọn ASN đã đạt QC và yêu cầu gợi ý.
 - Đọc các vị trí đề xuất cùng thông tin sức chứa, nhiệt độ và lý do loại trừ.
-- Hệ thống giữ chỗ tạm thời cho vị trí đề xuất hàng đầu; chỗ giữ sẽ hết hạn sau khoảng 20 phút nếu không hoàn tất.
+- Hệ thống giữ chỗ cho vị trí đề xuất hàng đầu trong 20 phút. Nếu mở lại gợi ý cho cùng lô khi chỗ giữ vẫn hợp lệ, hệ thống giữ nguyên mã ô và giờ hết hạn ban đầu. Lô khác không được dùng ô đang giữ.
 - Nhân viên scan hoặc nhập mã ô kệ để xác nhận. Nếu vị trí thực tế khác đề xuất, dùng luồng ngoại lệ phù hợp thay vì xác nhận sai mã.
 
 Trọng số mặc định của thuật toán gợi ý là cân bằng tải 40%, khoảng cách cửa 25%, tầng phù hợp trọng lượng 20% và ưu tiên cùng nhóm hàng 15%. Tập vị trí được lọc theo điều kiện trước khi chấm điểm. Điểm gần cửa có ảnh hưởng rõ hơn với SKU cận hạn hoặc có tần suất xuất cao; với các SKU khác, thành phần này dùng điểm nền.
