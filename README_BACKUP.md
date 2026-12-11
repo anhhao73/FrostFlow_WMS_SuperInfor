@@ -80,14 +80,13 @@ Hết 12/12: ưu tiên danh sách chính, vẫn kiểm mục liên quan khác. *
 
 ## 7. Điểm bàn giao mới nhất
 
-**11/12/2026 · ca 22h30 (ICT).** Mốc này mô tả bản web, không phải commit của nhánh tài liệu.
-- **GitHub main và Render live:** [`13709a0`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/13709a0e1b2732b8d18e416c26a9ca9fc304c44d) · live **22:36:09 ICT**, đã hậu kiểm web. Chỉ đổi hành vi giữ chỗ của ASN, không đổi kiểu dữ liệu, quyền hay quy tắc 20 phút.
-- **FR-IN-11/12 · Trước → Sau:** mở lại gợi ý của cùng lô táo thử 50 kg ở phút 19 trước đây đổi ô từ C1-T2-02 sang C2-T1-02 và bắt đầu lại 20 phút. Nay giữ C1-T2-02 và hạn cũ khi ô vẫn hợp lệ; lô khác không nhận ô ấy. Quét ô sai báo “Sai vị trí gợi ý!”, giữ tồn và trạng thái. Quét đúng chỉ cộng 50 kg một lần. Đúng phút 20, chỗ giữ cũ hết hạn; gợi ý lại mới cấp mốc mới.
-- **Bằng chứng:** 64 test Python + 36 subtest, 24 bộ Chromium; kiểm mở lại/quét sai/quét đúng trên desktop, mobile đầy đủ và màn thao tác nhanh, các thao tác ghi chỉ ở môi trường cô lập. Thử lớp nghiệp vụ với 10 tác vụ đồng thời: 4 ô riêng biệt, 6 hết chỗ, tồn vật lý giữ 21.530 kg. Không coi kết quả cô lập là cam kết về tải trên Render.
-- **FEEDBACK:** bản Claude 18:46 ICT ở `d239319`, blob `a6733bfe0400ffcc8be04d0e3a313fd899d9f6b1`, không có việc sửa mới; đọc lại file ở ca sau.
-- **Figma:** không đổi ở ca này vì bản sửa giữ nguyên giao diện, tên nút và luồng; các khung đã đồng bộ ở ca 20h vẫn giữ. Chưa bấm xác minh được Present vì còn Loading.
-- **Chưa xác minh:** máy quét, máy in và điện thoại thật; lịch chạy khi Render Free ngủ; tải thực trên Render, khóa dữ liệu ở cấp bản ghi DB và PDF đủ ngôn ngữ.
-- **Việc kế:** ca **00h 12/12**, kiểm lại SHA và feedback, chọn yêu cầu chính còn thiếu bằng chứng. **14/12: tổng duyệt 15h30, bàn giao bản quay 16h30**.
+**12/12/2026 · ca 00h (ICT).** Mốc bản web, không phải mã commit nhánh tài liệu.
+- **GitHub main và Render live:** [`0097e53`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/0097e5329c581b619e1a8d37e75ef27f001e2acc), live **00:07:27 ICT**. Không đổi cấu hình hoặc ghi dữ liệu thử trên web công khai.
+- **FR-INV-04, FR-OUT-02/09 · Trước → Sau:** Chốt 1.099,9 kg từ lô 1.100 kg từng làm phần còn lại 0,1 kg biến mất khỏi Heatmap/khả dụng, dù số cân của bản ghi vẫn là 0,1. Nay 0,1 kg vẫn trên ô và vào FEFO nếu đủ điều kiện; tổng khả dụng trong fixture là 1.250,1 kg. Xuất nốt 0,1 kg thì lô về 0 và không còn cấp cho đơn. Xác nhận lại không trừ thêm. Điều chỉnh từ kiểm kê còn 0,1/0 đã kiểm.
+- **Bằng chứng:** 66 test Python, 36 ca phụ, 25 bộ Chromium. Desktop và mobile đầy đủ cùng hiện 1.250,1 → 1.250 kg trong bộ dữ liệu riêng. **FR-INV-03 không sửa:** thử vòng lịch với mốc 23:59:59 → 00:00 ICT; nhật ký hệ thống quét 16 lô, cập nhật 1 lô, lô cách ly và khối lượng không đổi. Không chứng minh Render đang ngủ vẫn chạy.
+- **FEEDBACK:** bản Claude lúc 22:46 ICT ngày 11/12 trên `13709a0`, blob `add4fa1b8a3bbb6d615f7e287ec8e70b619a84c5`, không có mục sửa mới. Lỗi 0,1 kg được Koala tái hiện độc lập.
+- **Figma:** không đổi ngoài ca đồng bộ tối; bản vá giữ nguyên giao diện và nút. Present vẫn chưa xác minh được lần gần nhất. Chưa thử thiết bị quét/in/điện thoại thật, tải thực trên Render, khóa cấp bản ghi cơ sở dữ liệu hay PDF đủ ngôn ngữ.
+- **Việc kế:** ca **04h 12/12**, kiểm lại SHA và phản hồi. Ưu tiên tiêu chí chính còn thiếu bằng chứng; **14/12 tổng duyệt 15h30 và bàn giao quay lúc 16h30**.
 
 ### Mẫu cập nhật sau phiên
 
