@@ -50,8 +50,8 @@ $env:FROSTFLOW_PUBLIC_DEMO_LOGIN = '1'
 
 Hết 12/12: ưu tiên danh sách chính, vẫn kiểm mục liên quan khác. **13–14/12: chỉ mở hạng mục kiểm/sửa/nghiệm thu thuộc danh sách chính**, vẫn chạy toàn bộ hồi quy trước khi đưa bản sửa lên web. Mục tiêu 13/12 chốt bằng chứng, 14/12 kiểm lại và chuẩn bị trình bày. Không đánh dấu đạt nếu chưa chạy đúng điều kiện.
 
-- Giờ Việt Nam (UTC+7). Ca cuối tối 11/12 là **22h30**. Từ 12 đến 14/12: **00h, 04h, 08h, 12h, 16h, 20h, 22h30** mỗi ngày; dừng ít nhất 30 phút trước ca tiếp, ca 20h chốt trước 22h và ca 22h30 chốt trước 23h30. Ca cuối **22h30 ngày 14/12**. Nếu chưa làm xong thì bàn giao phần dở, không chồng ca.
-- Đồng bộ Figma sau ca 20h; nếu bản sửa ở ca 22h30 ảnh hưởng thiết kế, đồng bộ đúng phần bị ảnh hưởng sau khi xác minh bản live. Báo cáo sau ca cuối, trong khoảng 23h–23h30, không nhận hoàn tất nếu còn chờ kiểm. Email 06h là công việc riêng của tài khoản đã được chủ dự án duyệt; AI tiếp quản **không tự gửi hoặc tạo lịch trùng**. Đợt này không tự kéo dài sau 14/12.
+- Giờ Việt Nam (UTC+7). Ca cuối tối 11/12 là **22h30**. Từ 12 đến 14/12: **00h, 04h, 08h, 12h, 16h, 20h, 22h30** mỗi ngày; dừng ít nhất 30 phút trước ca tiếp, ca 20h chốt trước 22h và ca 22h30 chốt trước 23h30. Riêng **14/12**, đổi ca 16h thành **tổng duyệt 15h30**, bàn giao bản để quay lúc **16h30** (không phải ca sửa). Sau bàn giao giữ ổn định bản web để quay; mốc tối chỉ hậu kiểm và tổng kết, trừ khi chủ dự án yêu cầu đổi. Ca cuối **22h30 ngày 14/12**. Nếu chưa làm xong thì bàn giao phần dở, không chồng ca.
+- Đồng bộ Figma sau ca 20h; nếu bản sửa ở ca 22h30 ảnh hưởng thiết kế, đồng bộ đúng phần bị ảnh hưởng sau khi xác minh bản live. Bàn giao 16h30 tách khỏi báo cáo ngày sau ca cuối (23h–23h30). Bàn giao gồm link Render, SHA của bản đã live, bảng FR/NFR chính và kịch bản quay có bước đúng/sai. Không báo hoàn tất nếu còn chờ kiểm. Email 06h là công việc riêng của tài khoản đã được chủ dự án duyệt; AI tiếp quản **không tự gửi hoặc tạo lịch trùng**. Đợt này không tự kéo dài sau 14/12.
 
 ## 4. Quy trình từng ca: kiểm → sửa → GitHub → Render → báo cáo
 
@@ -80,12 +80,14 @@ Hết 12/12: ưu tiên danh sách chính, vẫn kiểm mục liên quan khác. *
 
 ## 7. Điểm bàn giao mới nhất
 
-**11/12/2026 · sau ca 20h, trước ca 22h30 (ICT).** Mốc này mô tả bản web, không phải commit lưu tài liệu.
-- **Code:** `main` và Render đã xác minh ở [`677cba7`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/677cba71296b0f8f8732e64a34691bd324a001e6), Render live lúc **20:10:56 ICT**. FR-OUT-01/02: tồn khả dụng trước đó vẫn báo 2.350 kg khi lô 1.100 kg ngừng phân bổ; sau sửa là 1.250 kg, giữ 10 kg cho đơn thì còn 1.240 kg khả dụng mà tồn vật lý không đổi. Kiểm trên bộ dữ liệu riêng: 62 test Python, 36 subtest, 23 bộ Chromium.
-- **Feedback:** bản Claude 18:46 ICT đối chiếu `d239319`, các mục A–E đã được xử lý; nhận xét tồn khả dụng dẫn đến bản sửa 20h. Đọc lại file ở ca sau, không xem mốc này là feedback mới nhất.
-- **Figma:** đã đồng bộ các ví dụ Điểm nghẽn, QC và FEFO với giao diện của bản 20h. Đã xem layer và liên kết; **Present còn Loading**, chưa kết luận đã bấm được toàn bộ.
-- **Chưa xác minh:** thiết bị/quét/in thật; tác vụ đúng giờ khi Render Free đang ngủ; NFR hiệu năng tải thực và khóa ở cấp bản ghi của cơ sở dữ liệu (demo hiện dùng bộ nhớ); PDF chưa theo đủ bộ ngôn ngữ. Các phần này không được suy ra từ một ca tự động hay chỉ mở được trang.
-- **Việc kế:** ca **22h30 11/12** đọc lại cả hai SHA và feedback, chọn một tiêu chí chính còn thiếu bằng chứng, thử đúng/sai trên bản cô lập và chốt trước báo cáo tối.
+**11/12/2026 · ca 22h30 (ICT).** Mốc này mô tả bản web, không phải commit của nhánh tài liệu.
+- **GitHub main và Render live:** [`13709a0`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/13709a0e1b2732b8d18e416c26a9ca9fc304c44d) · live **22:36:09 ICT**, đã hậu kiểm web. Chỉ đổi hành vi giữ chỗ của ASN, không đổi kiểu dữ liệu, quyền hay quy tắc 20 phút.
+- **FR-IN-11/12 · Trước → Sau:** mở lại gợi ý của cùng lô táo thử 50 kg ở phút 19 trước đây đổi ô từ C1-T2-02 sang C2-T1-02 và bắt đầu lại 20 phút. Nay giữ C1-T2-02 và hạn cũ khi ô vẫn hợp lệ; lô khác không nhận ô ấy. Quét ô sai báo “Sai vị trí gợi ý!”, giữ tồn và trạng thái. Quét đúng chỉ cộng 50 kg một lần. Đúng phút 20, chỗ giữ cũ hết hạn; gợi ý lại mới cấp mốc mới.
+- **Bằng chứng:** 64 test Python + 36 subtest, 24 bộ Chromium; kiểm mở lại/quét sai/quét đúng trên desktop, mobile đầy đủ và màn thao tác nhanh, các thao tác ghi chỉ ở môi trường cô lập. Thử lớp nghiệp vụ với 10 tác vụ đồng thời: 4 ô riêng biệt, 6 hết chỗ, tồn vật lý giữ 21.530 kg. Không coi kết quả cô lập là cam kết về tải trên Render.
+- **FEEDBACK:** bản Claude 18:46 ICT ở `d239319`, blob `a6733bfe0400ffcc8be04d0e3a313fd899d9f6b1`, không có việc sửa mới; đọc lại file ở ca sau.
+- **Figma:** không đổi ở ca này vì bản sửa giữ nguyên giao diện, tên nút và luồng; các khung đã đồng bộ ở ca 20h vẫn giữ. Chưa bấm xác minh được Present vì còn Loading.
+- **Chưa xác minh:** máy quét, máy in và điện thoại thật; lịch chạy khi Render Free ngủ; tải thực trên Render, khóa dữ liệu ở cấp bản ghi DB và PDF đủ ngôn ngữ.
+- **Việc kế:** ca **00h 12/12**, kiểm lại SHA và feedback, chọn yêu cầu chính còn thiếu bằng chứng. **14/12: tổng duyệt 15h30, bàn giao bản quay 16h30**.
 
 ### Mẫu cập nhật sau phiên
 
