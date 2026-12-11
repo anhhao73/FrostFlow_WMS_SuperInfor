@@ -80,13 +80,13 @@ Hết 12/12: ưu tiên danh sách chính, vẫn kiểm mục liên quan khác. *
 
 ## 7. Điểm bàn giao mới nhất
 
-**12/12/2026 · ca 00h (ICT).** Mốc bản web, không phải mã commit nhánh tài liệu.
-- **GitHub main và Render live:** [`0097e53`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/0097e5329c581b619e1a8d37e75ef27f001e2acc), live **00:07:27 ICT**. Không đổi cấu hình hoặc ghi dữ liệu thử trên web công khai.
-- **FR-INV-04, FR-OUT-02/09 · Trước → Sau:** Chốt 1.099,9 kg từ lô 1.100 kg từng làm phần còn lại 0,1 kg biến mất khỏi Heatmap/khả dụng, dù số cân của bản ghi vẫn là 0,1. Nay 0,1 kg vẫn trên ô và vào FEFO nếu đủ điều kiện; tổng khả dụng trong fixture là 1.250,1 kg. Xuất nốt 0,1 kg thì lô về 0 và không còn cấp cho đơn. Xác nhận lại không trừ thêm. Điều chỉnh từ kiểm kê còn 0,1/0 đã kiểm.
-- **Bằng chứng:** 66 test Python, 36 ca phụ, 25 bộ Chromium. Desktop và mobile đầy đủ cùng hiện 1.250,1 → 1.250 kg trong bộ dữ liệu riêng. **FR-INV-03 không sửa:** thử vòng lịch với mốc 23:59:59 → 00:00 ICT; nhật ký hệ thống quét 16 lô, cập nhật 1 lô, lô cách ly và khối lượng không đổi. Không chứng minh Render đang ngủ vẫn chạy.
-- **FEEDBACK:** bản Claude lúc 22:46 ICT ngày 11/12 trên `13709a0`, blob `add4fa1b8a3bbb6d615f7e287ec8e70b619a84c5`, không có mục sửa mới. Lỗi 0,1 kg được Koala tái hiện độc lập.
-- **Figma:** không đổi ngoài ca đồng bộ tối; bản vá giữ nguyên giao diện và nút. Present vẫn chưa xác minh được lần gần nhất. Chưa thử thiết bị quét/in/điện thoại thật, tải thực trên Render, khóa cấp bản ghi cơ sở dữ liệu hay PDF đủ ngôn ngữ.
-- **Việc kế:** ca **04h 12/12**, kiểm lại SHA và phản hồi. Ưu tiên tiêu chí chính còn thiếu bằng chứng; **14/12 tổng duyệt 15h30 và bàn giao quay lúc 16h30**.
+**12/12/2026 · ca 04h (ICT).** Mốc bản web, không phải mã commit nhánh tài liệu.
+- **GitHub main và Render live:** [`820279c`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/820279c0e973b43a369ac95b64c05bf20c6cd9f6), live **04:09:38 ICT**. Không đổi ngưỡng cảnh báo, cấu hình Render hoặc dữ liệu web công khai.
+- **FR-MIS-11 · Trước → Sau:** khu đã xác nhận cảnh báo quá tải, hạ dưới 80% rồi lên lại 80%, trước đây vẫn hiện “Đã xử lý”. Nay xác nhận chỉ áp dụng cho đợt hiện tại; sau khi khu phục hồi, lần chạm ngưỡng tiếp theo tạo cảnh báo chưa xử lý cho Quản lý kho. Cảnh báo nhiệt/tồn và quyền không đổi; hoàn tác giao dịch khôi phục trạng thái cũ.
+- **Bằng chứng (cô lập):** ô riêng 90% trong khi khu 79,9% không báo quá tải khu; quét sai ô bị chặn; cất 0,2 kg → 80%, xuất 0,2 kg → 79,9%, cất tiếp → 80% có nút Xác nhận mới. Desktop Quản lý kho mở Heatmap 352ms, Pixel 7 giả lập Ban Giám đốc 202ms; cập nhật sau giao dịch khoảng 3,8/4,3 giây. 69 test Python +36 ca phụ, 25 bộ Chromium. Không suy ra SLA hay tải thực Render.
+- **FEEDBACK:** bản Claude lúc 03:46 ICT ngày 12/12 trên `0097e53`, blob `93a3e840936247266b2f6c4ea417418f6bb02481`, không có mục sửa mới; ca này tự tìm lỗi cảnh báo lặp.
+- **Figma:** không sửa trong ca 04h. Ca 20h xem có nên minh họa cảnh báo xuất hiện lại trong mẫu; Present vẫn chưa xác minh được. Còn giới hạn phần cứng thật, lịch đúng giờ khi Render Free ngủ, tải thực, DB và PDF đa ngôn ngữ.
+- **Việc kế:** ca **08h 12/12**, kiểm lại SHA/feedback và chọn yêu cầu chính còn thiếu bằng chứng. **14/12 tổng duyệt 15h30, bàn giao quay lúc 16h30**.
 
 ### Mẫu cập nhật sau phiên
 
