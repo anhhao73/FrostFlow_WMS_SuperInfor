@@ -1095,7 +1095,7 @@ function renderInventory(isBackground = false) {
   // Safety Stock red banner (FR-INV-06)
   const lowSkus = appData.skus.filter(s => s.below_safety);
   document.getElementById('safety-alert-banner').innerHTML = lowSkus.length
-    ? `<div class="alert-item critical"><div><strong>${escAttr(t('CẢNH BÁO ĐỎ SAFETY STOCK (FR-INV-06):'))}</strong> ${lowSkus.map(s => `${escAttr(skuDisplayName(s.sku_code, s.name))} (${s.available_kg}/${s.safety_stock_kg}kg)`).join(' • ')}</div></div>`
+    ? `<div class="alert-item critical"><div><strong>${escAttr(t('CẢNH BÁO ĐỎ SAFETY STOCK (FR-INV-06):'))}</strong> ${lowSkus.map(s => `${escAttr(skuDisplayName(s.sku_code, s.name))} (${s.safety_basis_kg}/${s.safety_stock_kg}kg)`).join(' • ')}</div></div>`
     : '';
 
   renderInventoryRows(appData.inventory);

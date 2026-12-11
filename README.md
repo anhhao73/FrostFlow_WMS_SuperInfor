@@ -398,7 +398,7 @@ Trọng số mặc định của thuật toán gợi ý là cân bằng tải 40
 ### 8.7 Xuất hàng
 
 - Tạo đơn bằng khách hàng, SKU và khối lượng cần giao. Khối lượng phải lớn hơn 0 và chính xác đến 0,1 kg; có thể nhập `0,5` hoặc `0.5` trong ô **Khối lượng đặt (kg)** trên máy tính và giao diện mobile đầy đủ. Nếu số không hợp lệ, sửa ngay tại ô trước khi tạo đơn.
-- Hệ thống phân bổ một hoặc nhiều lô theo FEFO, loại các lô không đủ điều kiện. Lô còn hiệu lực hết ngày HSD theo giờ Việt Nam. Khi đã qua ngày đó, hệ thống không phân bổ, xác nhận lấy hoặc chốt xuất lô đó, kể cả khi lượt quét cập nhật trạng thái chưa chạy. Nếu đơn cũ bị chặn, báo Quản lý kho để xử lý; hệ thống không tự đổi lô hay xóa biên bản đã ký.
+- Hệ thống phân bổ một hoặc nhiều lô theo FEFO, loại các lô không đủ điều kiện. **Khả dụng** là số kg đủ điều kiện cho đơn mới sau khi trừ phần đã giữ cho đơn khác. Tổng tồn và diện tích chiếm kệ vẫn phản ánh lượng hàng thực tế; chỉ số tồn an toàn tính hàng đủ điều kiện nhưng chưa trừ phần đã giữ, cho đến khi thực sự xuất. Lô còn hiệu lực hết ngày HSD theo giờ Việt Nam. Khi đã qua ngày đó, hệ thống không phân bổ, xác nhận lấy hoặc chốt xuất lô đó, kể cả khi lượt quét cập nhật trạng thái chưa chạy. Nếu đơn cũ bị chặn, báo Quản lý kho để xử lý; hệ thống không tự đổi lô hay xóa biên bản đã ký.
 - Tạo Wave khi có tối thiểu hai đơn phù hợp.
 - Khi picking, nhập/scan mã lô được yêu cầu; quét nhầm lô sẽ bị chặn và có cảnh báo.
 - Sau khi lấy đủ, xác nhận **Đóng gói**, rồi mở **Bàn giao Tài xế**. Ví dụ đơn **10 kg**: **6 kg** hay **11 kg** đều không mở bước ký; đúng **10 kg** mới ký. Nếu cần giao 6 kg và 4 kg cho hai nơi, tạo hai đơn riêng từ đầu, không dùng một đơn 10 kg cho hai lần xác nhận.

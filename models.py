@@ -1737,6 +1737,23 @@ class FrostFlowStore:
             return "expired"
         return lot.status
 
+    def _is_fefo_stock(self, lot: InventoryLot, today: date) -> bool:
+        return (
+            lot.weight_kg > 0
+            and not lot.allocation_disabled
+            and self._outbound_lot_status(lot, today) in {"normal", "near_expiry"}
+            and self.bins[lot.bin_id].status != "quarantine"
+        )
+
+    def _reserved_outbound_kg(self, exclude_order_id: str = "") -> Dict[str, float]:
+        reserved: Dict[str, float] = {}
+        for order in self.orders.values():
+            if order.id != exclude_order_id and order.status in {"fefo_assigned", "picked", "packed", "handed_over"}:
+                for line in order.assigned_lots:
+                    lot_id = line["lot_id"]
+                    reserved[lot_id] = reserved.get(lot_id, 0.0) + float(line.get("take_kg", 0.0))
+        return reserved
+
     def assign_fefo(self, user: Optional[UserAccount], order_id: str) -> dict:
         """FR-OUT-02: Filter available lots (exclude expired/quarantined/locked bins) and sort earliest expiry first."""
         with self._global_lock:
@@ -1745,21 +1762,12 @@ class FrostFlowStore:
             if not order:
                 raise ValueError("Không tìm thấy đơn xuất.")
 
-            reserved_by_lot: Dict[str, float] = {}
-            for o in self.orders.values():
-                if o.id != order.id and o.status in {"fefo_assigned", "picked", "packed", "handed_over"}:
-                    for ln in o.assigned_lots:
-                        reserved_by_lot[ln["lot_id"]] = reserved_by_lot.get(ln["lot_id"], 0.0) + float(ln.get("take_kg", 0.0))
+            reserved_by_lot = self._reserved_outbound_kg(order.id)
 
             available = []
             today = warehouse_now().date()
             for lt in self.lots.values():
-                if (
-                    lt.sku_code == order.sku_code
-                    and not lt.allocation_disabled
-                    and self._outbound_lot_status(lt, today) in {"normal", "near_expiry"}
-                    and self.bins[lt.bin_id].status != "quarantine"
-                ):
+                if lt.sku_code == order.sku_code and self._is_fefo_stock(lt, today):
                     free_kg = round(lt.weight_kg - reserved_by_lot.get(lt.id, 0.0), 1)
                     if free_kg > 0:
                         available.append((lt, free_kg))
@@ -2241,14 +2249,15 @@ class FrostFlowStore:
                     "acknowledged": aid in self.acknowledged_alerts,
                 })
 
-        # 2. Safety Stock alerts (FR-INV-06)
+        # Safety stock excludes unusable stock, but a reservation is not a shipment.
+        today = warehouse_now().date()
         for sku_code, sku in self.skus.items():
             if not sku.active:
                 continue
-            total_avail = sum(
+            total_avail = round(sum(
                 lt.weight_kg for lt in self.lots.values()
-                if lt.sku_code == sku_code and lt.status in {"normal", "near_expiry"} and self.bins[lt.bin_id].status != "quarantine"
-            )
+                if lt.sku_code == sku_code and self._is_fefo_stock(lt, today)
+            ), 1)
             if total_avail <= sku.safety_stock_kg:
                 aid = f"SAFETY-{sku_code}"
                 alerts.append({
@@ -2481,17 +2490,19 @@ class FrostFlowStore:
             })
 
         sku_summary = []
+        today = warehouse_now().date()
+        held = self._reserved_outbound_kg()
         for sc, s in self.skus.items():
-            avail = round(sum(
-                lt.weight_kg for lt in self.lots.values()
-                if lt.sku_code == sc and lt.status in {"normal", "near_expiry"} and self.bins[lt.bin_id].status != "quarantine"
-            ), 1)
+            eligible = [lt for lt in self.lots.values() if lt.sku_code == sc and self._is_fefo_stock(lt, today)]
+            safety_basis = round(sum(lt.weight_kg for lt in eligible), 1)
+            avail = round(sum(max(0, round(lt.weight_kg - held.get(lt.id, 0.0), 1)) for lt in eligible), 1)
             sku_summary.append({
                 **asdict(s),
                 "food_group_label": self.food_groups.get(s.food_group, s.food_group),
                 "incompatible_groups": sorted(list(self.incompatibility_matrix.get(s.food_group, set()))),
                 "available_kg": avail,
-                "below_safety": s.active and avail <= s.safety_stock_kg,
+                "safety_basis_kg": safety_basis,
+                "below_safety": s.active and safety_basis <= s.safety_stock_kg,
             })
 
         alerts = self.compute_alerts()

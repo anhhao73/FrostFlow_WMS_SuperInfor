@@ -342,3 +342,8 @@ Tất cả 11 vai trò đăng nhập đúng tên trên desktop và mobile. Đăn
 
 - Lô đang tồn: trước chỉ SKU có lệnh sửa/vô hiệu hóa; sau có sửa HSD/NCC và ngừng/mở cấp phát riêng với trạng thái vật lý. Lô ngừng cấp phát vẫn tra cứu/chiếm kệ và không được FEFO chọn; đơn/điều chuyển đang giữ bị chặn, sửa sai không làm đổi dữ liệu. Truy vết có người thao tác, thời gian, mã lô và nội dung.
 - Kiểm kê ABC: trước chỉ tạo bước đầu khi khởi động và nút thủ công; sau có thêm lịch 06/14/22 giờ Việt Nam khi tiến trình hoạt động. Thử đồng hồ 05:59:30 → 06:00, đúng đầu ca và qua nửa đêm; tạo tự động không trùng nhiệm vụ mở, nút Tạo ngay giữ nguyên. Chưa suy ra tính đúng giờ khi Render Free ngủ.
+
+### 11/12/2026 20h ICT — số Khả dụng khớp FEFO (FR-OUT-01/02, FR-INV-06)
+
+- Trước: ngừng cấp lô 1.100 kg nhưng dropdown tạo đơn vẫn báo 2.350 kg, trong khi FEFO chỉ cấp được 1.250 kg.
+- Sau: cùng bộ lọc ngày hạn, trạng thái lô và ô; dropdown báo 1.250 kg. Nếu giữ thêm 10 kg cho một đơn, khả dụng cho đơn mới còn 1.240 kg; chỉ số an toàn chưa trừ phần giữ (chưa xuất), tồn vật lý và tải kệ không đổi. Lô hết hạn đã bị loại khỏi số khả dụng dù chưa quét lại.
