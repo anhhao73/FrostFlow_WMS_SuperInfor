@@ -331,3 +331,9 @@ Tất cả 11 vai trò đăng nhập đúng tên trên desktop và mobile. Đăn
 - Sau: nhật ký khởi tạo lấy mã lô và nhiệt độ trực tiếp từ hồ sơ ASN; hai nơi cùng -20,4°C. Không đổi dải nhiệt, quy tắc QC, dữ liệu tồn hoặc nhật ký của ca QC mới. Ca QC mới 2,3°C đối chứng vẫn lưu và ghi nhật ký cùng giá trị.
 
 - Hồi quy liên quan: vừa vào web và mở Hồ sơ khi tổng quan còn tải, danh sách vai trò của Quản lý kho có thể rỗng. Trước sửa tái hiện trên cả baseline và bản QC với độ trễ 650 ms. Sau sửa Hồ sơ chờ dữ liệu đúng phiên trước khi bật phần Quản lý quyền; không đổi vai trò hoặc quyền.
+
+### 11/12/2026 — Đối chiếu FEEDBACK C/B/E (FR-MIS-14/15/16)
+
+- FR-MIS-14: dữ liệu cô lập trước sửa, ASN đợi 5 giờ rồi thao tác tại cửa 3 phút bị tính thành 18.180 giây. Sau sửa chỉ lấy 180 giây từ mốc đọc mã đầu; quét không tự xác nhận, không cộng tồn. Nhắc lại mã không đổi mốc, xác nhận lại không thêm mẫu, lượt đồng bộ ngoại tuyến không bị tính như thời gian thao tác.
+- FR-MIS-15: trước sửa QC quá nhiệt không nằm trong số liệu điểm nghẽn. Sau sửa tách tín hiệu cảm biến khỏi số lần QC tại cửa của nhóm hàng phù hợp với đúng một khu; nếu không có một khu duy nhất, ghi riêng tại cửa, không làm tăng số của nhiều khu. Kiểm 2 QC lệch + 1 cảm biến lệch, QC chỉ lỗi bao bì, hết cửa sổ 24 giờ.
+- FR-MIS-16: cột 10 trước sinh C5-T1-010, sau C5-T1-10 (QR-BIN-C5-T1-10); cột 1 vẫn -01, giữ mã cũ và quan hệ liền kề.

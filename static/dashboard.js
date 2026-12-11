@@ -923,10 +923,8 @@ window.reprintQR = async function(asnId) {
   await fetchDashboard();
 };
 
-// Keyboard-wedge scanners may append Enter. Reading a code must not confirm a weight.
-document.getElementById('match-ref').addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !e.isComposing) e.preventDefault();
-});
+const waitReceivingScan = window.frostReceivingScan(document.getElementById('match-ref'), asn_ref =>
+  api('/api/asn/scan', {method:'POST', body:JSON.stringify({asn_ref})}));
 
 document.getElementById('match-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -938,13 +936,12 @@ document.getElementById('match-form').addEventListener('submit', async (e) => {
   if (!ref.value.trim()) return fieldRetry(error, ref, 'Nhập mã lô hoặc ASN.');
   if (!Number.isFinite(actual) || actual <= 0) return fieldRetry(error, weight, 'Nhập khối lượng thực nhận lớn hơn 0.');
   const res = await submitRetry(e.currentTarget, sku.value.trim() ? sku : ref, error,
-    () => api('/api/asn/match', {
-      method: 'POST',
-      body: JSON.stringify({
-        asn_ref: ref.value.trim(), actual_sku: sku.value.trim(), actual_weight: actual,
-        note: document.getElementById('match-note').value,
-      }),
-    }));
+    async () => {
+      const payload = {asn_ref: ref.value.trim(), actual_sku: sku.value.trim(), actual_weight: actual,
+                       note: document.getElementById('match-note').value};
+      await waitReceivingScan();
+      return api('/api/asn/match', {method:'POST', body:JSON.stringify(payload)});
+    });
   if (!res) return;
   document.getElementById('match-form').reset();
   const note = res.asn.discrepancy_note;
@@ -1546,12 +1543,17 @@ window.shipOrder = async function(oid) {
 function renderBottlenecks() {
   const bn = appData.bottlenecks;
   const seconds = value => value == null ? t('Chưa có mẫu') : t('{sec} giây', {sec:value});
-  document.getElementById('dock-time-label').textContent = t('TB chờ hàng về (tạo ASN → đối chiếu): {duration}', {duration:seconds(bn.dock_avg_receiving_sec)});
+  document.getElementById('dock-time-label').textContent = t('TB nhận tại cửa (quét → đối chiếu): {duration}', {duration:seconds(bn.dock_avg_receiving_sec)});
+  document.getElementById('dock-qc-label').textContent = bn.dock_unattributed_qc_temp_count
+    ? t('QC lệch nhiệt chưa xác định khu (24 giờ): {count}', {count:bn.dock_unattributed_qc_temp_count}) : '';
 
   const bnHtml = bn.zones.map(z => `
     <div class="alert-item ${z.has_bottleneck ? 'critical' : ''}" style="border-left-color: ${z.has_bottleneck ? 'var(--danger)' : 'var(--success)'};">
       <div>
         <strong>${escAttr(t(z.zone_name))}</strong> — ${t('Đầy: {fill}% | TB cất: {put} | TB lấy: {pick} | Mẫu nhiệt lệch (24 giờ): {faults}', {fill:z.fill_pct, put:seconds(z.avg_putaway_sec), pick:seconds(z.avg_pick_sec), faults:z.temp_anomaly_count})}
+        <div style="margin-top:4px;">
+          ${escAttr(t('QC tại cửa lệch nhiệt, hàng phù hợp khu này (24 giờ): {count}', {count:z.qc_temp_anomaly_count}))}
+        </div>
         <div style="margin-top:4px;">
           ${z.bottleneck_types.length
             ? z.bottleneck_types.map(kind => `<span class="badge badge-danger" style="margin-right:4px;">${escAttr(t(kind))}</span>`).join('')

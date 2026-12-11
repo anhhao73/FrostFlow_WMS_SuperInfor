@@ -387,6 +387,17 @@ async def api_asn_reprint(request: Request) -> JSONResponse:
         return _err(str(exc), 400)
 
 
+async def api_asn_scan(request: Request) -> JSONResponse:
+    user = _current_user(request)
+    try:
+        data = await request.json()
+        return JSONResponse(store.mark_asn_scanned(user, data["asn_ref"]))
+    except PermissionError as exc:
+        return _err(str(exc), 403)
+    except (ValueError, TypeError, KeyError, AttributeError) as exc:
+        return _err(str(exc), 400)
+
+
 async def api_asn_match(request: Request) -> JSONResponse:
     user = _current_user(request)
     data = await request.json()
@@ -397,6 +408,7 @@ async def api_asn_match(request: Request) -> JSONResponse:
             float(data["actual_weight"]),
             data.get("actual_sku", ""),
             data.get("note", ""),
+            measure_receiving=not bool(data.get("offline_sync")),
         )
         return JSONResponse({"status": "ok", "asn": res})
     except PermissionError as exc:
@@ -1029,6 +1041,7 @@ routes = [
     Route("/api/asn/create", api_asn_create, methods=["POST"]),
     Route("/api/asn/import", api_asn_import, methods=["POST"]),
     Route("/api/asn/reprint", api_asn_reprint, methods=["POST"]),
+    Route("/api/asn/scan", api_asn_scan, methods=["POST"]),
     Route("/api/asn/match", api_asn_match, methods=["POST"]),
     Route("/api/asn/qc", api_asn_qc, methods=["POST"]),
     Route("/api/asn/quarantine-decide", api_asn_quarantine_decide, methods=["POST"]),

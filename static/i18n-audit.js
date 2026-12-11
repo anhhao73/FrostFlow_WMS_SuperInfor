@@ -28,6 +28,8 @@ const auditRows = [
  ['Tiếp nhận ASN & Sinh QR','Receive ASN & generate QR code','ASN 입고 접수 및 QR 코드 생성','ASN受入とQRコード生成','接收 ASN 并生成二维码'],
  ['In lại tem QR','Reprint QR label','QR 라벨 재인쇄','QRラベルを再印刷','重印二维码标签'],
  ['Từ chối sai mã hàng','Reject incorrect item code','잘못된 상품 코드 거부','誤った商品コードを拒否','拒绝错误商品编码'],
+ ['Quét mã lô tại cửa nhận','Scan lot at receiving dock','입고 도크에서 로트 스캔','荷受口でロットをスキャン','在收货口扫描批次'],
+ ['Đọc mã {code}','Read code {code}','코드 {code} 읽음','コード {code} を読み取り','读取代码 {code}'],
  ['Đối chiếu thực nhận ASN','Reconcile ASN with actual receipt','ASN과 실제 입고 대조','ASNと実入荷を照合','核对 ASN 与实际收货'],
  ['Tự nhả giữ chỗ','Automatic reservation release','예약 자동 해제','予約自動解除','自动解除预留'],
  ['Hủy giữ chỗ','Release reservation','예약 해제','予約解除','解除预留'],
@@ -144,6 +146,7 @@ function localizedAuditAction(action) {
   return auditT(bare) + suffix;
 }
 const auditPatterns = [
+ [/^Đọc mã ([\w-]+)$/,'Đọc mã {code}',(m)=>({code:m[1]})],
  [/^Đăng nhập thành công với vai trò (.+)$/,'Đăng nhập thành công với vai trò {role}',(m)=>({role:t(m[1])})],
  [/^Tự động đăng xuất sau (\d+) phút không thao tác \(NFR-MIS-04\)$/,'Tự động đăng xuất sau {min} phút không thao tác (NFR-MIS-04)',(m)=>({min:m[1]})],
  [/^Đo nhiệt độ lõi (-?[\d.]+)°C\s*(?:->|→)\s*(Đạt QC|Không đạt QC)$/,'Đo nhiệt độ lõi {temp}°C → {outcome}',(m)=>({temp:m[1],outcome:auditT(m[2])})],

@@ -175,6 +175,8 @@ class ASNRecord:
     exception_decision: str = ""  # tra_ncc | tai_kiem | tieu_huy | chuyen_khu | cho | tu_choi
     created_at: str = ""
     qr_reprint_count: int = 0
+    first_scan_at: str = ""
+    receiving_sample_recorded: bool = False
 
 
 @dataclass
@@ -359,6 +361,7 @@ class FrostFlowStore:
         self.audit_logs: List[AuditEntry] = []
         # D8
         self.temp_history: List[TempRecord] = []
+        self.qc_temp_failures: List[Tuple[datetime, Tuple[str, ...]]] = []
         self.acknowledged_alerts: Set[str] = set()
         self.operation_samples: List[Tuple[datetime, str, str, float]] = []
         # A sample starts at the explicit scan action, not while the order is queued.
@@ -862,14 +865,28 @@ class FrostFlowStore:
         qr_url = self._qr_url("lot", asn.lot_code)
         return {"lot_code": asn.lot_code, "reprint_count": asn.qr_reprint_count, "qr_url": qr_url, "qr_content": qr_text, "qr_svg": generate_qr_svg(qr_url or qr_text, 112)}
 
-    def match_asn_receiving(self, user: Optional[UserAccount], asn_id_or_lot: str, actual_weight: float, actual_sku: str, note: str = "") -> dict:
+    def _receiving_asn(self, raw: str) -> ASNRecord:
+        ref = _extract_qr_identifier(raw)
+        asn = self.asns.get(ref) or next((a for a in self.asns.values() if a.lot_code == ref or a.asn_code == ref), None)
+        if not asn:
+            raise ValueError("Không tìm thấy mã lô/ASN trên hệ thống (FR-IN-03).")
+        return asn
+
+    def mark_asn_scanned(self, user: Optional[UserAccount], raw: str) -> dict:
         self.require_roles(user, {"admin", "manager", "receiver"})
-        ref = _extract_qr_identifier(asn_id_or_lot)
+        with self._global_lock:
+            asn = self._receiving_asn(raw)
+            if asn.status == "pending_receive" and not asn.first_scan_at:
+                asn.first_scan_at = warehouse_now().isoformat()
+                self.log_audit(user, "Inbound", "Quét mã lô tại cửa nhận (FR-IN-03)", asn.lot_code,
+                               f"Đọc mã {asn.asn_code}")
+            return {"lot_code": asn.lot_code, "first_scan_at": asn.first_scan_at}
+
+    def match_asn_receiving(self, user: Optional[UserAccount], asn_id_or_lot: str, actual_weight: float, actual_sku: str, note: str = "", *, measure_receiving: bool = True) -> dict:
+        self.require_roles(user, {"admin", "manager", "receiver"})
         # Keep receiving and final putaway serialized for the same ASN.
         with self._global_lock:
-            asn = self.asns.get(ref) or next((a for a in self.asns.values() if a.lot_code == ref or a.asn_code == ref), None)
-            if not asn:
-                raise ValueError("Không tìm thấy mã lô/ASN trên hệ thống (FR-IN-03).")
+            asn = self._receiving_asn(asn_id_or_lot)
             if asn.status == "putaway_done":
                 raise ValueError("Lô đã cất hàng, không thể đối chiếu nhận lại. Vui lòng tra cứu lô trong Tồn kho.")
             if not math.isfinite(actual_weight) or actual_weight <= 0:
@@ -886,8 +903,10 @@ class FrostFlowStore:
             else:
                 asn.status = "matched_wait_qc"
                 asn.discrepancy_note = "Khớp 100% ASN"
-            if asn.created_at:
-                self._record_operation("receiving", "", datetime.fromisoformat(asn.created_at))
+            if asn.first_scan_at and not asn.receiving_sample_recorded:
+                if measure_receiving:
+                    self._record_operation("receiving", "", self._warehouse_timestamp(asn.first_scan_at))
+                asn.receiving_sample_recorded = True
             self.log_audit(user, "Inbound", "Đối chiếu thực nhận ASN (FR-IN-04)", asn.lot_code, asn.discrepancy_note)
             return asdict(asn)
 
@@ -913,6 +932,16 @@ class FrostFlowStore:
             raise ValueError("Nhiệt độ lõi nằm ngoài khoảng đo hợp lý (-50°C ~ 50°C) (NFR-IN-04).")
         asn.qc_temp = core_temp
         temp_ok = asn.req_temp_min <= core_temp <= asn.req_temp_max
+        if not temp_ok:
+            now = warehouse_now()
+            # Associate with thermally compatible storage; this is not a sensor
+            # event or evidence of where this inbound lot was stored.
+            eligible = tuple(z.id for z in self.zones.values()
+                             if asn.req_temp_min <= z.temp_min <= z.temp_max <= asn.req_temp_max)
+            with self._global_lock:
+                self.qc_temp_failures.append((now, eligible))
+                cutoff = now - timedelta(hours=24)
+                self.qc_temp_failures[:] = [r for r in self.qc_temp_failures if r[0] >= cutoff]
 
         if temp_ok and packaging_ok:
             asn.qc_result = "Đạt"
@@ -1981,6 +2010,16 @@ class FrostFlowStore:
             if not reading.in_range and cutoff <= self._warehouse_timestamp(reading.timestamp) <= now:
                 anomalies_by_zone[reading.zone_id] = anomalies_by_zone.get(reading.zone_id, 0) + 1
 
+        qc_by_zone: Dict[str, int] = {}
+        unmatched_qc = 0
+        for timestamp, eligible in self.qc_temp_failures:
+            if cutoff <= timestamp <= now:
+                if len(eligible) != 1:
+                    unmatched_qc += 1
+                else:
+                    target = eligible[0]
+                    qc_by_zone[target] = qc_by_zone.get(target, 0) + 1
+
         for zone_id, zone in self.zones.items():
             fill = self.get_zone_fill_pct(zone_id)
             putaway = durations.get(("putaway", zone_id), [])
@@ -1989,6 +2028,7 @@ class FrostFlowStore:
             avg_pick = average(picking)
             avg_ops = average(putaway + picking)
             anomalies = anomalies_by_zone.get(zone_id, 0)
+            qc_anomalies = qc_by_zone.get(zone_id, 0)
             temp_out = not (zone.temp_min <= zone.current_temp <= zone.temp_max)
 
             types = []
@@ -1996,7 +2036,7 @@ class FrostFlowStore:
                 types.append("Quá tải sức chứa")
             if any(value is not None and value > th["ops_sec"] for value in (avg_putaway, avg_pick)):
                 types.append("Ùn tắc vận hành")
-            if anomalies >= th["temp_anomalies"] or temp_out:
+            if anomalies + qc_anomalies >= th["temp_anomalies"] or temp_out:
                 types.append("Bất thường nhiệt độ")
 
             results.append({
@@ -2008,6 +2048,7 @@ class FrostFlowStore:
                 "avg_ops_sec": avg_ops,
                 "ops_sample_count": len(putaway) + len(picking),
                 "temp_anomaly_count": anomalies,
+                "qc_temp_anomaly_count": qc_anomalies,
                 "current_temp": zone.current_temp,
                 "bottleneck_types": types,
                 "has_bottleneck": bool(types),
@@ -2015,6 +2056,7 @@ class FrostFlowStore:
 
         return {
             "dock_avg_receiving_sec": average(durations.get(("receiving", ""), [])),
+            "dock_unattributed_qc_temp_count": unmatched_qc,
             "thresholds": th,
             "zones": results,
         }
@@ -2209,8 +2251,9 @@ class FrostFlowStore:
         with self._global_lock:
             if zone_id not in self.zones:
                 raise ValueError("Khu vực không tồn tại.")
-            bid = f"{zone_id}{row_num}-T{level_num}-0{col_num}"
-            if bid in self.bins:
+            bid = f"{zone_id}{row_num}-T{level_num}-{col_num:02d}"
+            if bid in self.bins or any((b.zone_id, b.row_num, b.level_num, b.col_num) ==
+                                       (zone_id, row_num, level_num, col_num) for b in self.bins.values()):
                 raise ValueError(f"Mã vị trí {bid} đã tồn tại (FR-MIS-16).")
             b = BinLocation(
                 id=bid,

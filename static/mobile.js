@@ -89,7 +89,7 @@ window.syncOfflineQueue = async function() {
   const remaining = [];
   for (const item of q) {
     try {
-      await mApi('/api/asn/match', { method: 'POST', body: JSON.stringify(item) });
+      await mApi('/api/asn/match', { method: 'POST', body: JSON.stringify({...item, offline_sync:true}) });
       synced++;
     } catch (err) {
       remaining.push({ ...item, error_reason: err?.message || 'Lỗi đồng bộ' });
@@ -302,10 +302,8 @@ function renderMobile() {
 }
 
 // Actions
-// Keyboard-wedge scanners may append Enter. Reading a code must not confirm a weight.
-document.getElementById('m-match-ref').addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !e.isComposing) e.preventDefault();
-});
+const waitReceivingScan = window.frostReceivingScan(document.getElementById('m-match-ref'), asn_ref =>
+  mApi('/api/asn/scan', {method:'POST', body:JSON.stringify({asn_ref})}), () => !isOffline && navigator.onLine);
 
 document.getElementById('m-match-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -336,6 +334,7 @@ document.getElementById('m-match-form').addEventListener('submit', async (e) => 
   if (submit.disabled) return;
   submit.disabled = true;
   try {
+    await waitReceivingScan();
     await mApi('/api/asn/match', { method: 'POST', body: JSON.stringify(payload) });
   } catch (err) {
     return fail(/Sai mã hàng/i.test(err.message) ? sku : ref, err.message || 'Chưa lưu được kết quả. Vui lòng thử lại.');

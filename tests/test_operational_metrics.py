@@ -30,6 +30,7 @@ class OperationalMetricsTest(unittest.TestCase):
         })
         self.assertTrue(asn["lot_code"].startswith("LOT-2612-"))
         self.assertTrue(asn["asn_code"].startswith("ASN-2612-"))
+        store.mark_asn_scanned(self.roles["receiver"], asn["lot_code"])
         self.now += timedelta(seconds=13)
         store.match_asn_receiving(self.roles["receiver"], asn["id"], 10, sku)
         self.assertEqual(store.compute_bottlenecks()["dock_avg_receiving_sec"], 13)

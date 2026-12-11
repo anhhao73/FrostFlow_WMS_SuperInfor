@@ -138,8 +138,8 @@ Các mã QR có thể chứa đường dẫn tra cứu dựa trên địa chỉ 
 - Tính mức lấp đầy dựa trên chỉ số cao hơn giữa tỷ lệ khối lượng và tỷ lệ thể tích.
 - Phát hiện cảnh báo về mức đầy, nhiệt độ, tồn an toàn và hạn sử dụng.
 - Tổng hợp một số điểm nghẽn về sức chứa, thời gian thao tác và nhiệt độ.
-- Thời gian lấy hàng tính riêng từng dòng, từ lúc bấm mở bước quét FEFO đến khi quét đúng; không tính lúc đơn hoặc dòng tiếp theo còn chờ bắt đầu. Lượt đo bỏ dở, không có mốc bắt đầu hoặc kéo dài quá 60 phút không đưa vào số trung bình. Chỉ số từ tạo ASN đến đối chiếu là thời gian chờ hàng về, không phải thời gian thao tác của nhân viên nhận hàng.
-- Khu được phân loại bất thường khi đang ngoài dải nhiệt hoặc có ít nhất 3 mẫu lệch trong 24 giờ. Một mẫu lệch vẫn hiện trong số liệu lịch sử, nhưng nếu khu đã về đúng dải thì riêng mẫu đó không tạo nhãn điểm nghẽn.
+- Thời gian lấy hàng tính riêng từng dòng, từ lúc bấm mở bước quét FEFO đến khi quét đúng; không tính lúc đơn hoặc dòng tiếp theo còn chờ bắt đầu. Lượt đo bỏ dở, không có mốc bắt đầu hoặc kéo dài quá 60 phút không đưa vào số trung bình. Thời gian nhận hàng tính chung tại cửa nhận, từ lần đọc mã hợp lệ đầu tiên khi online đến khi đối chiếu. Không tính thời gian chờ hàng từ lúc tạo ASN, lượt thiếu mốc quét hoặc thời gian chờ đồng bộ ngoại tuyến.
+- Khu được phân loại bất thường khi đang ngoài dải hoặc tổng số mẫu cảm biến và số lần QC tại cửa lệch nhiệt đạt ngưỡng (mặc định 3 trong 24 giờ). Hai nguồn được hiển thị riêng. QC chỉ gắn với một khu nếu có đúng một khu phù hợp dải của phiếu lúc đo; nếu không xác định được duy nhất, số lần đó hiện riêng ở cửa nhận. QC tại cửa không phải số đo nhiệt độ của khu.
 - Đồng hồ trên dashboard, nhật ký, chứng từ và thời gian xuất báo cáo dùng giờ Việt Nam (UTC+7), kể cả khi thiết bị ở múi giờ khác. Khi ứng dụng đang chạy, lịch quét hạn dùng hoạt động lúc 00:00 giờ Việt Nam; nếu một lượt lỗi, ứng dụng ghi lỗi và vẫn thử lại đêm sau. Render Free có thể ngủ nên không bảo đảm chạy đúng giờ khi dịch vụ không hoạt động.
 - Đưa ra gợi ý cân bằng tải hoặc gom hàng ở mức mô phỏng; người dùng vẫn cần xem xét trước khi thực hiện điều chuyển.
 - Cho phép xác nhận đã xử lý cảnh báo (ACK).
@@ -362,7 +362,7 @@ Trên bản riêng, chọn **NV nhận hàng → Nhập hàng → Import ASN (.c
 ### 8.3 Tiếp nhận và QC
 
 - Chọn ASN đang chờ nhận.
-- Nhập hoặc quét mã ASN/mã lô, rồi tự nhập khối lượng đã cân, lớn hơn 0. Ô khối lượng ban đầu để trống; nút chọn lô chỉ điền mã, không lấy số dự kiến làm số thực nhận. Phím Enter từ máy quét ở ô mã không xác nhận phiếu; sau khi cân và nhập, bấm nút đối chiếu. Cả màn đầy đủ và màn thao tác nhanh đều nhận số lẻ như `0,5` hoặc `0.5` kg; để trống, nhập 0 hoặc số âm thì phải nhập lại ở ô khối lượng.
+- Nhập hoặc quét mã ASN/mã lô, rồi tự nhập khối lượng đã cân, lớn hơn 0. Ô khối lượng ban đầu để trống; nút chọn lô chỉ điền mã, không lấy số dự kiến làm số thực nhận. Khi online, phím Enter hoặc chuyển khỏi ô sau khi nhập mã hợp lệ ghi mốc đọc mã đầu tiên, nhưng không xác nhận phiếu; sau khi cân và nhập, bấm nút đối chiếu. Cả màn đầy đủ và màn thao tác nhanh đều nhận số lẻ như `0,5` hoặc `0.5` kg; để trống, nhập 0 hoặc số âm thì phải nhập lại ở ô khối lượng.
 - Mã hàng không khớp sẽ bị từ chối; chênh lệch khối lượng được ghi nhận để kiểm tra.
 - Không thể đối chiếu nhận lại lô đã cất. Vào **Tồn kho** để tra lô đã hoàn tất.
 - **NV QC → Nhập hàng → Kiểm tra QC** trên dashboard đầy đủ: ghi nhiệt độ lõi và bao bì. Số đo ngoài phạm vi nhập hợp lý (-50°C đến 50°C) phải nhập lại; số đo hợp lý nhưng ngoài dải chuẩn của mặt hàng là kết quả không đạt, không được sửa thành số đẹp để qua bước.
@@ -570,6 +570,7 @@ Các endpoint dưới đây phục vụ giao diện web và nhận JSON/biểu m
 | `POST` | `/api/asn/create` | Tạo ASN |
 | `POST` | `/api/asn/import` | Nhập ASN từ CSV/XLSX |
 | `POST` | `/api/asn/reprint` | Tạo lại nội dung QR ASN |
+| `POST` | `/api/asn/scan` | Ghi mốc đọc mã hợp lệ đầu tiên tại cửa nhận; không đối chiếu hay cộng tồn |
 | `POST` | `/api/asn/match` | Đối chiếu hàng thực nhận |
 | `POST` | `/api/asn/qc` | Ghi kết quả QC |
 | `POST` | `/api/asn/quarantine-decide` | Quyết định xử lý ngoại lệ QC |
@@ -612,7 +613,7 @@ Các endpoint dưới đây phục vụ giao diện web và nhận JSON/biểu m
 | `POST` | `/api/mis/weights` | Cập nhật trọng số gợi ý Putaway |
 | `POST` | `/api/mis/temp-sim` | Mô phỏng nhiệt độ |
 | `POST` | `/api/admin/bin-capacity` | Cập nhật sức chứa ô kệ |
-| `POST` | `/api/admin/bin-create` | Tạo ô kệ |
+| `POST` | `/api/admin/bin-create` | Tạo ô kệ và mã QR; cột 1 dùng `-01`, cột 10 dùng `-10`. Không đổi mã vị trí đã có |
 | `POST` | `/api/admin/zone-temp` | Cập nhật dải nhiệt khu vực |
 | `POST` | `/api/admin/users` | Tạo/khóa/mở khóa tài khoản theo quyền |
 | `POST` | `/api/alerts/ack` | Đánh dấu cảnh báo đã được ghi nhận |
