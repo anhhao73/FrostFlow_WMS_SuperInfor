@@ -1,5 +1,11 @@
 # Kiểm thử nghiệm thu FrostFlow WMS
 
+## Lượt 04:00 ngày 12/12/2026 (giờ Việt Nam)
+
+- Bản nền `0097e53`. FR-MIS-11: lần đầu khu đạt 80%, Quản lý kho xác nhận cảnh báo. Sau khi khu giảm dưới 80% rồi đạt ngưỡng lại, bản cũ giữ nhãn “Đã xử lý” từ lần trước. Bản sửa chỉ giữ xác nhận khi khu còn trong cùng đợt quá tải; giảm dưới ngưỡng thì lần sau cảnh báo mới. Không đổi ngưỡng, không reset cảnh báo nhiệt độ hoặc tồn, và không mở lại cảnh báo nếu giao dịch bị hoàn tác.
+- Cô lập: một ô đầy 90% nhưng khu 79,9% không tạo cảnh báo khu; nhập 0,2 kg đúng ô nâng khu lên 80%; chốt xuất 0,2 kg về 79,9%; cất thêm 0,2 kg có cảnh báo mới. Quét ô sai báo “Sai vị trí gợi ý!”, không đổi kg hoặc mức đầy. NFR-MIS-02/07 đo trên trình duyệt nối server thử, không suy ra mức dịch vụ Render.
+
+
 ## Lượt 00:00 ngày 12/12/2026 (giờ Việt Nam)
 
 - Bản nền `13709a0`. FR-INV-04, FR-OUT-02/09: sau khi chốt xuất 1.099,9 kg của lô 1.100 kg, bản cũ gắn lô còn 0,1 kg là không hoạt động, khiến số trên kệ và khả dụng mất 0,1 kg. Điều chỉnh kiểm kê về 0,1 kg cũng gặp lỗi.

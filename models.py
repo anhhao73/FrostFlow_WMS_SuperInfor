@@ -639,8 +639,9 @@ class FrostFlowStore:
             if lt.bin_id == bin_id and lt.status not in {"disposed", "inactive"} and lt.weight_kg > 0
         ]
 
-    def get_bin_metrics(self, bin_id: str) -> Dict[str, Any]:
-        self._cleanup_expired_reservations()
+    def get_bin_metrics(self, bin_id: str, *, expire_holds: bool = True) -> Dict[str, Any]:
+        if expire_holds:
+            self._cleanup_expired_reservations()
         b = self.bins[bin_id]
         lots = self._bin_active_lots(bin_id)
         used_w = round(sum(lt.weight_kg for lt in lots), 1)
@@ -733,6 +734,14 @@ class FrostFlowStore:
                 used_v = sum(lt.volume_m3 for lt in lots)
                 fill = max(used_w / b.max_weight_kg, used_v / b.max_volume_m3) * 100
                 b.status = "full" if fill >= 95 else "occupied"
+        for zone_id in self.zones:
+            self._reset_overload_ack_if_recovered(zone_id)
+
+    def _reset_overload_ack_if_recovered(self, zone_id: str) -> None:
+        # An acknowledgement belongs to one continuous overload, not the zone forever.
+        alert_id = f"ZONE-OVER-{zone_id}"
+        if alert_id in self.acknowledged_alerts and self.get_zone_fill_pct(zone_id, expire_holds=False) < 80:
+            self.acknowledged_alerts.discard(alert_id)
 
     def _days_to_expiry(self, expiry_date_str: str) -> int:
         return (date.fromisoformat(expiry_date_str) - warehouse_now().date()).days
@@ -2009,6 +2018,7 @@ class FrostFlowStore:
         previous_lots = {ln["lot_id"]: replace(self.lots[ln["lot_id"]]) for ln in order.assigned_lots}
         previous_statuses = {lot_id: lot.status for lot_id, lot in self.lots.items()}
         previous_bins = {bin_id: bin_obj.status for bin_id, bin_obj in self.bins.items()}
+        previous_overload_acks = {aid for aid in self.acknowledged_alerts if aid.startswith("ZONE-OVER-")}
         previous_audit_length = len(self.audit_logs)
         try:
             for ln in order.assigned_lots:
@@ -2024,6 +2034,7 @@ class FrostFlowStore:
                 self.lots[lot_id].status = status
             for bin_id, status in previous_bins.items():
                 self.bins[bin_id].status = status
+            self.acknowledged_alerts.update(previous_overload_acks)
             del self.audit_logs[:len(self.audit_logs) - previous_audit_length]
             raise
 
@@ -2038,10 +2049,10 @@ class FrostFlowStore:
     # -----------------------------------------------------------------------
     # MIS & ADMIN MODULE (FR-MIS-01 .. FR-MIS-17)
     # -----------------------------------------------------------------------
-    def get_zone_fill_pct(self, zone_id: str) -> float:
+    def get_zone_fill_pct(self, zone_id: str, *, expire_holds: bool = True) -> float:
         # Use the same configured-bin rule as the Heatmap and overall capacity KPI.
         z_bins = [
-            self.get_bin_metrics(bid) for bid, b in self.bins.items()
+            self.get_bin_metrics(bid, expire_holds=expire_holds) for bid, b in self.bins.items()
             if b.zone_id == zone_id and b.max_weight_kg > 0 and b.max_volume_m3 > 0
         ]
         if not z_bins:
@@ -2377,6 +2388,7 @@ class FrostFlowStore:
                     b.adjacent_ids.append(other.id)
                     other.adjacent_ids.append(bid)
             self.bins[bid] = b
+            self._reset_overload_ack_if_recovered(zone_id)
             self.log_audit(user, "Admin", "Khai báo ô kệ mới & Sinh QR (FR-MIS-16)", bid, f"Khu {zone_id}, Tầng {level_num}, Max {max_w}kg")
             return self.get_bin_metrics(bid)
 

@@ -142,7 +142,7 @@ Các mã QR có thể chứa đường dẫn tra cứu dựa trên địa chỉ 
 - Khu được phân loại bất thường khi đang ngoài dải hoặc tổng số mẫu cảm biến và số lần QC tại cửa lệch nhiệt đạt ngưỡng (mặc định 3 trong 24 giờ). Hai nguồn được hiển thị riêng. QC chỉ gắn với một khu nếu có đúng một khu phù hợp dải của phiếu lúc đo; nếu không xác định được duy nhất, số lần đó hiện riêng ở cửa nhận. QC tại cửa không phải số đo nhiệt độ của khu.
 - Đồng hồ trên dashboard, nhật ký, chứng từ và thời gian xuất báo cáo dùng giờ Việt Nam (UTC+7), kể cả khi thiết bị ở múi giờ khác. Khi ứng dụng đang chạy, lịch quét hạn dùng hoạt động lúc 00:00 giờ Việt Nam; nếu một lượt lỗi, ứng dụng ghi lỗi và vẫn thử lại đêm sau. Render Free có thể ngủ nên không bảo đảm chạy đúng giờ khi dịch vụ không hoạt động.
 - Đưa ra gợi ý cân bằng tải hoặc gom hàng ở mức mô phỏng; người dùng vẫn cần xem xét trước khi thực hiện điều chuyển.
-- Cho phép xác nhận đã xử lý cảnh báo (ACK).
+- Cho phép xác nhận đã xử lý cảnh báo (ACK). Riêng cảnh báo quá tải, xác nhận chỉ áp dụng cho đợt hiện tại. Khi mức đầy giảm dưới 80% rồi đạt lại 80% trở lên, khu có cảnh báo mới.
 - Có chế độ sáng/tối và bộ chọn tiếng Việt, Anh, Hàn, Nhật, Trung giản thể. Lựa chọn được giữ trong trình duyệt. Nhãn ứng dụng và một số nội dung mẫu được hiển thị theo ngôn ngữ đã chọn; mã, tên riêng và nội dung người dùng nhập không tự dịch. Một số thông báo ít gặp và nội dung PDF chưa theo đủ mọi ngôn ngữ.
 
 ### 3.5 MIS, quản trị và báo cáo
