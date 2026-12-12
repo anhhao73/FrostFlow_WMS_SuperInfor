@@ -50,6 +50,16 @@ async function run() {
         assert.equal(await firstFilteredRow.evaluate(row=>row.isConnected),true,'automatic refresh did not rebuild selected rows');
         await by(lot,'qc',true);
         assert.equal(await filtered(lot,'qc'),true);
+        assert.equal(await rows.first().locator('.audit-actor-id').innerText(),'U04');
+        assert.equal(await employee.getAttribute('placeholder'),mobile
+          ? '사용자 이름 또는 직원 ID…' : 'Tên tài khoản hoặc mã NV...');
+        await by(lot,' u04 ',true);
+        assert.equal(await filtered(lot,'qc'),true);
+        assert.equal(await rows.first().locator('.audit-actor-id').innerText(),'U04');
+        await by(lot,'U03');
+        await page.locator('#audit-tbody td[colspan="6"]').waitFor();
+        await by(lot,'U04');
+        await page.locator('#audit-tbody .audit-actor-id').filter({hasText:'U04'}).waitFor();
         // Delay an older ordinary trace; it must not replace the newer query.
         let release, started;
         const begin = new Promise(resolve=>{started=resolve;});

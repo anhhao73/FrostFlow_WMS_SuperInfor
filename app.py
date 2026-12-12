@@ -312,13 +312,14 @@ async def api_trace_lot(request: Request) -> JSONResponse:
     for entry in store.audit_logs:
         if q and q not in entry.target_id.lower() and q not in entry.detail.lower():
             continue
-        if emp and emp not in entry.username.lower():
+        if emp and emp != entry.user_id.lower() and emp not in entry.username.lower():
             continue
         if act and act not in entry.action.lower() and act not in entry.module.lower():
             continue
         logs.append({
             "id": entry.id,
             "timestamp": entry.timestamp,
+            "user_id": entry.user_id,
             "username": entry.username,
             "role": entry.role,
             "module": entry.module,

@@ -232,7 +232,7 @@ const labels = [
   ["Hư hỏng nhiệt độ", "Temperature damage", "온도 이탈 손상", "温度逸脱による損傷", "温度异常损坏"],
   ["Nhật ký Thao tác Bất biến (Audit Trail D7) & Truy vết Lô/Pallet (FR-MIS-05)", "Immutable audit trail (D7) & lot/pallet tracing (FR-MIS-05)", "변경 불가 감사 로그 (D7) 및 로트/팔레트 추적 (FR-MIS-05)", "不変の監査ログ (D7) とロット／パレット追跡 (FR-MIS-05)", "不可篡改审计日志（D7）和批次/托盘追溯（FR-MIS-05）"],
   ["Mã Lô / Pallet / Ô kệ...", "Lot / pallet / bin code…", "로트 / 팔레트 / 보관 칸 코드…", "ロット／パレット／棚枠コード…", "批次 / 托盘 / 库位编码…"],
-  ["Tên tài khoản NV...", "Staff username…", "직원 사용자 이름…", "担当者のユーザー名…", "员工用户名…"],
+  ["Tên tài khoản hoặc mã NV...", "Username or staff ID…", "사용자 이름 또는 직원 ID…", "ユーザー名または担当者ID…", "用户名或员工编号…"],
   ["Truy vết", "Trace", "추적", "追跡", "追溯"],
   ["Thời gian", "Time", "시간", "時刻", "时间"],
   ["Nhân viên (Vai trò)", "Staff (role)", "직원 (역할)", "担当者（ロール）", "员工（角色）"],

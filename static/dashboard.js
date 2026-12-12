@@ -1770,7 +1770,7 @@ function renderAuditRows(logs, filtered = false) {
   document.getElementById('audit-tbody').innerHTML = logs.map(l => `
     <tr>
       <td>${escAttr(l.timestamp)}</td>
-      <td><strong>${escAttr(l.username)}</strong> (${escAttr(localizedAuditRole(l.role))})</td>
+      <td><strong>${escAttr(l.username)}</strong> (${escAttr(localizedAuditRole(l.role))})${l.user_id ? `<br><code class="audit-actor-id">${escAttr(l.user_id)}</code>` : ''}</td>
       <td><span class="badge badge-primary">${escAttr(auditT(l.module))}</span></td>
       <td>${escAttr(localizedAuditAction(l.action))}</td>
       <td><strong>${escAttr(l.target_id)}</strong></td>

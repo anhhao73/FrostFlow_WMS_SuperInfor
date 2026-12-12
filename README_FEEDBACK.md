@@ -382,3 +382,7 @@ Tất cả 11 vai trò đăng nhập đúng tên trên desktop và mobile. Đăn
 ### 12/12/2026 16h ICT — FR-IN-10: kiểm thử trọng số độc lập với máy chạy
 - Tái hiện tại `b90ac2f`: không đặt hai biến demo thì ca hồi quy dừng ở bước đăng nhập thử (403), trước khi kiểm tra trọng số.
 - Ca Python tự đặt cấu hình demo cho store cô lập và khôi phục môi trường khi kết thúc. Không đổi đăng nhập, thuật toán, giao diện hay cấu hình Render. Ca Chromium vẫn dùng máy chủ thử riêng có cấu hình demo.
+
+### 13/12/2026 00h ICT — FR-MIS-05 / NFR-INV-03: hiển thị và tìm mã nhân viên
+- Trước: lọc `U04` với mã lô mẫu QC không ra dòng nào dù nhật ký đã lưu mã này. Sau: ô nhân viên lọc thêm theo mã đầy đủ, giữ cách tìm theo tên cũ. Cả bảng gần nhất và kết quả truy vết hiển thị mã đã lưu, tên và vai trò.
+- Ca thử kiểm tra bản ghi QC mẫu và thời gian gốc, mã sai không thấy dòng, NV cất hàng không có quyền truy vết toàn kho. Truy vết không sửa nhật ký hay tồn kho.
