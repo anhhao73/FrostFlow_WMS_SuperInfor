@@ -80,13 +80,13 @@ Hết 12/12: ưu tiên danh sách chính, vẫn kiểm mục liên quan khác. *
 
 ## 7. Điểm bàn giao mới nhất
 
-**12/12/2026 · ca 08h (ICT).**
-- **GitHub main / Render live:** [`9e48cfa`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/9e48cfa7e04a12a21e1e51bfbd561ce07e424789), live **08:05:23 ICT**. Desktop, mobile đầy đủ và thao tác nhanh trả 200; 12 tệp giao diện khớp mã, đã thử desktop và Pixel 7 với giao diện phục vụ từ Render và API cô lập. Không ghi dữ liệu Render.
-- **FR-IN-13 / NFR-IN-05 · trước → sau:** khi khu đạt 80% chỉ có cảnh báo, khi hết chỗ NV cất vẫn thấy nút quyết định; lô giữ chờ vẫn giữ ô. Nay Quản lý kho có **Giữ ở khu chờ** / **Từ chối nhận** trong hai tình huống. NV cất chỉ thấy cảnh báo. Quyết định nhả đúng ô của lô, không thay đổi tồn; giữ chờ phải tạo gợi ý mới trước khi cất. ASN đã hoàn tất không nhận quyết định từ cửa sổ cũ, quyết định lỗi không ghi trạng thái.
-- **Bằng chứng:** 72 test Python +36 ca phụ, 26 bộ Chromium; thêm fixture Khu C đúng 80% và lô 10 kg để kiểm thao tác, lô 5.000 kg để xác nhận không có ô nhận đủ. Chưa có giao diện chọn khu thay thế hoặc luồng gửi duyệt mới, chưa nghiệm thu hết FR-IN-13.
-- **FEEDBACK:** Claude 03:46 ICT ngày 12/12, `0097e53`, blob `93a3e840936247266b2f6c4ea417418f6bb02481`; không có mục sửa mới.
-- **Figma:** không sửa ca 08h; ca 20h xem 2 trạng thái FR-IN-13 và khác biệt theo vai trò, cùng cảnh báo FR-MIS-11 nếu phù hợp. Present vẫn chưa xác minh. Không suy ra phần cứng thật hoặc tải Render.
-- **Việc kế:** 12h 12/12 rà yêu cầu chính còn thiếu chứng cứ, ưu tiên hoàn thiện tài liệu demo và chỉ phát hành bản qua kiểm. 14/12 chốt Figma sớm, tổng duyệt 15h30, bàn giao 16h30, sau 17h không tự kiểm thử/chỉnh sửa/triển khai.
+**12/12/2026 · ca 12h (ICT).**
+- **GitHub main / Render live:** [`b90ac2f`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/b90ac2fdad7d34803bfa257f8b83a530baa0056a), live **12:05:01 ICT**. Desktop, mobile đầy đủ và thao tác nhanh trả 200; 12 tệp giao diện khớp mã. Desktop và Pixel 7 chạy giao diện Render với API cô lập; không ghi dữ liệu production.
+- **FR-IN-10 trước → sau:** sửa dở `60/20/10/9` trước bị ghi đè bằng `40/25/20/15` khi dashboard tự làm mới; nay giữ nguyên. Mỗi ô nhận số nguyên 0–100, tổng đúng 100; `101/-1/0/0` và các đầu vào sai bị chặn, không đổi cấu hình hoặc nhật ký. Sau khi lưu `60/20/10/10` và tải lại trang, dùng đúng bộ đã lưu trong tiến trình đang chạy. Thử điểm `0/100/0/0` dùng tiêu chí gần cửa, vẫn đúng vùng nhiệt. Không đổi thuật toán lọc, quyền hay ô đã giữ hợp lệ.
+- **Bằng chứng:** 73 test Python, 41 ca phụ, 27 bộ Chromium; Quản lý kho kiểm đúng/sai trên máy tính và mobile đầy đủ, NV cất không thấy form. Không suy ra cấu hình lưu bền sau restart Render.
+- **FEEDBACK:** 08:46 ICT trên `9e48cfa`, blob `b2dc8f91cfbab094b5f6bd9c0c98efac6d5f446d`, không có mục sửa mới.
+- **Figma:** chưa sửa ca 12h; sau ca 20h đối chiếu những trạng thái mới phù hợp. Present, thiết bị thật và lịch khi Render Free ngủ còn chưa xác minh; chưa có màn chọn khu thay thế FR-IN-13.
+- **Việc kế:** ca **16h 12/12**, rà tiếp mã chính chưa đủ bằng chứng. 14/12 chốt Figma sớm, tổng duyệt 15h30, bàn giao 16h30, sau 17h dừng chỉnh sửa/QA/triển khai tự động.
 
 ### Mẫu cập nhật sau phiên
 
