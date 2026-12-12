@@ -1,3 +1,4 @@
+import os
 import unittest
 from datetime import timedelta
 from unittest.mock import patch
@@ -9,6 +10,11 @@ from models import FrostFlowStore, warehouse_now
 
 
 class PutawayWeightsTest(unittest.TestCase):
+    # The isolated store reads the fixture settings when it is constructed.
+    @patch.dict(os.environ, {
+        "FROSTFLOW_DEMO_PASSWORD": "qa-weights-demo",
+        "FROSTFLOW_PUBLIC_DEMO_LOGIN": "1",
+    })
     def test_validate_configuration_and_use_valid_weights_for_ranking(self):
         store = FrostFlowStore()
         roles = {u.role: u for u in store.users.values()}
