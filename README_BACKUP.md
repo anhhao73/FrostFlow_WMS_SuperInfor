@@ -80,13 +80,12 @@ Hết 12/12: ưu tiên danh sách chính, vẫn kiểm mục liên quan khác. *
 
 ## 7. Điểm bàn giao mới nhất
 
-**13/12/2026 · ca 0h (ICT).**
-- **GitHub main / Render live:** [`0334533`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/03345330459bf22649b7184172c6be557ab5d5c4), live **00:04:33 ICT** (deploy `dep-dcensve8bjmc738akc80`). Không ghi dữ liệu kho công khai.
-- **FEEDBACK:** 18:46 ICT ngày 12/12 trên `b740050`, blob `c0ab658a35736deec6b830c5f077f3e85499fa6e`, mục 2 chưa có việc mới; lỗi ca này tự tái hiện theo đặc tả.
-- **FR-MIS-05 / NFR-INV-03 trước → sau:** bản ghi QC đã lưu ID nhân viên nhưng bảng không hiện ID và lọc `U04` trả rỗng. Nay bảng gần nhất và bảng truy vết ghi mã cũ cùng tên/vai trò; lọc `LOT-2612-903` + `U04` được dòng QC, `U03` không có dòng, `qc` vẫn dùng được. Vai trò NV cất không có quyền xem lịch sử toàn kho; không thay tồn, nhật ký gốc, quyền, hoặc thời gian lưu.
-- **Bằng chứng:** 74 bài Python, 41 ca phụ và 27 bộ Chromium; desktop VI và iPhone 13 giả lập KO tìm đúng/sai, giữ kết quả khi trang tự làm mới và đổi tài khoản không mang bộ lọc cũ. Không coi đây là bằng chứng bao quát 100% giao dịch, lưu bền hoặc phân trang toàn bộ lịch sử.
-- **Figma:** không sửa ca 0h; ca đồng bộ tiếp theo rà D7. Preview, thiết bị thật và lịch khi Render Free ngủ còn chưa xác minh.
-- **Việc kế:** ca **04h 13/12** tiếp tục chỉ các mã chính. Ngày 14/12 chốt Figma sớm, tổng duyệt 15h30, bàn giao 16h30, dừng QA/sửa/triển khai tự động sau 17h.
+**13/12/2026 · ca 04h (ICT).**
+- **GitHub main / Render live:** [`62b9b55`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/62b9b5584b25d606db280928b7bec581c93d6e6e), live **04:07:35 ICT**, deploy `dep-dceretqfngtc73emqrtg`. Không ghi lên dữ liệu kho công khai.
+- **FEEDBACK:** 03:46 ICT ngày 13/12, blob `1f61a957e0e034590cd3567637f4f635d23afbcf` trên `0334533`, mục 2 không có việc mới; lỗi ca này do kiểm lại form theo FR chính.
+- **FR-IN-01 / NFR-IN-04:** trước không thể tạo ASN 0,5 kg từ form do ô nhập chỉ nhận số nguyên từ 1. Nay máy tính và mobile đầy đủ lưu đúng 0,5 kg với mã lô và QR, chặn âm/trống và từ chối 0 kg. Nhập CSV/XLSX 0,5 kg cũng đạt; tệp hai dòng có dòng sai không nhập dòng nào. Vai trò NV nhận hàng → Nhập hàng → Tiếp nhận ASN & Sinh tem QR, nhà cung cấp Demo, `SKU-TAO-08`, 1 pallet, 0,1 m³ và hạn dùng tương lai. Thử trên bản riêng. Không thêm ô dài/rộng/cao; dải nhiệt vẫn lấy theo SKU.
+- **Bằng chứng:** 74 bài Python, 41 ca phụ, 28 bộ Chromium; xác minh HTML máy tính/mobile và 17 tài nguyên tĩnh trên Render, chạy lại thao tác với API cục bộ. Thử đồng thời hai yêu cầu 1.200 kg từ tồn 2.350 kg: một yêu cầu thành công, chốt hai lần chỉ trừ một. NFR-INV-02 hiện dùng khóa toàn cục một tiến trình RAM, chưa có khóa theo dòng trong CSDL.
+- **Figma:** không sửa ca này. Phiên sớm kế đánh giá các mã chính còn thiếu bằng chứng; 14/12 tổng duyệt 15h30, bàn giao 16h30, ngưng tự động sau 17h. Thiết bị thật và Figma Present vẫn chưa được xác minh.
 
 ### Mẫu cập nhật sau phiên
 
