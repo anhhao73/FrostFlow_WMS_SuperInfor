@@ -1,5 +1,11 @@
 # Kiểm thử nghiệm thu FrostFlow WMS
 
+## Lượt 08:00 ngày 12/12/2026 (giờ Việt Nam)
+
+- Bản nền `820279c`, FR-IN-13 và NFR-IN-05: màn gợi ý ở ngưỡng 80% chỉ có cảnh báo, không có nút xử lý cho Quản lý kho. Khi hết chỗ NV cất vẫn thấy nút dành cho quản lý; lệnh giữ chờ không nhả ô. Xử lý từ cửa sổ cũ có thể đổi trạng thái một ASN đã cất.
+- Trên máy tính và mobile đầy đủ, chỉ Quản lý kho thấy **Giữ ở khu chờ** và **Từ chối nhận** trong hai tình huống. Giữ chờ hoặc từ chối nhả đúng chỗ giữ của lô, không cộng tồn. Khi mở lại lô chờ cần gợi ý mới; ASN đã cất và quyết định không hợp lệ bị từ chối mà không đổi trạng thái. Chưa bổ sung giao diện chọn khu nhiệt thay thế hoặc quy trình gửi duyệt mới. Không ghi dữ liệu demo công khai.
+
+
 ## Lượt 04:00 ngày 12/12/2026 (giờ Việt Nam)
 
 - Bản nền `0097e53`. FR-MIS-11: lần đầu khu đạt 80%, Quản lý kho xác nhận cảnh báo. Sau khi khu giảm dưới 80% rồi đạt ngưỡng lại, bản cũ giữ nhãn “Đã xử lý” từ lần trước. Bản sửa chỉ giữ xác nhận khi khu còn trong cùng đợt quá tải; giảm dưới ngưỡng thì lần sau cảnh báo mới. Không đổi ngưỡng, không reset cảnh báo nhiệt độ hoặc tồn, và không mở lại cảnh báo nếu giao dịch bị hoàn tác.

@@ -827,6 +827,7 @@ function renderInbound() {
         <td>${a.sku_code}<div style="font-size:12px;color:var(--text-muted);">${a.received_weight_kg || a.expected_weight_kg} kg • ${a.pallet_volume_m3} m³ • ${t('HSD')} ${a.expiry_date}</div></td>
         <td><span class="badge ${a.status === 'quarantined' || a.status === 'rejected' ? 'badge-danger' : a.status === 'putaway_done' ? 'badge-success' : 'badge-primary'}">${statusLabel(a.status)}</span>
             <div style="font-size:11px;color:var(--text-muted);">${a.discrepancy_note || a.defect_note || ''}</div>
+            ${a.status === 'qc_passed' && a.exception_decision === 'cho' ? `<div class="badge badge-warning">${escAttr(t('Giữ ở khu chờ'))}</div>` : ''}
         </td>
         <td><div style="display:flex;gap:6px;flex-wrap:wrap;">${actionHtml}</div></td>
       </tr>
@@ -1020,22 +1021,27 @@ function putawayExcludedReason(reason) {
   return `${bin}: ${t(detail)}`;
 }
 
+function putawayExceptionActions(asnId) {
+  if (!hasRole('manager')) return '';
+  return `<div id="putaway-exception-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;">
+    <button type="button" class="btn btn-danger btn-sm" onclick="handlePutawayExc('${asnId}', 'tu_choi')">${escAttr(t('Từ chối nhận'))}</button>
+    <button type="button" class="btn btn-sm" onclick="handlePutawayExc('${asnId}', 'cho')">${escAttr(t('Giữ ở khu chờ'))}</button>
+  </div>`;
+}
+
 window.openPutawayModal = async function(asnId) {
   const res = await api('/api/putaway/suggest', { method: 'POST', body: JSON.stringify({ asn_id: asnId, reserve: true }) });
   document.getElementById('modal-title').textContent = t('Gợi ý vị trí cất hàng · Giữ chỗ 20 phút · Xác nhận bằng QR');
   if (res.status === 'no_space') {
     document.getElementById('modal-body').innerHTML = `
       <div class="alert-item critical"><div><strong>${escAttr(t('Không còn vị trí phù hợp (FR-IN-13)!'))}</strong><div style="font-size:12px;">${escAttr(t('Lý do loại:'))} ${res.rejected_sample.map(reason => escAttr(putawayExcludedReason(reason))).join(' | ')}</div></div></div>
-      <div style="display:flex;gap:8px;margin-top:10px;">
-        <button class="btn btn-danger btn-sm" onclick="handlePutawayExc('${asnId}', 'tu_choi')">${escAttr(t('Từ chối nhận'))}</button>
-        <button class="btn btn-sm" onclick="handlePutawayExc('${asnId}', 'cho')">${escAttr(t('Giữ ở khu chờ'))}</button>
-      </div>
+      ${putawayExceptionActions(asnId)}
     `;
     document.getElementById('modal-backdrop').classList.add('open');
     return;
   }
   document.getElementById('modal-body').innerHTML = `
-    ${res.zone_near_full_warning ? `<div class="alert-item warning"><div><strong>${escAttr(t('Khu vực đang đạt ≥ 80% sức chứa (FR-IN-13)'))}</strong></div></div>` : ''}
+    ${res.zone_near_full_warning ? `<div class="alert-item warning"><div><strong>${escAttr(t('Khu vực đang đạt ≥ 80% sức chứa (FR-IN-13)'))}</strong></div></div>${putawayExceptionActions(asnId)}` : ''}
     <div style="margin-bottom:10px;font-size:13px;">${escAttr(t('Giữ chỗ ô {bin} đến {time} (20 phút, FR-IN-11).', {bin: res.reserved.bin_id, time: res.reserved.expires_at}))}</div>
     ${res.suggestions.map((s, idx) => `
       <div class="suggestion-card ${idx === 0 ? 'best' : ''}">
@@ -1066,7 +1072,20 @@ window.openPutawayModal = async function(asnId) {
 };
 
 window.handlePutawayExc = async function(asnId, decision) {
-  await api('/api/putaway/exception', { method: 'POST', body: JSON.stringify({ asn_id: asnId, decision }) });
+  const controls = document.getElementById('putaway-exception-actions');
+  if (!controls || controls.dataset.saving) return;
+  controls.dataset.saving = '1';
+  const buttons = [...controls.querySelectorAll('button')];
+  buttons.forEach(button => { button.disabled = true; });
+  try {
+    await api('/api/putaway/exception', { method: 'POST', body: JSON.stringify({ asn_id: asnId, decision }) });
+  } catch (_) {
+    // api() already shows the server error. Leave the dialog open for retry.
+    return;
+  } finally {
+    delete controls.dataset.saving;
+    buttons.forEach(button => { button.disabled = false; });
+  }
   const action = {tu_choi: 'Từ chối nhận', cho: 'Giữ ở khu chờ'};
   showToast(t('Đã lưu phương án xử lý ngoại lệ: {decision}', {decision: t(action[decision] || decision)}));
   document.getElementById('modal-backdrop').classList.remove('open');

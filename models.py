@@ -1280,22 +1280,31 @@ class FrostFlowStore:
     def handle_putaway_exception(self, user: Optional[UserAccount], asn_id: str, decision: str, target_zone_id: Optional[str] = None) -> dict:
         """FR-IN-13: Manager handles no-space / >=80% near-full exception."""
         self.require_roles(user, {"manager"})
-        asn = self.asns.get(asn_id)
-        if not asn:
-            raise ValueError("Không tìm thấy ASN.")
-        asn.exception_decision = decision
-        if decision == "tu_choi":
-            asn.status = "rejected"
-            self.log_audit(user, "Inbound", "Quản lý từ chối nhận do hết chỗ (FR-IN-13)", asn.lot_code, "Từ chối nhập kho")
-            return {"status": "rejected"}
-        if decision == "cho":
+        with self._global_lock:
+            asn = self.asns.get(asn_id)
+            if not asn:
+                raise ValueError("Không tìm thấy ASN.")
+            if asn.status != "qc_passed":
+                raise ValueError("Lô hàng không hợp lệ để cất hàng.")
+            if decision not in {"tu_choi", "cho", "chuyen_khu"}:
+                raise ValueError("Phương án ngoại lệ không hợp lệ.")
+
+            if decision == "chuyen_khu":
+                res = self.suggest_and_reserve_putaway(user, asn_id, reserve_top1=True, target_zone_id=target_zone_id)
+                if res["status"] == "ok":
+                    asn.exception_decision = decision
+                    self.log_audit(user, "Inbound", "Chuyển khu cùng vùng nhiệt (FR-IN-13)", asn.lot_code, f"Chạy lại gợi ý cho khu {target_zone_id}")
+                return res
+
+            for bid in [bid for bid, hold in self.reservations.items() if hold.lot_ref == asn.id]:
+                del self.reservations[bid]
+            asn.exception_decision = decision
+            if decision == "tu_choi":
+                asn.status = "rejected"
+                self.log_audit(user, "Inbound", "Quản lý từ chối nhận do hết chỗ (FR-IN-13)", asn.lot_code, "Từ chối nhập kho")
+                return {"status": "rejected"}
             self.log_audit(user, "Inbound", "Giữ lô ở khu chờ (FR-IN-13)", asn.lot_code, "Chờ giải phóng vị trí")
             return {"status": "waiting"}
-        if decision == "chuyen_khu":
-            res = self.suggest_and_reserve_putaway(user, asn_id, reserve_top1=True, target_zone_id=target_zone_id)
-            self.log_audit(user, "Inbound", "Chuyển khu cùng vùng nhiệt (FR-IN-13)", asn.lot_code, f"Chạy lại gợi ý cho khu {target_zone_id}")
-            return res
-        raise ValueError("Phương án ngoại lệ không hợp lệ.")
 
     # -----------------------------------------------------------------------
     # INVENTORY MODULE (FR-INV-01 .. FR-INV-14)
