@@ -1,5 +1,8 @@
 // Presentation labels for receiving/inventory; codes and entered values are preserved.
 const workflowLabels = [
+  ["Mỗi trọng số phải là số nguyên từ 0 đến 100 (FR-IN-10).", "Each weight must be an integer from 0 to 100 (FR-IN-10).", "각 가중치는 0부터 100까지의 정수여야 합니다 (FR-IN-10).", "各重みは0から100までの整数で入力してください（FR-IN-10）。", "每项权重必须是 0 到 100 的整数（FR-IN-10）。"],
+  ["Tổng 4 trọng số phải bằng 100% (FR-IN-10).", "The four weights must add up to 100% (FR-IN-10).", "가중치 네 항목의 합은 100%여야 합니다 (FR-IN-10).", "4つの重みの合計は100%である必要があります（FR-IN-10）。", "四项权重之和必须等于 100%（FR-IN-10）。"],
+  ["Đã lưu trọng số xếp hạng Putaway.", "Putaway ranking weights saved.", "적치 순위 가중치를 저장했습니다.", "棚入れ順位の重みを保存しました。", "已保存上架推荐权重。"],
  ['+ Khác (Nhập sản phẩm / SKU mới)...','+ Other (new item / SKU)…','+ 기타 (새 상품 / SKU)…','+ その他（新規商品／SKU）…','+ 其他（新商品 / SKU）…'],
  ['Đối chiếu nhận','Reconcile receipt','입고 대조','受入照合','收货核对'],
  ['In lại QR ({count})','Reprint QR ({count})','QR 재인쇄 ({count})','QRを再印刷（{count}）','重印二维码（{count}）'],

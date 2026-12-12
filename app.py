@@ -736,10 +736,24 @@ async def api_order_ship(request: Request) -> JSONResponse:
 # ---------------------------------------------------------------------------
 async def api_putaway_weights(request: Request) -> JSONResponse:
     user = _current_user(request)
-    data = await request.json()
     try:
         store.require_roles(user, {"admin", "manager"})
-        w = {k: int(data[k]) for k in ("balance", "door", "level_weight", "same_group")}
+        data = await request.json()
+        invalid = "Mỗi trọng số phải là số nguyên từ 0 đến 100 (FR-IN-10)."
+        if not isinstance(data, dict):
+            return _err(invalid)
+        w = {}
+        for key in ("balance", "door", "level_weight", "same_group"):
+            val = data.get(key)
+            if type(val) is int:
+                parsed = val
+            elif isinstance(val, str) and re.fullmatch(r"[0-9]{1,3}", val):
+                parsed = int(val)
+            else:
+                return _err(invalid)
+            if not 0 <= parsed <= 100:
+                return _err(invalid)
+            w[key] = parsed
         if sum(w.values()) != 100:
             return _err("Tổng 4 trọng số phải bằng 100% (FR-IN-10).")
         store.putaway_weights = w
@@ -747,6 +761,8 @@ async def api_putaway_weights(request: Request) -> JSONResponse:
         return JSONResponse({"status": "ok", "weights": w})
     except PermissionError as exc:
         return _err(str(exc), 403)
+    except ValueError:
+        return _err("Mỗi trọng số phải là số nguyên từ 0 đến 100 (FR-IN-10).")
 
 
 async def api_temp_simulate(request: Request) -> JSONResponse:

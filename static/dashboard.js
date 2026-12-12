@@ -180,6 +180,7 @@ async function submitRetry(form, input, error, action) {
 
 function forceToLogin(msg = '') {
   resetAuditTrace();
+  resetWeightDraft();
   authToken = '';
   appData = null;
   initialDashboardRequest = null;
@@ -244,6 +245,7 @@ async function doLogin(username, password) {
     return;
   }
   resetAuditTrace();
+  resetWeightDraft();
   authToken = data.token;
   localStorage.setItem('frostflow_token', authToken);
   document.getElementById('auth-overlay').style.display = 'none';
@@ -800,10 +802,7 @@ function renderInbound() {
   }
   toggleCustomSkuBox();
 
-  document.getElementById('w-bal').value = appData.putaway_weights.balance;
-  document.getElementById('w-door').value = appData.putaway_weights.door;
-  document.getElementById('w-lvl').value = appData.putaway_weights.level_weight;
-  document.getElementById('w-grp').value = appData.putaway_weights.same_group;
+  if (!weightsForm.dataset.dirty) renderPutawayWeights(appData.putaway_weights);
 
   document.getElementById('asn-tbody').innerHTML = appData.asns.map(a => {
     let actionHtml = '';
@@ -1092,19 +1091,61 @@ window.handlePutawayExc = async function(asnId, decision) {
   await fetchDashboard();
 };
 
-document.getElementById('weights-form').addEventListener('submit', async (e) => {
+const weightsForm = document.getElementById('weights-form');
+const weightsError = document.getElementById('weights-error');
+const weightFields = {
+  balance: document.getElementById('w-bal'), door: document.getElementById('w-door'),
+  level_weight: document.getElementById('w-lvl'), same_group: document.getElementById('w-grp'),
+};
+
+function renderPutawayWeights(weights) {
+  for (const [key, input] of Object.entries(weightFields)) input.value = weights[key];
+}
+
+function resetWeightDraft() {
+  delete weightsForm.dataset.dirty;
+  weightsError.textContent = '';
+}
+
+weightsForm.addEventListener('input', () => {
+  weightsForm.dataset.dirty = '1';
+  weightsError.textContent = '';
+});
+
+weightsForm.addEventListener('submit', async (e) => {
   e.preventDefault();
-  await api('/api/mis/weights', {
-    method: 'POST',
-    body: JSON.stringify({
-      balance: document.getElementById('w-bal').value,
-      door: document.getElementById('w-door').value,
-      level_weight: document.getElementById('w-lvl').value,
-      same_group: document.getElementById('w-grp').value,
-    }),
-  });
-  showToast('Đã lưu trọng số xếp hạng Putaway.');
-  await fetchDashboard();
+  if (!hasRole('manager', 'admin') || weightsForm.dataset.saving) return;
+  const values = {};
+  for (const [key, input] of Object.entries(weightFields)) {
+    if (!/^[0-9]{1,3}$/.test(input.value) || Number(input.value) > 100 || input.validity.badInput) {
+      fieldRetry(weightsError, input, 'Mỗi trọng số phải là số nguyên từ 0 đến 100 (FR-IN-10).');
+      return;
+    }
+    values[key] = Number(input.value);
+  }
+  if (Object.values(values).reduce((sum, val) => sum + val, 0) !== 100) {
+    fieldRetry(weightsError, weightFields.balance, 'Tổng 4 trọng số phải bằng 100% (FR-IN-10).');
+    return;
+  }
+
+  weightsForm.dataset.saving = '1';
+  weightsForm.dataset.dirty = '1';
+  const session = authToken;
+  const controls = [...Object.values(weightFields), weightsForm.querySelector('button[type="submit"]')];
+  controls.forEach(control => { control.disabled = true; });
+  try {
+    const res = await api('/api/mis/weights', { method: 'POST', body: JSON.stringify(values) });
+    if (session !== authToken) return;
+    renderPutawayWeights(res.weights);
+    showToast('Đã lưu trọng số xếp hạng Putaway.');
+    await fetchDashboard();
+    if (session === authToken) resetWeightDraft();
+  } catch (err) {
+    if (session === authToken) weightsError.textContent = workflowErrorText(err.message);
+  } finally {
+    delete weightsForm.dataset.saving;
+    controls.forEach(control => { control.disabled = false; });
+  }
 });
 
 // ---------------------------------------------------------------------------

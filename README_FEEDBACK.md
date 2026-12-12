@@ -1,5 +1,12 @@
 # Kiểm thử nghiệm thu FrostFlow WMS
 
+## Lượt 12:00 ngày 12/12/2026 (giờ Việt Nam)
+
+- FR-IN-10, bản nền `9e48cfa`: định kỳ làm mới dashboard có thể ghi đè những ô trọng số đang sửa. Mẫu `60/20/10/9` bị đưa về `40/25/20/15`. Bản nền cũng nhận `101/-1/0/0` vì chỉ kiểm tổng.
+- Bản sửa giữ số đang nhập khi chỉ làm mới dashboard, báo trực tiếp trong form nếu tổng chưa đủ 100 hoặc bất cứ ô nào không phải số nguyên 0–100, không ghi cấu hình hay nhật ký khi sai. Lưu `60/20/10/10` đúng và tải lại thấy đúng bộ đã lưu. Trong mô hình cô lập, `0/100/0/0` cho điểm bằng tiêu chí gần cửa ở từng ô, vẫn chỉ chọn đúng vùng nhiệt. NV cất không được sửa. Không thay thuật toán lọc hoặc giữ chỗ và không ghi dữ liệu Render.
+
+
+
 ## Lượt 08:00 ngày 12/12/2026 (giờ Việt Nam)
 
 - Bản nền `820279c`, FR-IN-13 và NFR-IN-05: màn gợi ý ở ngưỡng 80% chỉ có cảnh báo, không có nút xử lý cho Quản lý kho. Khi hết chỗ NV cất vẫn thấy nút dành cho quản lý; lệnh giữ chờ không nhả ô. Xử lý từ cửa sổ cũ có thể đổi trạng thái một ASN đã cất.

@@ -376,7 +376,7 @@ Trên bản riêng, chọn **NV nhận hàng → Nhập hàng → Import ASN (.c
 - Nhân viên scan hoặc nhập mã ô kệ để xác nhận. Nếu vị trí thực tế khác đề xuất, dùng luồng ngoại lệ phù hợp thay vì xác nhận sai mã.
 - Trên dashboard máy tính hoặc mobile đầy đủ, khi không còn ô phù hợp hoặc khu của ô đề xuất đã đạt 80% sức chứa, **Quản lý kho** có thể chọn **Giữ ở khu chờ** hoặc **Từ chối nhận**. Cả hai nhả chỗ của lô và không cộng tồn. Lô ở khu chờ cần yêu cầu gợi ý mới trước khi cất; lô bị từ chối không đi tiếp. NV cất hàng thấy cảnh báo nhưng không có quyền quyết định.
 
-Trọng số mặc định của thuật toán gợi ý là cân bằng tải 40%, khoảng cách cửa 25%, tầng phù hợp trọng lượng 20% và ưu tiên cùng nhóm hàng 15%. Tập vị trí được lọc theo điều kiện trước khi chấm điểm. Điểm gần cửa có ảnh hưởng rõ hơn với SKU cận hạn hoặc có tần suất xuất cao; với các SKU khác, thành phần này dùng điểm nền.
+Trọng số mặc định của thuật toán gợi ý là cân bằng tải 40%, khoảng cách cửa 25%, tầng phù hợp trọng lượng 20% và ưu tiên cùng nhóm hàng 15%. Để thay đổi, vào **Quản lý kho → Nhập hàng → Cấu hình trọng số xếp hạng vị trí cất hàng**: nhập bốn số nguyên 0–100 có tổng đúng 100, rồi chọn **Lưu trọng số**. Số đã lưu được dùng khi chấm điểm gợi ý mới; ô giữ hợp lệ đã có không tự đổi khi tải lại. Tập vị trí được lọc theo điều kiện trước khi chấm điểm. Điểm gần cửa có ảnh hưởng rõ hơn với SKU cận hạn hoặc có tần suất xuất cao; với các SKU khác, thành phần này dùng điểm nền.
 
 ### 8.5 Theo dõi tồn kho và cảnh báo
 
