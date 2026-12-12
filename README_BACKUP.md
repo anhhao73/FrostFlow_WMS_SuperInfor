@@ -80,13 +80,13 @@ Hết 12/12: ưu tiên danh sách chính, vẫn kiểm mục liên quan khác. *
 
 ## 7. Điểm bàn giao mới nhất
 
-**12/12/2026 · ca 22h30 (ICT).**
-- **GitHub main / Render:** [`b740050`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/b7400500f73af3292bc36ee9a4d5963a37e711a3) live từ **16:06:06 ICT**. Ba màn desktop/mobile/thao tác nhanh trả 200. Không sửa mã ứng dụng, không triển khai lại, không ghi dữ liệu kho công khai.
-- **FEEDBACK:** 18:46 ICT, blob `c0ab658a35736deec6b830c5f077f3e85499fa6e` trên `b740050`; mục 2 chưa có việc sửa mới.
-- **FR-OUT-09 / NFR-OUT-03 / FR-INV-04:** hai đơn thử riêng 10 kg. 6/11 kg bị chặn, 10 kg ký được, tải PDF không thay cho xác nhận in. NV xuất kho và Quản lý kho chốt được sau xác nhận in; 9 vai trò khác bị từ chối. Tồn giảm 10 kg đúng một lần mỗi đơn. 73 bài Python + 41 ca phụ; Chromium kiểm khối lượng và giữ chữ ký gốc sau thao tác đồng thời trên desktop/mobile ở 5 ngôn ngữ.
-- **Chứng từ:** biên bản và tem in ra A4; tên tiếng Việt trong mẫu đọc được. PDF giữ nhãn tiếng Việt và thiếu nét/ký tự trong tên nhập Nhật/Hàn/Trung trong mẫu; Excel xuất cùng đơn giữ nguyên tên và ô kg là số. Chưa sửa PDF đa ngôn ngữ; nếu quay bản demo ngay, dùng tên tiếng Việt cho biên bản và không lấy PDF để chứng minh đủ 5 ngôn ngữ. Không coi xem PDF là đã thử máy in hay máy quét thật.
-- **Figma:** giữ bản đồng bộ 20h (form trọng số desktop và cất hàng thao tác nhanh); ca này không đổi giao diện nên không sửa Figma. Preview chưa xác minh vì trình duyệt kiểm tra báo WebGL.
-- **Việc kế:** báo cáo tổng hợp tối; các ca từ 13/12 tập trung từng mã chính. Ngày 14/12 tổng duyệt 15h30, giao 16h30, dừng mọi QA/chỉnh sửa/triển khai tự động sau 17h.
+**13/12/2026 · ca 0h (ICT).**
+- **GitHub main / Render live:** [`0334533`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/03345330459bf22649b7184172c6be557ab5d5c4), live **00:04:33 ICT** (deploy `dep-dcensve8bjmc738akc80`). Không ghi dữ liệu kho công khai.
+- **FEEDBACK:** 18:46 ICT ngày 12/12 trên `b740050`, blob `c0ab658a35736deec6b830c5f077f3e85499fa6e`, mục 2 chưa có việc mới; lỗi ca này tự tái hiện theo đặc tả.
+- **FR-MIS-05 / NFR-INV-03 trước → sau:** bản ghi QC đã lưu ID nhân viên nhưng bảng không hiện ID và lọc `U04` trả rỗng. Nay bảng gần nhất và bảng truy vết ghi mã cũ cùng tên/vai trò; lọc `LOT-2612-903` + `U04` được dòng QC, `U03` không có dòng, `qc` vẫn dùng được. Vai trò NV cất không có quyền xem lịch sử toàn kho; không thay tồn, nhật ký gốc, quyền, hoặc thời gian lưu.
+- **Bằng chứng:** 74 bài Python, 41 ca phụ và 27 bộ Chromium; desktop VI và iPhone 13 giả lập KO tìm đúng/sai, giữ kết quả khi trang tự làm mới và đổi tài khoản không mang bộ lọc cũ. Không coi đây là bằng chứng bao quát 100% giao dịch, lưu bền hoặc phân trang toàn bộ lịch sử.
+- **Figma:** không sửa ca 0h; ca đồng bộ tiếp theo rà D7. Preview, thiết bị thật và lịch khi Render Free ngủ còn chưa xác minh.
+- **Việc kế:** ca **04h 13/12** tiếp tục chỉ các mã chính. Ngày 14/12 chốt Figma sớm, tổng duyệt 15h30, bàn giao 16h30, dừng QA/sửa/triển khai tự động sau 17h.
 
 ### Mẫu cập nhật sau phiên
 
