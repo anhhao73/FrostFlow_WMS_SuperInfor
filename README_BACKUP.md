@@ -80,12 +80,12 @@ Hết 12/12: ưu tiên danh sách chính, vẫn kiểm mục liên quan khác. *
 
 ## 7. Điểm bàn giao mới nhất
 
-**12/12/2026 · ca 16h (ICT).**
-- **GitHub main / Render live:** [`b740050`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/b7400500f73af3292bc36ee9a4d5963a37e711a3), live **16:06:06 ICT** (deploy `dep-dcegsm68bjmc7382ato0`). Desktop, mobile đầy đủ và thao tác nhanh trả 200; HTML giống bản 12h, 12 tệp giao diện khớp mã. Không ghi dữ liệu kho công khai.
-- **FEEDBACK:** 13:46 ICT trên `b90ac2f`, blob `c9d8bbe9d1fab8e63d872dd6cdeff98eaef677af`. Tái hiện mục 2.1: bài kiểm FR-IN-10 lỗi đăng nhập demo 403 nếu máy chưa khai báo biến môi trường, chưa đến bước kiểm trọng số. Bản sửa chỉ giới hạn cấu hình demo vào chính bài thử; không đổi mã phục vụ web hay Render.
-- **Bằng chứng:** 73 bài Python và 41 ca phụ qua khi không đặt biến demo; ca trọng số cũng qua khi biến bên ngoài tắt đăng nhập một chạm. 27 bộ Chromium đạt trên máy chủ cô lập; Quản lý kho kiểm desktop/mobile: sau khi tự làm mới, `60/20/10/9` vẫn còn, bị chặn khi Lưu; `60/20/10/10` lưu đúng và tải lại còn trong tiến trình đang chạy. NV cất hàng không có biểu mẫu. Không suy ra cấu hình lưu bền sau restart Render.
-- **Figma / còn mở:** không đổi giao diện ca 16h. Ca 20h đối chiếu Figma với các thay đổi chức năng đã live trong ngày; cần kiểm thử Present, chưa coi là đã bấm được toàn bộ. Thiết bị thật, lịch khi Render Free ngủ và màn chọn khu thay thế FR-IN-13 còn thiếu bằng chứng.
-- **Việc kế:** ca **20h 12/12**, kiểm feedback mới và cập nhật Figma sau khi chốt bản live. 14/12 chốt Figma sớm, tổng duyệt 15h30, bàn giao 16h30; sau 17h dừng chỉnh sửa, QA và triển khai tự động.
+**12/12/2026 · ca 20h (ICT).**
+- **GitHub main / Render live:** [`b740050`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/b7400500f73af3292bc36ee9a4d5963a37e711a3), live từ **16:06:06 ICT**, desktop/mobile/thao tác nhanh đều 200. Ca 20h không sửa mã hoặc triển khai lại, không ghi dữ liệu kho công khai.
+- **FEEDBACK:** 18:46 ICT trên `b740050`, blob `c0ab658a35736deec6b830c5f077f3e85499fa6e`, mục 2 không có việc sửa mới.
+- **FR-IN-09/11/12 · NFR-IN-01/03:** 10 tài khoản NV cất hàng riêng gọi đồng thời qua HTTP cục bộ; 4 ô khác nhau đúng Khu C, 6 lô không còn ô hợp lệ. Chậm nhất 5,36 ms trong lần thử cục bộ này (không đo từ Render). Nhả ô thì lô tiếp theo giữ được; quét sai không đổi 21.530 kg, quét đúng cộng 50 kg một lần. 73 bài Python + 41 ca phụ; 3 bộ Chromium kiểm trọng số, giữ chỗ và ngoại lệ qua Desktop, Pixel 7 giả lập và thao tác nhanh.
+- **Figma:** đồng bộ form desktop FR-IN-10 còn đúng bốn trọng số 40/25/20/15 và hộp trạng thái mẫu; đồng bộ màn thao tác nhanh FR-IN-11/12 theo ca 50 kg, ô `C1-T2-02`. Đã xem ảnh render và đọc lại liên kết mở/đóng. Trình duyệt đám mây báo không hỗ trợ WebGL khi mở editor, nên chưa kiểm bằng Preview; chưa chạy ứng dụng Python hay thao tác ghi thật trong Figma.
+- **Việc kế:** ca **22h30 12/12** tiếp tục rà ưu tiên. Từ 13/12 tập trung mã chính. 14/12 tổng duyệt 15h30, bàn giao 16h30; sau 17h không chạy QA, chỉnh sửa hay triển khai tự động.
 
 ### Mẫu cập nhật sau phiên
 
