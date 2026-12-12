@@ -50,8 +50,8 @@ $env:FROSTFLOW_PUBLIC_DEMO_LOGIN = '1'
 
 Hết 12/12: ưu tiên danh sách chính, vẫn kiểm mục liên quan khác. **13–14/12: chỉ mở hạng mục kiểm/sửa/nghiệm thu thuộc danh sách chính**, vẫn chạy toàn bộ hồi quy trước khi đưa bản sửa lên web. Mục tiêu 13/12 chốt bằng chứng, 14/12 kiểm lại và chuẩn bị trình bày. Không đánh dấu đạt nếu chưa chạy đúng điều kiện.
 
-- Giờ Việt Nam (UTC+7). Ca cuối tối 11/12 là **22h30**. Từ 12 đến 14/12: **00h, 04h, 08h, 12h, 16h, 20h, 22h30** mỗi ngày; dừng ít nhất 30 phút trước ca tiếp, ca 20h chốt trước 22h và ca 22h30 chốt trước 23h30. Riêng **14/12**, đổi ca 16h thành **tổng duyệt 15h30**, bàn giao bản để quay lúc **16h30** (không phải ca sửa). Sau bàn giao giữ ổn định bản web để quay; mốc tối chỉ hậu kiểm và tổng kết, trừ khi chủ dự án yêu cầu đổi. Ca cuối **22h30 ngày 14/12**. Nếu chưa làm xong thì bàn giao phần dở, không chồng ca.
-- Đồng bộ Figma sau ca 20h; nếu bản sửa ở ca 22h30 ảnh hưởng thiết kế, đồng bộ đúng phần bị ảnh hưởng sau khi xác minh bản live. Bàn giao 16h30 tách khỏi báo cáo ngày sau ca cuối (23h–23h30). Bàn giao gồm link Render, SHA của bản đã live, bảng FR/NFR chính và kịch bản quay có bước đúng/sai. Không báo hoàn tất nếu còn chờ kiểm. Email 06h là công việc riêng của tài khoản đã được chủ dự án duyệt; AI tiếp quản **không tự gửi hoặc tạo lịch trùng**. Đợt này không tự kéo dài sau 14/12.
+- Giờ Việt Nam (UTC+7). Ngày 12–13/12 chạy **00h, 04h, 08h, 12h, 16h, 20h, 22h30**; dừng ít nhất 30 phút trước ca tiếp. Ngày **14/12**: các ca 00h, 04h, 08h, 12h, **15h30 tổng duyệt**, **16h30 bàn giao quay** (chỉ gửi kết quả). Chốt Figma, GitHub, Render và tài liệu trước bàn giao; giữ nguyên bản để quay. Không có ca 20h hoặc 22h30 ngày 14/12. Sau **17h** không tự kiểm thử, sửa, push hoặc deploy nữa; chỉ chỉnh từng việc khi chủ dự án yêu cầu trực tiếp.
+- Đồng bộ Figma sau ca 20h ngày 12–13/12; ngày 14/12 làm vào ca 12h hoặc sớm hơn và đối chiếu lại lúc tổng duyệt. Bàn giao lúc 16h30 gồm link Render, SHA đã live, tình trạng Figma, bảng FR/NFR chính và kịch bản quay có ca đúng/sai. Ghi rõ phần còn vướng. Báo cáo tối và email 06h hôm sau chỉ chuyển kết quả đã chốt, không thay đổi dự án; AI tiếp quản không tự gửi hoặc lập lịch mới.
 
 ## 4. Quy trình từng ca: kiểm → sửa → GitHub → Render → báo cáo
 
@@ -80,13 +80,13 @@ Hết 12/12: ưu tiên danh sách chính, vẫn kiểm mục liên quan khác. *
 
 ## 7. Điểm bàn giao mới nhất
 
-**12/12/2026 · ca 04h (ICT).** Mốc bản web, không phải mã commit nhánh tài liệu.
-- **GitHub main và Render live:** [`820279c`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/820279c0e973b43a369ac95b64c05bf20c6cd9f6), live **04:09:38 ICT**. Không đổi ngưỡng cảnh báo, cấu hình Render hoặc dữ liệu web công khai.
-- **FR-MIS-11 · Trước → Sau:** khu đã xác nhận cảnh báo quá tải, hạ dưới 80% rồi lên lại 80%, trước đây vẫn hiện “Đã xử lý”. Nay xác nhận chỉ áp dụng cho đợt hiện tại; sau khi khu phục hồi, lần chạm ngưỡng tiếp theo tạo cảnh báo chưa xử lý cho Quản lý kho. Cảnh báo nhiệt/tồn và quyền không đổi; hoàn tác giao dịch khôi phục trạng thái cũ.
-- **Bằng chứng (cô lập):** ô riêng 90% trong khi khu 79,9% không báo quá tải khu; quét sai ô bị chặn; cất 0,2 kg → 80%, xuất 0,2 kg → 79,9%, cất tiếp → 80% có nút Xác nhận mới. Desktop Quản lý kho mở Heatmap 352ms, Pixel 7 giả lập Ban Giám đốc 202ms; cập nhật sau giao dịch khoảng 3,8/4,3 giây. 69 test Python +36 ca phụ, 25 bộ Chromium. Không suy ra SLA hay tải thực Render.
-- **FEEDBACK:** bản Claude lúc 03:46 ICT ngày 12/12 trên `0097e53`, blob `93a3e840936247266b2f6c4ea417418f6bb02481`, không có mục sửa mới; ca này tự tìm lỗi cảnh báo lặp.
-- **Figma:** không sửa trong ca 04h. Ca 20h xem có nên minh họa cảnh báo xuất hiện lại trong mẫu; Present vẫn chưa xác minh được. Còn giới hạn phần cứng thật, lịch đúng giờ khi Render Free ngủ, tải thực, DB và PDF đa ngôn ngữ.
-- **Việc kế:** ca **08h 12/12**, kiểm lại SHA/feedback và chọn yêu cầu chính còn thiếu bằng chứng. **14/12 tổng duyệt 15h30, bàn giao quay lúc 16h30**.
+**12/12/2026 · ca 08h (ICT).**
+- **GitHub main / Render live:** [`9e48cfa`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/9e48cfa7e04a12a21e1e51bfbd561ce07e424789), live **08:05:23 ICT**. Desktop, mobile đầy đủ và thao tác nhanh trả 200; 12 tệp giao diện khớp mã, đã thử desktop và Pixel 7 với giao diện phục vụ từ Render và API cô lập. Không ghi dữ liệu Render.
+- **FR-IN-13 / NFR-IN-05 · trước → sau:** khi khu đạt 80% chỉ có cảnh báo, khi hết chỗ NV cất vẫn thấy nút quyết định; lô giữ chờ vẫn giữ ô. Nay Quản lý kho có **Giữ ở khu chờ** / **Từ chối nhận** trong hai tình huống. NV cất chỉ thấy cảnh báo. Quyết định nhả đúng ô của lô, không thay đổi tồn; giữ chờ phải tạo gợi ý mới trước khi cất. ASN đã hoàn tất không nhận quyết định từ cửa sổ cũ, quyết định lỗi không ghi trạng thái.
+- **Bằng chứng:** 72 test Python +36 ca phụ, 26 bộ Chromium; thêm fixture Khu C đúng 80% và lô 10 kg để kiểm thao tác, lô 5.000 kg để xác nhận không có ô nhận đủ. Chưa có giao diện chọn khu thay thế hoặc luồng gửi duyệt mới, chưa nghiệm thu hết FR-IN-13.
+- **FEEDBACK:** Claude 03:46 ICT ngày 12/12, `0097e53`, blob `93a3e840936247266b2f6c4ea417418f6bb02481`; không có mục sửa mới.
+- **Figma:** không sửa ca 08h; ca 20h xem 2 trạng thái FR-IN-13 và khác biệt theo vai trò, cùng cảnh báo FR-MIS-11 nếu phù hợp. Present vẫn chưa xác minh. Không suy ra phần cứng thật hoặc tải Render.
+- **Việc kế:** 12h 12/12 rà yêu cầu chính còn thiếu chứng cứ, ưu tiên hoàn thiện tài liệu demo và chỉ phát hành bản qua kiểm. 14/12 chốt Figma sớm, tổng duyệt 15h30, bàn giao 16h30, sau 17h không tự kiểm thử/chỉnh sửa/triển khai.
 
 ### Mẫu cập nhật sau phiên
 
