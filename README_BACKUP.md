@@ -80,13 +80,12 @@ Hết 12/12: ưu tiên danh sách chính, vẫn kiểm mục liên quan khác. *
 
 ## 7. Điểm bàn giao mới nhất
 
-**12/12/2026 · ca 12h (ICT).**
-- **GitHub main / Render live:** [`b90ac2f`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/b90ac2fdad7d34803bfa257f8b83a530baa0056a), live **12:05:01 ICT**. Desktop, mobile đầy đủ và thao tác nhanh trả 200; 12 tệp giao diện khớp mã. Desktop và Pixel 7 chạy giao diện Render với API cô lập; không ghi dữ liệu production.
-- **FR-IN-10 trước → sau:** sửa dở `60/20/10/9` trước bị ghi đè bằng `40/25/20/15` khi dashboard tự làm mới; nay giữ nguyên. Mỗi ô nhận số nguyên 0–100, tổng đúng 100; `101/-1/0/0` và các đầu vào sai bị chặn, không đổi cấu hình hoặc nhật ký. Sau khi lưu `60/20/10/10` và tải lại trang, dùng đúng bộ đã lưu trong tiến trình đang chạy. Thử điểm `0/100/0/0` dùng tiêu chí gần cửa, vẫn đúng vùng nhiệt. Không đổi thuật toán lọc, quyền hay ô đã giữ hợp lệ.
-- **Bằng chứng:** 73 test Python, 41 ca phụ, 27 bộ Chromium; Quản lý kho kiểm đúng/sai trên máy tính và mobile đầy đủ, NV cất không thấy form. Không suy ra cấu hình lưu bền sau restart Render.
-- **FEEDBACK:** 08:46 ICT trên `9e48cfa`, blob `b2dc8f91cfbab094b5f6bd9c0c98efac6d5f446d`, không có mục sửa mới.
-- **Figma:** chưa sửa ca 12h; sau ca 20h đối chiếu những trạng thái mới phù hợp. Present, thiết bị thật và lịch khi Render Free ngủ còn chưa xác minh; chưa có màn chọn khu thay thế FR-IN-13.
-- **Việc kế:** ca **16h 12/12**, rà tiếp mã chính chưa đủ bằng chứng. 14/12 chốt Figma sớm, tổng duyệt 15h30, bàn giao 16h30, sau 17h dừng chỉnh sửa/QA/triển khai tự động.
+**12/12/2026 · ca 16h (ICT).**
+- **GitHub main / Render live:** [`b740050`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/b7400500f73af3292bc36ee9a4d5963a37e711a3), live **16:06:06 ICT** (deploy `dep-dcegsm68bjmc7382ato0`). Desktop, mobile đầy đủ và thao tác nhanh trả 200; HTML giống bản 12h, 12 tệp giao diện khớp mã. Không ghi dữ liệu kho công khai.
+- **FEEDBACK:** 13:46 ICT trên `b90ac2f`, blob `c9d8bbe9d1fab8e63d872dd6cdeff98eaef677af`. Tái hiện mục 2.1: bài kiểm FR-IN-10 lỗi đăng nhập demo 403 nếu máy chưa khai báo biến môi trường, chưa đến bước kiểm trọng số. Bản sửa chỉ giới hạn cấu hình demo vào chính bài thử; không đổi mã phục vụ web hay Render.
+- **Bằng chứng:** 73 bài Python và 41 ca phụ qua khi không đặt biến demo; ca trọng số cũng qua khi biến bên ngoài tắt đăng nhập một chạm. 27 bộ Chromium đạt trên máy chủ cô lập; Quản lý kho kiểm desktop/mobile: sau khi tự làm mới, `60/20/10/9` vẫn còn, bị chặn khi Lưu; `60/20/10/10` lưu đúng và tải lại còn trong tiến trình đang chạy. NV cất hàng không có biểu mẫu. Không suy ra cấu hình lưu bền sau restart Render.
+- **Figma / còn mở:** không đổi giao diện ca 16h. Ca 20h đối chiếu Figma với các thay đổi chức năng đã live trong ngày; cần kiểm thử Present, chưa coi là đã bấm được toàn bộ. Thiết bị thật, lịch khi Render Free ngủ và màn chọn khu thay thế FR-IN-13 còn thiếu bằng chứng.
+- **Việc kế:** ca **20h 12/12**, kiểm feedback mới và cập nhật Figma sau khi chốt bản live. 14/12 chốt Figma sớm, tổng duyệt 15h30, bàn giao 16h30; sau 17h dừng chỉnh sửa, QA và triển khai tự động.
 
 ### Mẫu cập nhật sau phiên
 
