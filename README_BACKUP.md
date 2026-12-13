@@ -80,12 +80,13 @@ Hết 12/12: ưu tiên danh sách chính, vẫn kiểm mục liên quan khác. *
 
 ## 7. Điểm bàn giao mới nhất
 
-**13/12/2026 · ca 20h (ICT).**
-- **GitHub main và Render:** [`f5992a1`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/f5992a144adfec666cb6a22476c5402d5add9f75), live **12:09:05 ICT** (deploy `dep-dcf2gj942hec73frs6ig`); không đổi mã, không cần deploy lại. Dùng bằng chứng tổng duyệt cục bộ ca 16h cho luồng một lô 50 kg → xuất 10 kg → còn 40 kg.
-- **FEEDBACK.md:** bản 13:46 ICT trên `f5992a1`, blob `5d910092b4529c0865b9651b7adf6008c1429dec`; mục 2 không có việc mới.
-- **Figma:** đồng bộ D7 với hai ví dụ `LOT-2612-903` + U04 (1 dòng QC −20,4°C) và + U03 (không có bản ghi), đúng từ kết quả ca 00h. Cập nhật sức chứa A1-T1-01 2.500 → 2.600 kg, tồn 1.900 kg không đổi; phần nhiệt có riêng **Lưu dải chuẩn** và **Áp dụng Nhiệt Demo**, hiện ngưỡng đã lưu và cảnh báo mẫu. Điều chỉnh chú thích mật khẩu trên hồ sơ cho đúng dạng băm có salt. Không đổi quy tắc hay dữ liệu web.
-- **Xác minh:** đã xem ảnh các khung và đọc lại liên kết mở/đóng từng ví dụ. Đây là ví dụ mẫu trong prototype, không nhận bộ lọc tùy ý và chưa chạy thử trong Present. Canvas của lớp mã có sẵn báo ảnh xem trước chưa làm mới, chưa xác minh nó chạy giống web. Không cấp quyền chia sẻ mới.
-- **Kế tiếp:** ca 22h30 tiếp tục mã chính, chốt chứng cứ cho báo cáo tối (23h25); 14/12 đồng bộ Figma sớm, tổng duyệt 15h30, bàn giao 16h30, ngưng tự động sau 17h.
+**13/12/2026 · nghiệm thu phiên cuối (giờ Việt Nam).** Từ đây không chạy kiểm thử, chỉnh sửa, cập nhật Figma hay triển khai theo lịch; chỉ mở lại khi chủ dự án yêu cầu trực tiếp.
+
+- **GitHub main và Render:** [`f5992a1`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/f5992a144adfec666cb6a22476c5402d5add9f75), Render live từ **12:09:05 ICT** (deploy `dep-dcf2gj942hec73frs6ig`). Phiên cuối không đổi mã ứng dụng hay triển khai lại; chỉ cập nhật tài liệu này trên `ops-handoff`.
+- **Phản hồi QA:** bản ngày 13/12 lúc 13:46 ICT, blob `5d910092b4529c0865b9651b7adf6008c1429dec`. Mục 2 không có sửa đổi mới. Lỗi test cấu hình demo của FR-IN-10 trong feedback cũ đã sửa và chạy lại. Không tự đổi quy tắc đếm QC đa khu của FR-MIS-15.
+- **Bằng chứng bản bàn giao:** 74 kiểm thử Python, 41 ca phụ và 30 bộ Chromium đều đạt trên bản cô lập; desktop, mobile và màn thao tác nhanh. Render GET các trang và hai thẻ QR mẫu thành công sau khi thử lại; 13 tệp giao diện tải về khớp bản GitHub; không ghi dữ liệu công khai. Ca tổng duyệt nghiệp vụ: nhận 50 kg Táo, QC 10°C, cất đúng ô, FEFO lấy 10 kg, ký và xác nhận in rồi chốt xuất, còn 40 kg. Đã xuất riêng cho chủ dự án PDF hướng dẫn 42 mã, tách kết quả thử và giới hạn.
+- **Figma:** đồng bộ ví dụ ASN 0,5 kg, hạn không trước ngày kho hiện tại và trạng thái chờ nhận, không cộng tồn. Đã xem ảnh và kiểm đọc lại liên kết mở/đóng overlay. Không coi đó là chạy Present, in QR thật hoặc chạy Code Layer. Giữ các cập nhật D7 và cấu hình từ ca 20h.
+- **Giới hạn demo:** FR-IN-13 có chờ/từ chối, chưa có nút chuyển sang khu cùng vùng nhiệt; FR-IN-03 chưa xác minh camera/máy quét vật lý; FR-INV-03 không bảo đảm chạy 00h khi Render Free ngủ. Không suy ra khóa DB ở NFR-INV-02, tính bất biến/bền vững toàn bộ D7 ở NFR-INV-03, hoặc tốc độ thực tế khi nhiều thiết bị dùng mạng ở cùng thời điểm. PDF bàn giao tiếng Việt phù hợp hơn tên Nhật/Hàn/Trung; chưa xác minh in bằng máy thật.
 
 ### Mẫu cập nhật sau phiên
 
