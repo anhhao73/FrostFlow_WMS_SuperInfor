@@ -80,12 +80,12 @@ Hết 12/12: ưu tiên danh sách chính, vẫn kiểm mục liên quan khác. *
 
 ## 7. Điểm bàn giao mới nhất
 
-**13/12/2026 · ca 16h (ICT).**
-- **GitHub main và Render:** [`f5992a1`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/f5992a144adfec666cb6a22476c5402d5add9f75) giữ nguyên, đã live **12:09:05 ICT** (deploy `dep-dcf2gj942hec73frs6ig`). Ca 16h không đổi mã, không deploy và không ghi công khai.
-- **FEEDBACK.md:** bản 13:46 ICT trên `f5992a1`, blob `5d910092b4529c0865b9651b7adf6008c1429dec`; mục 2 không có lỗi cần sửa.
-- **Tổng duyệt cùng một lô thử riêng:** `SKU-TAO-08`, 50 kg, 1 pallet, 0,4 m³, HSD ngày kho +1, nhận đúng, QC 10°C, đích gợi ý ca này C1-T2-02. Nhập sai ô không đổi tồn; đúng cộng 50 kg. Đơn 10 kg FEFO lấy chính lô này; quét lô khác hoặc bàn giao 11 kg bị từ chối. Tải PDF không tự xác nhận in; chốt đúng sau xác nhận chỉ trừ 10 kg một lần, lô còn 40 kg; tổng 21.530 → 21.580 → 21.570 kg. PC/mobile đọc 40 kg và truy vết QC U04; U00 rỗng. Hai phiên trình duyệt tách riêng vẫn giữ vai trò sau tải lại.
-- **Bằng chứng:** HTTP loopback qua 7 tài khoản demo, 74 Python + 41 ca phụ, browser PC/Pixel 7 mô phỏng; biên bản PDF A4 tiếng Việt đã xem. Đã đọc Render ở ba giao diện; ảnh QR mẫu LOT-2612-01 giải mã bằng phần mềm đúng thẻ lô công khai, không phải điện thoại/quét kho thật. Mã tự sinh khi quay khác ca thử.
-- **Kế tiếp:** ca 20h tiếp tục mã chính và đồng bộ Figma; chưa sửa Figma ca 16h. Mốc ngày 14/12 tổng duyệt 15h30, bàn giao 16h30, ngưng tự động sau 17h.
+**13/12/2026 · ca 20h (ICT).**
+- **GitHub main và Render:** [`f5992a1`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/f5992a144adfec666cb6a22476c5402d5add9f75), live **12:09:05 ICT** (deploy `dep-dcf2gj942hec73frs6ig`); không đổi mã, không cần deploy lại. Dùng bằng chứng tổng duyệt cục bộ ca 16h cho luồng một lô 50 kg → xuất 10 kg → còn 40 kg.
+- **FEEDBACK.md:** bản 13:46 ICT trên `f5992a1`, blob `5d910092b4529c0865b9651b7adf6008c1429dec`; mục 2 không có việc mới.
+- **Figma:** đồng bộ D7 với hai ví dụ `LOT-2612-903` + U04 (1 dòng QC −20,4°C) và + U03 (không có bản ghi), đúng từ kết quả ca 00h. Cập nhật sức chứa A1-T1-01 2.500 → 2.600 kg, tồn 1.900 kg không đổi; phần nhiệt có riêng **Lưu dải chuẩn** và **Áp dụng Nhiệt Demo**, hiện ngưỡng đã lưu và cảnh báo mẫu. Điều chỉnh chú thích mật khẩu trên hồ sơ cho đúng dạng băm có salt. Không đổi quy tắc hay dữ liệu web.
+- **Xác minh:** đã xem ảnh các khung và đọc lại liên kết mở/đóng từng ví dụ. Đây là ví dụ mẫu trong prototype, không nhận bộ lọc tùy ý và chưa chạy thử trong Present. Canvas của lớp mã có sẵn báo ảnh xem trước chưa làm mới, chưa xác minh nó chạy giống web. Không cấp quyền chia sẻ mới.
+- **Kế tiếp:** ca 22h30 tiếp tục mã chính, chốt chứng cứ cho báo cáo tối (23h25); 14/12 đồng bộ Figma sớm, tổng duyệt 15h30, bàn giao 16h30, ngưng tự động sau 17h.
 
 ### Mẫu cập nhật sau phiên
 
