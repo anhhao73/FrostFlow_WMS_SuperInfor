@@ -80,12 +80,12 @@ Hết 12/12: ưu tiên danh sách chính, vẫn kiểm mục liên quan khác. *
 
 ## 7. Điểm bàn giao mới nhất
 
-**13/12/2026 · ca 08h (ICT).**
-- **GitHub main / Render live:** [`6726774`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/672677400b2d436a3dd4b30dfe6848e50800a2fd), live **08:01:33 ICT**, deploy `dep-dceusc95efls73e5dbh0`. Chỉ đọc trang công khai.
-- **FEEDBACK.md:** 03:46 ICT ngày 13/12, blob `1f61a957e0e034590cd3567637f4f635d23afbcf` trên `0334533`, mục 2 không có việc mới. Lỗi ca này tái hiện trên `62b9b55`.
-- **FR-MIS-07/08 và NFR-MIS-06:** trước, chọn B vẫn thấy −25/−18°C của A và ô kệ đã lưu 2.600 kg lại hiện mặc định 2.500 kg trong form. Nay đọc đúng giá trị đã lưu, giữ bản nháp khi trang tự làm mới, và phần giả lập hiện đúng dải chuẩn mới. Kiểm trên dashboard PC/mobile: B 0–4 → 0–4,5°C, A1-T1-01 2.500 → 2.600 kg và tồn giữ 1.900 kg. Hai đầu dải bằng nhau hoặc sức chứa 1 kg bị từ chối. Quản lý kho không thấy phần cấu hình và không lưu được; thao tác hợp lệ ghi U01 trong nhật ký. FR-MIS-09: 4,5°C trong dải mới, 4,6°C ngoài dải. Không đổi kho hay quy tắc.
-- **Bằng chứng:** 74 Python, 41 ca phụ, 29 Chromium, nhãn vùng trên 5 ngôn ngữ; HTML Render và 17 tài nguyên đối chiếu, phát lại form với API cục bộ. Không có màn này trên staff nhanh; chưa xác minh qua restart, thiết bị thật hoặc Figma Present.
-- **Kế tiếp:** ca 12h tiếp tục yêu cầu chính; xem phần cấu hình tương ứng trong đợt Figma sau. Ngày 14/12 tổng duyệt 15h30, bàn giao 16h30, dừng mọi thay đổi và QA tự động sau 17h.
+**13/12/2026 · ca 12h (ICT).**
+- **GitHub main / Render:** [`f5992a1`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/f5992a144adfec666cb6a22476c5402d5add9f75) live **12:09:05 ICT**, deploy `dep-dcf2gj942hec73frs6ig`, không ghi kho công khai.
+- **FEEDBACK.md:** 08:46 ICT ngày 13/12 trên `6726774`, blob `a933c1ae52eeaa3f77390f19f853090c7598d259`; mục 2 không có việc mới. Lỗi ca này tự tái hiện.
+- **FR-IN-01 / NFR-IN-04:** trước, form nhập 0 kg hoặc HSD quá khứ tạo SKU và nhật ký rồi mới chặn phiếu. Nay báo tại form, giữ tên/mã và các đầu vào, không tạo SKU hay phiếu trong hai lỗi. Quản lý kho → Nhập hàng → Tiếp nhận ASN → chọn Khác, nhập mã mới, 1 pallet, 0,1 m³; 0 kg hoặc HSD hôm qua báo lỗi; 0,5 kg với HSD hôm nay giờ VN lưu đúng một SKU, một phiếu và tem QR. Không gọi hai thao tác là giao dịch atomic.
+- **Bằng chứng:** 74 Python +41 ca phụ +30 Chromium, desktop VI/mobile KO. Kiểm HTML Render, 17 tài nguyên và chạy lại luồng qua API cô lập. Không bổ sung chiều dài/rộng/cao; chưa xác minh thiết bị thật và Figma Present.
+- **Kế tiếp:** ca 16h chỉ FR/NFR chính. Figma chưa sửa ca này; đối chiếu trạng thái đã kiểm lúc đồng bộ. 14/12 kết thúc cập nhật trước bàn giao 16h30, dừng tự động sau 17h.
 
 ### Mẫu cập nhật sau phiên
 
