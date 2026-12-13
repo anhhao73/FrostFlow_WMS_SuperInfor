@@ -80,12 +80,12 @@ Hết 12/12: ưu tiên danh sách chính, vẫn kiểm mục liên quan khác. *
 
 ## 7. Điểm bàn giao mới nhất
 
-**13/12/2026 · ca 04h (ICT).**
-- **GitHub main / Render live:** [`62b9b55`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/62b9b5584b25d606db280928b7bec581c93d6e6e), live **04:07:35 ICT**, deploy `dep-dceretqfngtc73emqrtg`. Không ghi lên dữ liệu kho công khai.
-- **FEEDBACK:** 03:46 ICT ngày 13/12, blob `1f61a957e0e034590cd3567637f4f635d23afbcf` trên `0334533`, mục 2 không có việc mới; lỗi ca này do kiểm lại form theo FR chính.
-- **FR-IN-01 / NFR-IN-04:** trước không thể tạo ASN 0,5 kg từ form do ô nhập chỉ nhận số nguyên từ 1. Nay máy tính và mobile đầy đủ lưu đúng 0,5 kg với mã lô và QR, chặn âm/trống và từ chối 0 kg. Nhập CSV/XLSX 0,5 kg cũng đạt; tệp hai dòng có dòng sai không nhập dòng nào. Vai trò NV nhận hàng → Nhập hàng → Tiếp nhận ASN & Sinh tem QR, nhà cung cấp Demo, `SKU-TAO-08`, 1 pallet, 0,1 m³ và hạn dùng tương lai. Thử trên bản riêng. Không thêm ô dài/rộng/cao; dải nhiệt vẫn lấy theo SKU.
-- **Bằng chứng:** 74 bài Python, 41 ca phụ, 28 bộ Chromium; xác minh HTML máy tính/mobile và 17 tài nguyên tĩnh trên Render, chạy lại thao tác với API cục bộ. Thử đồng thời hai yêu cầu 1.200 kg từ tồn 2.350 kg: một yêu cầu thành công, chốt hai lần chỉ trừ một. NFR-INV-02 hiện dùng khóa toàn cục một tiến trình RAM, chưa có khóa theo dòng trong CSDL.
-- **Figma:** không sửa ca này. Phiên sớm kế đánh giá các mã chính còn thiếu bằng chứng; 14/12 tổng duyệt 15h30, bàn giao 16h30, ngưng tự động sau 17h. Thiết bị thật và Figma Present vẫn chưa được xác minh.
+**13/12/2026 · ca 08h (ICT).**
+- **GitHub main / Render live:** [`6726774`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/672677400b2d436a3dd4b30dfe6848e50800a2fd), live **08:01:33 ICT**, deploy `dep-dceusc95efls73e5dbh0`. Chỉ đọc trang công khai.
+- **FEEDBACK.md:** 03:46 ICT ngày 13/12, blob `1f61a957e0e034590cd3567637f4f635d23afbcf` trên `0334533`, mục 2 không có việc mới. Lỗi ca này tái hiện trên `62b9b55`.
+- **FR-MIS-07/08 và NFR-MIS-06:** trước, chọn B vẫn thấy −25/−18°C của A và ô kệ đã lưu 2.600 kg lại hiện mặc định 2.500 kg trong form. Nay đọc đúng giá trị đã lưu, giữ bản nháp khi trang tự làm mới, và phần giả lập hiện đúng dải chuẩn mới. Kiểm trên dashboard PC/mobile: B 0–4 → 0–4,5°C, A1-T1-01 2.500 → 2.600 kg và tồn giữ 1.900 kg. Hai đầu dải bằng nhau hoặc sức chứa 1 kg bị từ chối. Quản lý kho không thấy phần cấu hình và không lưu được; thao tác hợp lệ ghi U01 trong nhật ký. FR-MIS-09: 4,5°C trong dải mới, 4,6°C ngoài dải. Không đổi kho hay quy tắc.
+- **Bằng chứng:** 74 Python, 41 ca phụ, 29 Chromium, nhãn vùng trên 5 ngôn ngữ; HTML Render và 17 tài nguyên đối chiếu, phát lại form với API cục bộ. Không có màn này trên staff nhanh; chưa xác minh qua restart, thiết bị thật hoặc Figma Present.
+- **Kế tiếp:** ca 12h tiếp tục yêu cầu chính; xem phần cấu hình tương ứng trong đợt Figma sau. Ngày 14/12 tổng duyệt 15h30, bàn giao 16h30, dừng mọi thay đổi và QA tự động sau 17h.
 
 ### Mẫu cập nhật sau phiên
 
