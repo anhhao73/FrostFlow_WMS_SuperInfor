@@ -58,12 +58,17 @@ document.addEventListener('click', (event) => {
   }
 });
 
-// NFR-MIS-07: Auto-refresh Dashboard/Heatmap within <=5s without resetting 15-min idle timeout
-setInterval(() => {
+// Leave time for the transfer and paint within the 5-second update target.
+let dashboardRefreshPending = false;
+function refreshVisibleDashboard() {
+  if (dashboardRefreshPending) return;
   if (authToken && !document.hidden && document.getElementById('main-app')?.style.display !== 'none') {
-    fetchDashboard(true).catch(() => {});
+    dashboardRefreshPending = true;
+    fetchDashboard(true).catch(() => {}).finally(() => { dashboardRefreshPending = false; });
   }
-}, 4000);
+}
+setInterval(refreshVisibleDashboard, 3000);
+document.addEventListener('visibilitychange', refreshVisibleDashboard);
 
 document.getElementById('qr-print').addEventListener('click', () => window.print());
 
@@ -346,12 +351,17 @@ function loadInitialDashboard() {
   return initialDashboardRequest;
 }
 
+let dashboardRequestId = 0;
+let dashboardRenderedId = 0;
 async function fetchDashboard(isBackground = false) {
   const session = authToken;
+  const requestId = ++dashboardRequestId;
   const data = await api(isBackground ? '/api/dashboard?bg=1' : '/api/dashboard');
   if (session !== authToken) return;
-  appData = data;
   if (!isBackground) resetIdleTimer();
+  if (requestId < dashboardRenderedId) return;
+  dashboardRenderedId = requestId;
+  appData = data;
   renderAll(isBackground);
 }
 
