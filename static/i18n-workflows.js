@@ -1,5 +1,7 @@
 // Presentation labels for receiving/inventory; codes and entered values are preserved.
 const workflowLabels = [
+  ['Nhập khối lượng dự kiến lớn hơn 0.', 'Enter an expected weight greater than 0.', '예상 중량에 0보다 큰 값을 입력하세요.', '予定重量には0より大きい数を入力してください。', '请输入大于 0 的预计重量。'],
+  ['Hạn sử dụng không được nhỏ hơn ngày hiện tại (NFR-IN-04).', 'The expiry date cannot be before today (NFR-IN-04).', '유통기한은 오늘 이전일 수 없습니다 (NFR-IN-04).', '有効期限は今日より前にできません（NFR-IN-04）。', '有效期不得早于今天（NFR-IN-04）。'],
   ["Mỗi trọng số phải là số nguyên từ 0 đến 100 (FR-IN-10).", "Each weight must be an integer from 0 to 100 (FR-IN-10).", "각 가중치는 0부터 100까지의 정수여야 합니다 (FR-IN-10).", "各重みは0から100までの整数で入力してください（FR-IN-10）。", "每项权重必须是 0 到 100 的整数（FR-IN-10）。"],
   ["Tổng 4 trọng số phải bằng 100% (FR-IN-10).", "The four weights must add up to 100% (FR-IN-10).", "가중치 네 항목의 합은 100%여야 합니다 (FR-IN-10).", "4つの重みの合計は100%である必要があります（FR-IN-10）。", "四项权重之和必须等于 100%（FR-IN-10）。"],
   ["Đã lưu trọng số xếp hạng Putaway.", "Putaway ranking weights saved.", "적치 순위 가중치를 저장했습니다.", "棚入れ順位の重みを保存しました。", "已保存上架推荐权重。"],

@@ -849,6 +849,24 @@ document.getElementById('asn-sku-search').addEventListener('input', (e) => {
 
 document.getElementById('asn-form').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const weight = document.getElementById('asn-weight');
+  const expiry = document.getElementById('asn-exp');
+  const error = document.getElementById('asn-error');
+  error.textContent = '';
+  // Validate and snapshot the ASN before creating or restoring a SKU.
+  if (!Number.isFinite(weight.valueAsNumber) || weight.valueAsNumber <= 0) {
+    return fieldRetry(error, weight, 'Nhập khối lượng dự kiến lớn hơn 0.');
+  }
+  if (expiry.value < warehouseDateAfter(0)) {
+    return fieldRetry(error, expiry, 'Hạn sử dụng không được nhỏ hơn ngày hiện tại (NFR-IN-04).');
+  }
+  const draft = {
+    supplier: document.getElementById('asn-supplier').value,
+    expected_weight_kg: weight.value,
+    expected_pallets: document.getElementById('asn-pallets').value,
+    pallet_volume_m3: document.getElementById('asn-vol').value,
+    expiry_date: expiry.value,
+  };
   let skuCode = document.getElementById('asn-sku').value;
 
   if (skuCode === '__OTHER__') {
@@ -887,14 +905,7 @@ document.getElementById('asn-form').addEventListener('submit', async (e) => {
 
   const data = await api('/api/asn/create', {
     method: 'POST',
-    body: JSON.stringify({
-      supplier: document.getElementById('asn-supplier').value,
-      sku_code: skuCode,
-      expected_weight_kg: document.getElementById('asn-weight').value,
-      expected_pallets: document.getElementById('asn-pallets').value,
-      pallet_volume_m3: document.getElementById('asn-vol').value,
-      expiry_date: document.getElementById('asn-exp').value,
-    }),
+    body: JSON.stringify({ ...draft, sku_code: skuCode }),
   });
   showToast(`Đã tiếp nhận ${data.asn.asn_code} & sinh tem QR ${data.asn.lot_code}.`);
   await fetchDashboard();

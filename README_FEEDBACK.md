@@ -1,5 +1,11 @@
 # Kiểm thử nghiệm thu FrostFlow WMS
 
+## Lượt 12:00 ngày 13/12/2026 (giờ Việt Nam)
+
+- FR-IN-01, NFR-IN-04, bản nền `6726774`: chọn thêm SKU mới trong form ASN, nhập 0 kg hoặc hạn đã qua; phiếu bị từ chối nhưng SKU và nhật ký danh mục đã được tạo, ô tên/mã bị xóa.
+- Kiểm trước hai điều kiện đó ngay trên form (ngày kho theo giờ Việt Nam), giữ nội dung để sửa và không gửi yêu cầu lưu phiếu hay danh mục nếu sai. Đầu vào 0,5 kg với hạn bằng đúng ngày hiện tại tạo một SKU và một phiếu có QR. Không đổi quyền, logic CSV/XLSX hoặc kiểm tra phía máy chủ. Đây là kiểm trước khi ghi, không phải giao dịch gộp hai yêu cầu.
+
+
 ## Lượt 08:00 ngày 13/12/2026 (giờ Việt Nam)
 
 - FR-MIS-07/08, NFR-MIS-06, bản nền `62b9b55`: chọn Khu B mà ô dải chuẩn vẫn hiện −25 đến −18°C của Khu A. Form sức chứa dùng giá trị mặc định, kể cả khi chọn bản ghi đã chỉnh; nhãn chọn khu tại phần giả lập vẫn dùng dải mặc định.

@@ -43,13 +43,11 @@ const base = 'http://127.0.0.1:' + port;
       assert.match(asn.qr_svg, /<svg/);
       assert.equal(count, 1);
       await weight.fill('0');
-      const blocked = page.waitForResponse(r=>r.url().endsWith('/api/asn/create') && r.request().method()==='POST');
       await submit.click();
-      const rejection = await blocked;
-      assert.equal(rejection.status(), 400);
-      assert.match((await rejection.json()).message, /lớn hơn 0 \(NFR-IN-04\)/);
-      await page.locator('#toast.error').filter({hasText:'lớn hơn 0'}).waitFor();
+      await page.locator('#asn-error').filter({hasText:'Nhập khối lượng dự kiến lớn hơn 0.'}).waitFor();
       assert.equal(await weight.inputValue(), '0');
+      assert.equal(await weight.evaluate(el=>el===document.activeElement), true);
+      assert.equal(count, 1);
       console.log(path, 'created 0.5 kg once with QR; blank/negative blocked and zero rejected without advancing');
       await ctx.close();
     }
