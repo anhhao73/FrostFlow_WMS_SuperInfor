@@ -1815,6 +1815,43 @@ window.downloadReport = function(kind, fmt, id = '') {
 // ---------------------------------------------------------------------------
 // Admin Module
 // ---------------------------------------------------------------------------
+function adminConfigFields(selectId, fieldIds, readSaved) {
+  const select = document.getElementById(selectId);
+  const fields = fieldIds.map(id => document.getElementById(id));
+  let current = null;
+  const values = () => fields.map(field => field.value);
+  const same = (a, b) => a.every((value, i) => value === b[i]);
+  const identity = () => [authToken, select.value];
+  function render() {
+    const key = identity();
+    const saved = readSaved(select.value);
+    if (!current || !same(key, current.key) || same(values(), current.saved)) {
+      fields.forEach((field, i) => { field.value = saved?.[i] ?? ''; });
+      current = {key, saved: values()};
+    }
+  }
+  // A deliberate selection change loads the new record, unlike a background poll.
+  select.addEventListener('change', () => { current = null; render(); });
+  return {
+    render,
+    capture: () => ({key: identity(), values: values()}),
+    saved(edit) {
+      if (current && same(edit.key, identity()) && same(edit.values, values())) {
+        current = {key: edit.key, saved: edit.values};
+      }
+    },
+  };
+}
+
+const binCapacityFields = adminConfigFields('adm-bin-id', ['adm-bin-w', 'adm-bin-v'], id => {
+  const bin = appData?.zones.flatMap(z => z.bins).find(b => b.id === id);
+  return bin?.configured ? [bin.max_weight_kg, bin.max_volume_m3] : null;
+});
+const zoneRangeFields = adminConfigFields('rng-zone', ['rng-min', 'rng-max'], id => {
+  const zone = appData?.zones.find(z => z.id === id);
+  return zone ? [zone.temp_min, zone.temp_max] : null;
+});
+
 function renderAdmin() {
   const bins = appData.zones.flatMap(z => z.bins);
   const binSelect = document.getElementById('adm-bin-id');
@@ -1823,6 +1860,13 @@ function renderAdmin() {
     new Option(`${b.id} (${b.configured ? `${b.max_weight_kg} kg / ${b.max_volume_m3} m³` : t('Chưa khai báo sức chứa')})`, b.id)
   ));
   if (bins.some(b => b.id === currentBin)) binSelect.value = currentBin;
+  binCapacityFields.render();
+  zoneRangeFields.render();
+  const simZone = document.getElementById('sim-zone');
+  for (const option of simZone.options) {
+    const zone = appData.zones.find(z => z.id === option.value);
+    if (zone) option.textContent = `${t('Khu ' + zone.id)} (${zone.temp_min} ~ ${zone.temp_max}°C)`;
+  }
 
   const roleSelect = document.getElementById('usr-role');
   const currentRole = roleSelect.value;
@@ -1846,6 +1890,7 @@ function renderAdmin() {
 
 document.getElementById('bin-cap-form').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const edit = binCapacityFields.capture();
   await api('/api/admin/bin-capacity', {
     method: 'POST',
     body: JSON.stringify({
@@ -1854,6 +1899,7 @@ document.getElementById('bin-cap-form').addEventListener('submit', async (e) => 
       max_volume_m3: document.getElementById('adm-bin-v').value,
     }),
   });
+  binCapacityFields.saved(edit);
   showToast('Đã cập nhật giới hạn sức chứa ô kệ (FR-MIS-07).');
   await fetchDashboard();
 });
@@ -1887,6 +1933,7 @@ document.getElementById('temp-sim-form').addEventListener('submit', async (e) =>
 
 document.getElementById('zone-range-form').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const edit = zoneRangeFields.capture();
   await api('/api/admin/zone-temp', {
     method: 'POST',
     body: JSON.stringify({
@@ -1895,6 +1942,7 @@ document.getElementById('zone-range-form').addEventListener('submit', async (e) 
       temp_max: document.getElementById('rng-max').value,
     }),
   });
+  zoneRangeFields.saved(edit);
   showToast('Đã lưu dải nhiệt độ chuẩn cho khu vực (FR-MIS-08).');
   await fetchDashboard();
 });

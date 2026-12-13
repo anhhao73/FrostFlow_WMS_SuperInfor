@@ -1,5 +1,12 @@
 # Kiểm thử nghiệm thu FrostFlow WMS
 
+## Lượt 08:00 ngày 13/12/2026 (giờ Việt Nam)
+
+- FR-MIS-07/08, NFR-MIS-06, bản nền `62b9b55`: chọn Khu B mà ô dải chuẩn vẫn hiện −25 đến −18°C của Khu A. Form sức chứa dùng giá trị mặc định, kể cả khi chọn bản ghi đã chỉnh; nhãn chọn khu tại phần giả lập vẫn dùng dải mặc định.
+- Từ dữ liệu của ô/khu được chọn, hiện đúng giá trị đã ghi nhận, giữ bản nháp trong lúc trang tự làm mới, cập nhật nhãn phần giả lập. Dùng chung trên máy tính và mobile đầy đủ. Không đổi quy tắc nhiệt, quyền thao tác, dữ liệu kho hoặc giới hạn lưu trong bộ nhớ.
+- Thử trên tải thử riêng: Khu B 0–4 thành 0–4,5°C; ô A1-T1-01 2.500 thành 2.600 kg, tồn giữ 1.900 kg. Dải có hai đầu bằng nhau và giới hạn thấp hơn tải thực đều bị từ chối, hai thay đổi hợp lệ có nhật ký U01. Quản lý kho không thấy thẻ cấu hình cốt lõi. Không ghi dữ liệu Render.
+
+
 ## Lượt 12:00 ngày 12/12/2026 (giờ Việt Nam)
 
 - FR-IN-10, bản nền `9e48cfa`: định kỳ làm mới dashboard có thể ghi đè những ô trọng số đang sửa. Mẫu `60/20/10/9` bị đưa về `40/25/20/15`. Bản nền cũng nhận `101/-1/0/0` vì chỉ kiểm tổng.

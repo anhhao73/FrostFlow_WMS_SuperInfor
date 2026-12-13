@@ -150,7 +150,7 @@ Các mã QR có thể chứa đường dẫn tra cứu dựa trên địa chỉ 
 - Xem lịch sử nhiệt độ và kích hoạt mô phỏng nhiệt độ để trình diễn cảnh báo.
 - Điều chỉnh một số trọng số gợi ý cất hàng.
 - Quản lý người dùng, trạng thái tài khoản và một số thao tác phân quyền.
-- Cấu hình sức chứa ô kệ, dải nhiệt khu vực và khai báo vị trí mới (quyền quản trị).
+- Cấu hình sức chứa ô kệ, dải nhiệt khu vực và khai báo vị trí mới (quyền quản trị). Trên dashboard máy tính hoặc mobile đầy đủ, vào **Quản trị viên → Báo cáo & Cài đặt → Cấu hình 3 Khu & Tài khoản RBAC**. Chọn ô kệ hoặc khu để xem số đang lưu trước khi sửa. Dải chuẩn đã lưu cũng hiện trong danh sách khu của phần giả lập nhiệt độ.
 - Xem Audit Trail để tra cứu người thao tác, thời điểm, nội dung và đối tượng liên quan.
 - Xuất báo cáo Excel `.xlsx` hoặc PDF dạng hình ảnh:
   - Báo cáo tồn kho tổng hợp.
