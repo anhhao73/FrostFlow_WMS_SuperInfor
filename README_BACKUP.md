@@ -80,12 +80,12 @@ Hết 12/12: ưu tiên danh sách chính, vẫn kiểm mục liên quan khác. *
 
 ## 7. Điểm bàn giao mới nhất
 
-**13/12/2026 · ca 12h (ICT).**
-- **GitHub main / Render:** [`f5992a1`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/f5992a144adfec666cb6a22476c5402d5add9f75) live **12:09:05 ICT**, deploy `dep-dcf2gj942hec73frs6ig`, không ghi kho công khai.
-- **FEEDBACK.md:** 08:46 ICT ngày 13/12 trên `6726774`, blob `a933c1ae52eeaa3f77390f19f853090c7598d259`; mục 2 không có việc mới. Lỗi ca này tự tái hiện.
-- **FR-IN-01 / NFR-IN-04:** trước, form nhập 0 kg hoặc HSD quá khứ tạo SKU và nhật ký rồi mới chặn phiếu. Nay báo tại form, giữ tên/mã và các đầu vào, không tạo SKU hay phiếu trong hai lỗi. Quản lý kho → Nhập hàng → Tiếp nhận ASN → chọn Khác, nhập mã mới, 1 pallet, 0,1 m³; 0 kg hoặc HSD hôm qua báo lỗi; 0,5 kg với HSD hôm nay giờ VN lưu đúng một SKU, một phiếu và tem QR. Không gọi hai thao tác là giao dịch atomic.
-- **Bằng chứng:** 74 Python +41 ca phụ +30 Chromium, desktop VI/mobile KO. Kiểm HTML Render, 17 tài nguyên và chạy lại luồng qua API cô lập. Không bổ sung chiều dài/rộng/cao; chưa xác minh thiết bị thật và Figma Present.
-- **Kế tiếp:** ca 16h chỉ FR/NFR chính. Figma chưa sửa ca này; đối chiếu trạng thái đã kiểm lúc đồng bộ. 14/12 kết thúc cập nhật trước bàn giao 16h30, dừng tự động sau 17h.
+**13/12/2026 · ca 16h (ICT).**
+- **GitHub main và Render:** [`f5992a1`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/f5992a144adfec666cb6a22476c5402d5add9f75) giữ nguyên, đã live **12:09:05 ICT** (deploy `dep-dcf2gj942hec73frs6ig`). Ca 16h không đổi mã, không deploy và không ghi công khai.
+- **FEEDBACK.md:** bản 13:46 ICT trên `f5992a1`, blob `5d910092b4529c0865b9651b7adf6008c1429dec`; mục 2 không có lỗi cần sửa.
+- **Tổng duyệt cùng một lô thử riêng:** `SKU-TAO-08`, 50 kg, 1 pallet, 0,4 m³, HSD ngày kho +1, nhận đúng, QC 10°C, đích gợi ý ca này C1-T2-02. Nhập sai ô không đổi tồn; đúng cộng 50 kg. Đơn 10 kg FEFO lấy chính lô này; quét lô khác hoặc bàn giao 11 kg bị từ chối. Tải PDF không tự xác nhận in; chốt đúng sau xác nhận chỉ trừ 10 kg một lần, lô còn 40 kg; tổng 21.530 → 21.580 → 21.570 kg. PC/mobile đọc 40 kg và truy vết QC U04; U00 rỗng. Hai phiên trình duyệt tách riêng vẫn giữ vai trò sau tải lại.
+- **Bằng chứng:** HTTP loopback qua 7 tài khoản demo, 74 Python + 41 ca phụ, browser PC/Pixel 7 mô phỏng; biên bản PDF A4 tiếng Việt đã xem. Đã đọc Render ở ba giao diện; ảnh QR mẫu LOT-2612-01 giải mã bằng phần mềm đúng thẻ lô công khai, không phải điện thoại/quét kho thật. Mã tự sinh khi quay khác ca thử.
+- **Kế tiếp:** ca 20h tiếp tục mã chính và đồng bộ Figma; chưa sửa Figma ca 16h. Mốc ngày 14/12 tổng duyệt 15h30, bàn giao 16h30, ngưng tự động sau 17h.
 
 ### Mẫu cập nhật sau phiên
 
