@@ -408,7 +408,7 @@ body {
   transition: transform 0.14s ease, box-shadow 0.14s ease;
   text-align: left;
 }
-.rack-cell:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); }
+.rack-cell:hover { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); }
 .rack-empty { background: var(--heat-empty); color: var(--heat-empty-text); border: 1px solid var(--heat-empty-border); }
 .rack-low { background: var(--heat-low); color: var(--heat-low-text); }
 .rack-optimal { background: var(--heat-opt); color: var(--heat-opt-text); }
