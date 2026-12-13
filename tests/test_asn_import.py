@@ -28,6 +28,24 @@ class AsnImportTest(unittest.TestCase):
         self.assertEqual(len(created), 2)
         self.assertIn("qr_svg", self.store.reprint_asn_qr(self.receiver, next(iter(created))))
 
+    def test_three_dimensions_compute_total_and_reject_incomplete_import(self):
+        row = {**self.row, "expected_pallets": 2, "pallet_length_cm": 80,
+               "pallet_width_cm": 50, "pallet_height_cm": 50}
+        first = self.store.create_asn(self.receiver, row)
+        self.assertEqual(first["pallet_dimensions_cm"], (80.0, 50.0, 50.0))
+        self.assertAlmostEqual(first["pallet_volume_m3"], 0.4)
+        old = set(self.store.asns)
+        audit = list(self.store.audit_logs)
+        for invalid in ("", 0, -5, "nan"):
+            with self.subTest(height=invalid):
+                with self.assertRaisesRegex(ValueError, "Bản ghi dữ liệu 2"):
+                    self.store.import_asns(self.receiver, [row, {**row, "pallet_height_cm": invalid}])
+                self.assertEqual(set(self.store.asns), old)
+                self.assertEqual(self.store.audit_logs, audit)
+        self.assertEqual(self.store.import_asns(self.receiver, [row]), 1)
+        imported = self.store.asns[(set(self.store.asns) - old).pop()]
+        self.assertAlmostEqual(imported.pallet_volume_m3, 0.4)
+
 
 if __name__ == "__main__":
     unittest.main()

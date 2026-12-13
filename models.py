@@ -177,6 +177,7 @@ class ASNRecord:
     qr_reprint_count: int = 0
     first_scan_at: str = ""
     receiving_sample_recorded: bool = False
+    pallet_dimensions_cm: Optional[Tuple[float, float, float]] = None
 
 
 @dataclass
@@ -775,6 +776,7 @@ class FrostFlowStore:
                         "expected_weight_kg": row.get("expected_weight_kg", 0),
                         "expected_pallets": row.get("expected_pallets", 1),
                         "pallet_volume_m3": row.get("pallet_volume_m3", 1.5),
+                        **{key: row.get(key) for key in ("pallet_length_cm", "pallet_width_cm", "pallet_height_cm")},
                         "expiry_date": str(row.get("expiry_date", "2027-01-30"))[:10],
                     })
                     if asn.id in seen_ids:
@@ -794,9 +796,20 @@ class FrostFlowStore:
             raise ValueError(f"Mã SKU '{sku_code}' không tồn tại hoặc đã bị vô hiệu hóa.")
         weight = float(data["expected_weight_kg"])
         pallets = int(data["expected_pallets"])
-        vol = float(data["pallet_volume_m3"])
+        raw_dimensions = tuple(data.get(key) for key in ("pallet_length_cm", "pallet_width_cm", "pallet_height_cm"))
+        dimensions = None
+        if any(x not in (None, "") for x in raw_dimensions):
+            try:
+                dimensions = tuple(float(x) for x in raw_dimensions)
+            except (TypeError, ValueError):
+                raise ValueError("Nhập đủ dài, rộng và cao của pallet, mỗi chiều lớn hơn 0 cm.") from None
+            if not all(math.isfinite(x) and x > 0 for x in dimensions):
+                raise ValueError("Nhập đủ dài, rộng và cao của pallet, mỗi chiều lớn hơn 0 cm.")
+            vol = math.prod(x / 100 for x in dimensions) * pallets
+        else:
+            vol = float(data["pallet_volume_m3"])
         exp_date = data["expiry_date"]
-        if weight <= 0 or pallets <= 0 or vol <= 0:
+        if not (math.isfinite(weight) and math.isfinite(vol)) or weight <= 0 or pallets <= 0 or vol <= 0:
             raise ValueError("Khối lượng, số pallet và thể tích phải lớn hơn 0 (NFR-IN-04).")
         if date.fromisoformat(exp_date) < warehouse_now().date():
             raise ValueError("Hạn sử dụng không được nhỏ hơn ngày hiện tại (NFR-IN-04).")
@@ -814,6 +827,7 @@ class FrostFlowStore:
             expected_weight_kg=weight,
             expected_pallets=pallets,
             pallet_volume_m3=vol,
+            pallet_dimensions_cm=dimensions,
             expiry_date=exp_date,
             req_temp_min=sku.temp_min,
             req_temp_max=sku.temp_max,
@@ -1193,11 +1207,25 @@ class FrostFlowStore:
             zone_near_full = any(
                 self.get_zone_fill_pct(s["zone_id"]) >= 80.0 for s in top_list[:1]
             )
+            alternative_zones = []
+            if zone_near_full and reserved:
+                source_zone = top_list[0]["zone_id"]
+                candidate_bins = valid_bins if not target_zone_id else self.filter_valid_bins(
+                    asn.sku_code, weight_kg, volume_m3, held_lot_ref=asn.id,
+                )["valid_bins"]
+                eligible_zones = sorted({m["zone_id"] for m in candidate_bins} - {source_zone})
+                for zid in eligible_zones:
+                    zone = self.zones[zid]
+                    if asn.req_temp_min <= zone.temp_min <= zone.current_temp <= zone.temp_max <= asn.req_temp_max:
+                        alternative_zones.append({
+                            "id": zid, "name": zone.name, "fill_pct": self.get_zone_fill_pct(zid),
+                        })
             return {
                 "status": "ok",
                 "suggestions": top_list,
                 "reserved": reserved,
                 "zone_near_full_warning": zone_near_full,
+                "alternative_zones": alternative_zones,
                 "rejected_sample": flt["rejected_sample"],
             }
 
@@ -1228,6 +1256,11 @@ class FrostFlowStore:
             if not (sku.temp_min <= z.temp_min <= z.temp_max <= sku.temp_max):
                 self.log_audit(user, "Inbound", "Chặn cất sai vùng nhiệt (FR-IN-12)", clean_bin_id, f"Lô {asn.lot_code} yêu cầu {sku.temp_min}~{sku.temp_max}°C nhưng khu {z.id} là {z.temp_min}~{z.temp_max}°C")
                 raise ValueError(f"CHẶN THAO TÁC (FR-IN-12): Sai vùng nhiệt độ! {clean_bin_id} thuộc {z.name} ({z.temp_min}~{z.temp_max}°C), hàng yêu cầu {sku.temp_min}~{sku.temp_max}°C.")
+
+            if asn.exception_decision == "chuyen_khu" and not (
+                asn.req_temp_min <= z.temp_min <= z.current_temp <= z.temp_max <= asn.req_temp_max
+            ):
+                raise ValueError("Khu thay thế không phù hợp vùng nhiệt của lô.")
 
             # Re-check full FR-IN-09 / FR-IN-12 constraints at confirmation time
             if b.status == "quarantine":
@@ -1290,10 +1323,20 @@ class FrostFlowStore:
                 raise ValueError("Phương án ngoại lệ không hợp lệ.")
 
             if decision == "chuyen_khu":
-                res = self.suggest_and_reserve_putaway(user, asn_id, reserve_top1=True, target_zone_id=target_zone_id)
+                self._cleanup_expired_reservations()
+                hold = next((r for r in self.reservations.values() if r.lot_ref == asn.id), None)
+                source = self.bins[hold.bin_id].zone_id if hold else None
+                if not source or self.get_zone_fill_pct(source) < 80:
+                    raise ValueError("Gợi ý cũ đã thay đổi. Vui lòng mở lại gợi ý cất hàng.")
+                zone = self.zones.get(target_zone_id or "") if isinstance(target_zone_id, str) else None
+                if not zone or zone.id == source or not (
+                    asn.req_temp_min <= zone.temp_min <= zone.current_temp <= zone.temp_max <= asn.req_temp_max
+                ):
+                    raise ValueError("Khu thay thế không phù hợp vùng nhiệt của lô.")
+                res = self.suggest_and_reserve_putaway(user, asn_id, reserve_top1=True, target_zone_id=zone.id)
                 if res["status"] == "ok":
                     asn.exception_decision = decision
-                    self.log_audit(user, "Inbound", "Chuyển khu cùng vùng nhiệt (FR-IN-13)", asn.lot_code, f"Chạy lại gợi ý cho khu {target_zone_id}")
+                    self.log_audit(user, "Inbound", "Chuyển khu cùng vùng nhiệt (FR-IN-13)", asn.lot_code, f"Chạy lại gợi ý cho khu {zone.id}")
                 return res
 
             for bid in [bid for bid, hold in self.reservations.items() if hold.lot_ref == asn.id]:
@@ -2351,12 +2394,31 @@ class FrostFlowStore:
         self.log_audit(user, "Admin", "Cấu hình sức chứa ô kệ (FR-MIS-07)", bin_id, f"Max {max_w}kg / {max_v}m³")
         return self.get_bin_metrics(bin_id)
 
+    def admin_create_zone(self, user: Optional[UserAccount], zone_id: str, name: str,
+                          t_min: float, t_max: float) -> dict:
+        self.require_roles(user, {"admin"})
+        zid = zone_id.strip().upper()
+        label = name.strip()
+        if not re.fullmatch(r"[A-Z]", zid) or not (1 <= len(label) <= 60):
+            raise ValueError("Nhập mã khu gồm một chữ A–Z và tên khu từ 1 đến 60 ký tự.")
+        if not (-50 <= t_min < t_max <= 30):
+            raise ValueError("Dải nhiệt độ không hợp lệ.")
+        with self._global_lock:
+            if zid in self.zones:
+                raise ValueError("Mã khu đã tồn tại.")
+            target = round((t_min + t_max) / 2, 2)
+            z = Zone(zid, label, "custom", "", target, t_min, t_max, target)
+            self.zones[zid] = z
+            self.log_audit(user, "Admin", "Khai báo khu vực mới (FR-MIS-16)", zid,
+                           f"{label}: {t_min}°C ~ {t_max}°C")
+            return asdict(z)
+
     def admin_update_zone_temp(self, user: Optional[UserAccount], zone_id: str, t_min: float, t_max: float) -> dict:
         self.require_roles(user, {"admin"})
         z = self.zones.get(zone_id)
         if not z:
             raise ValueError("Khu vực không tồn tại.")
-        if t_min >= t_max or t_min < -50 or t_max > 30:
+        if not (-50 <= t_min < t_max <= 30):
             raise ValueError("Dải nhiệt độ không hợp lệ.")
         z.temp_min = t_min
         z.temp_max = t_max

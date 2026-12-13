@@ -800,6 +800,19 @@ async def api_admin_bin_create(request: Request) -> JSONResponse:
         return _err(str(exc), 400)
 
 
+async def api_admin_zone_create(request: Request) -> JSONResponse:
+    user = _current_user(request)
+    try:
+        data = await request.json()
+        zone = store.admin_create_zone(user, data["zone_id"], data["name"],
+                                       float(data["temp_min"]), float(data["temp_max"]))
+        return JSONResponse({"status": "ok", "zone": zone})
+    except PermissionError as exc:
+        return _err(str(exc), 403)
+    except (KeyError, ValueError, TypeError, AttributeError) as exc:
+        return _err(str(exc), 400)
+
+
 async def api_admin_zone_temp(request: Request) -> JSONResponse:
     user = _current_user(request)
     data = await request.json()
@@ -1139,6 +1152,7 @@ routes = [
     Route("/api/mis/temp-sim", api_temp_simulate, methods=["POST"]),
     Route("/api/admin/bin-capacity", api_admin_bin_capacity, methods=["POST"]),
     Route("/api/admin/bin-create", api_admin_bin_create, methods=["POST"]),
+    Route("/api/admin/zone-create", api_admin_zone_create, methods=["POST"]),
     Route("/api/admin/zone-temp", api_admin_zone_temp, methods=["POST"]),
     Route("/api/admin/users", api_admin_users, methods=["POST"]),
     Route("/api/alerts/ack", api_ack_alert, methods=["POST"]),

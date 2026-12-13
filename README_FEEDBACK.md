@@ -399,3 +399,10 @@ Tất cả 11 vai trò đăng nhập đúng tên trên desktop và mobile. Đăn
 ### 13/12/2026 00h ICT — FR-MIS-05 / NFR-INV-03: hiển thị và tìm mã nhân viên
 - Trước: lọc `U04` với mã lô mẫu QC không ra dòng nào dù nhật ký đã lưu mã này. Sau: ô nhân viên lọc thêm theo mã đầy đủ, giữ cách tìm theo tên cũ. Cả bảng gần nhất và kết quả truy vết hiển thị mã đã lưu, tên và vai trò.
 - Ca thử kiểm tra bản ghi QC mẫu và thời gian gốc, mã sai không thấy dòng, NV cất hàng không có quyền truy vết toàn kho. Truy vết không sửa nhật ký hay tồn kho.
+
+
+### Nghiệm thu bổ sung 13/12 — FR-IN-01, FR-IN-13, FR-MIS-16
+
+- FR-IN-01: bổ sung dài/rộng/cao trên dashboard và khi import; đã khai kích thước thì tính tổng m³ từ kích thước một pallet và số pallet. Bộ tệp cũ dùng m³ vẫn dùng được. Thiếu một chiều hoặc giá trị không hữu hạn không được lưu.
+- FR-IN-13: bổ sung chọn khu thay thế cho Quản lý kho. Không nhả chỗ cũ cho tới khi giữ được ô mới; ô sai hoặc khu mất điều kiện không làm tăng tồn. Hai lựa chọn chờ/từ chối vẫn giữ nguyên.
+- FR-MIS-16: Quản trị viên có thể thêm khu bằng mã, tên, dải nhiệt, sau đó khai báo ô có QR. Bộ lọc vùng và cấu hình đọc danh sách khu thực tế. Dữ liệu vẫn là demo trong bộ nhớ.

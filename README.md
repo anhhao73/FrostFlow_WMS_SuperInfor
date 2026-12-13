@@ -101,7 +101,7 @@ Các mã QR có thể chứa đường dẫn tra cứu dựa trên địa chỉ 
 
 ### 3.1 Nhập hàng (Inbound)
 
-- Tạo **ASN** (*Advance Shipping Notice*) với nhà cung cấp, SKU, khối lượng dự kiến, số pallet, thể tích và hạn sử dụng.
+- Tạo **ASN** (*Advance Shipping Notice*) với nhà cung cấp, SKU, khối lượng dự kiến, số pallet, thể tích và hạn sử dụng. Nếu các pallet cùng kích thước, có thể nhập chiều dài/rộng/cao mỗi pallet (cm), hệ thống tính tổng m³ theo số pallet.
 - Nhập danh sách ASN từ tệp CSV hoặc Excel `.xlsx`.
 - Đối chiếu lượng/mã hàng thực nhận với ASN; ghi nhận trường hợp khớp hoặc có sai lệch.
 - Tạo mã lô và mã QR để tra cứu thông tin lô.
@@ -150,7 +150,7 @@ Các mã QR có thể chứa đường dẫn tra cứu dựa trên địa chỉ 
 - Xem lịch sử nhiệt độ và kích hoạt mô phỏng nhiệt độ để trình diễn cảnh báo.
 - Điều chỉnh một số trọng số gợi ý cất hàng.
 - Quản lý người dùng, trạng thái tài khoản và một số thao tác phân quyền.
-- Cấu hình sức chứa ô kệ, dải nhiệt khu vực và khai báo vị trí mới (quyền quản trị). Trên dashboard máy tính hoặc mobile đầy đủ, vào **Quản trị viên → Báo cáo & Cài đặt → Cấu hình 3 Khu & Tài khoản RBAC**. Chọn ô kệ hoặc khu để xem số đang lưu trước khi sửa. Dải chuẩn đã lưu cũng hiện trong danh sách khu của phần giả lập nhiệt độ.
+- Cấu hình sức chứa ô kệ, dải nhiệt khu vực và khai báo vị trí mới (quyền quản trị). Trên dashboard máy tính hoặc mobile đầy đủ, vào **Quản trị viên → Báo cáo & Cài đặt → Cấu hình 3 Khu & Tài khoản RBAC**. Quản trị viên có thể thêm khu mới bằng mã một chữ A–Z, tên và dải nhiệt. Sau đó thêm ô kệ để dùng trong Heatmap hoặc luồng cất hàng. Chọn ô kệ hoặc khu để xem số đang lưu trước khi sửa; dải chuẩn cũng hiện tại phần giả lập nhiệt độ.
 - Xem Audit Trail để tra cứu người thao tác, thời điểm, nội dung và đối tượng liên quan.
 - Xuất báo cáo Excel `.xlsx` hoặc PDF dạng hình ảnh:
   - Báo cáo tồn kho tổng hợp.
@@ -354,7 +354,8 @@ Endpoint nhập chấp nhận CSV UTF-8 hoặc tệp `.xlsx`. Hàng đầu tiên
 | `sku_code` | Mã SKU đã có trong danh mục | `SKU-BO-01` |
 | `expected_weight_kg` | Khối lượng dự kiến | `600` |
 | `expected_pallets` | Số pallet | `2` |
-| `pallet_volume_m3` | Thể tích pallet | `2.8` |
+| `pallet_volume_m3` | Tổng thể tích lô (m³); dùng khi không khai kích thước từng pallet | `2.8` |
+| `pallet_length_cm`, `pallet_width_cm`, `pallet_height_cm` | Kích thước mỗi pallet đồng cỡ; nếu dùng phải có đủ 3, hệ thống tự tính tổng thể tích | `80`, `50`, `50` |
 | `expiry_date` | Hạn sử dụng theo `YYYY-MM-DD` | `2027-03-15` |
 
 Trên bản riêng, chọn **NV nhận hàng → Nhập hàng → Import ASN (.csv/.xlsx)**. `sku_code` phải trỏ tới SKU đang hoạt động. Hệ thống kiểm cả tệp trước khi ghi: nếu một dòng không hợp lệ, sửa dòng được báo và tải lại; các dòng còn lại không được nhập dở.
@@ -375,6 +376,7 @@ Trên bản riêng, chọn **NV nhận hàng → Nhập hàng → Import ASN (.c
 - Hệ thống giữ chỗ cho vị trí đề xuất hàng đầu trong 20 phút. Nếu mở lại gợi ý cho cùng lô khi chỗ giữ vẫn hợp lệ, hệ thống giữ nguyên mã ô và giờ hết hạn ban đầu. Lô khác không được dùng ô đang giữ.
 - Nhân viên scan hoặc nhập mã ô kệ để xác nhận. Nếu vị trí thực tế khác đề xuất, dùng luồng ngoại lệ phù hợp thay vì xác nhận sai mã.
 - Trên dashboard máy tính hoặc mobile đầy đủ, khi không còn ô phù hợp hoặc khu của ô đề xuất đã đạt 80% sức chứa, **Quản lý kho** có thể chọn **Giữ ở khu chờ** hoặc **Từ chối nhận**. Cả hai nhả chỗ của lô và không cộng tồn. Lô ở khu chờ cần yêu cầu gợi ý mới trước khi cất; lô bị từ chối không đi tiếp. NV cất hàng thấy cảnh báo nhưng không có quyền quyết định.
+- Khi khu đang giữ đạt ít nhất 80%, nếu có **khu khác** cùng dải phù hợp và còn ô đủ điều kiện, Quản lý kho có thể chọn **Chuyển sang khu cùng vùng nhiệt**. Hệ thống kiểm lại nền nhiệt, tải, thể tích và lây nhiễm chéo, chỉ nhả ô cũ khi đã giữ được ô mới. Thực hiện quét/xác nhận ô mới để cộng tồn. Nếu không thấy lựa chọn, không có ô phù hợp ở khu thay thế tại thời điểm gợi ý.
 
 Trọng số mặc định của thuật toán gợi ý là cân bằng tải 40%, khoảng cách cửa 25%, tầng phù hợp trọng lượng 20% và ưu tiên cùng nhóm hàng 15%. Để thay đổi, vào **Quản lý kho → Nhập hàng → Cấu hình trọng số xếp hạng vị trí cất hàng**: nhập bốn số nguyên 0–100 có tổng đúng 100, rồi chọn **Lưu trọng số**. Số đã lưu được dùng khi chấm điểm gợi ý mới; ô giữ hợp lệ đã có không tự đổi khi tải lại. Tập vị trí được lọc theo điều kiện trước khi chấm điểm. Điểm gần cửa có ảnh hưởng rõ hơn với SKU cận hạn hoặc có tần suất xuất cao; với các SKU khác, thành phần này dùng điểm nền.
 

@@ -227,7 +227,7 @@ function renderMobile() {
 
   document.getElementById('m-zone-summary').innerHTML = mData.zones.map(z => `
     <div class="suggestion-card" style="margin-top: 0;">
-      <div><strong>${t(z.name)}</strong><div style="font-size: 12px; color: var(--text-muted);">${t('Nhiệt:')} ${z.current_temp}°C</div></div>
+      <div><strong>${String(t(z.name)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</strong><div style="font-size: 12px; color: var(--text-muted);">${t('Nhiệt:')} ${z.current_temp}°C</div></div>
       <span class="badge ${z.fill_pct >= 80 ? 'badge-danger' : 'badge-primary'}">${z.fill_pct}%</span>
     </div>
   `).join('');

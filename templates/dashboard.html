@@ -139,12 +139,12 @@
           <div class="card">
             <div class="section-header">
               <div>
-                <h3>Sơ đồ Nhiệt (Live Heatmap) — 3 Vùng Nhiệt &amp; Phân dãy</h3>
+                <h3>Sơ đồ nhiệt trực tiếp theo dãy</h3>
                 <small style="color: var(--text-muted);">Sức chứa theo Max(% Thể tích, % Tải trọng). Nhấp vào ô kệ để xem chi tiết, cách ly hoặc điều chuyển.</small>
               </div>
               <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                 <select id="hm-zone-filter" style="padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 12px;">
-                  <option value="">Tất cả khu (A, B, C)</option>
+                  <option value="">Tất cả khu</option>
                   <option value="A">Khu A — Đông lạnh</option>
                   <option value="B">Khu B — Lạnh</option>
                   <option value="C">Khu C — Mát</option>
@@ -241,6 +241,15 @@
                     <input type="date" id="asn-exp" value="2027-02-28" required />
                   </div>
                 </div>
+                <details style="margin-top:10px;">
+                  <summary>Kích thước mỗi pallet (tùy chọn)</summary>
+                  <div class="form-grid" style="margin-top:8px;">
+                    <div class="field"><label for="asn-length">Dài (cm)</label><input type="number" min="0" step="any" id="asn-length" /></div>
+                    <div class="field"><label for="asn-width">Rộng (cm)</label><input type="number" min="0" step="any" id="asn-width" /></div>
+                    <div class="field"><label for="asn-height">Cao (cm)</label><input type="number" min="0" step="any" id="asn-height" /></div>
+                  </div>
+                  <small>Điền đủ ba chiều nếu các pallet cùng kích thước. Hệ thống tính tổng thể tích theo số pallet.</small>
+                </details>
                 <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                   <button type="submit" class="btn btn-primary">Lưu ASN &amp; Sinh tem QR</button>
                   <label class="btn" style="cursor: pointer;">
@@ -607,6 +616,16 @@
                   <button type="submit" class="btn btn-primary" style="width: 100%;">Cập nhật sức chứa</button>
                 </div>
               </form>
+              <form id="zone-create-form" class="form-grid" style="border-top: 1px solid var(--border); padding-top: 12px; margin-bottom: 14px;">
+                <div class="field"><label for="adm-zone-code">Mã khu mới</label><input id="adm-zone-code" type="text" maxlength="1" pattern="[A-Za-z]" placeholder="D" required /></div>
+                <div class="field"><label for="adm-zone-name">Tên khu mới</label><input id="adm-zone-name" type="text" maxlength="60" required /></div>
+                <div class="field"><label for="adm-zone-min">Chuẩn Min (°C)</label><input id="adm-zone-min" type="number" step="0.1" min="-50" max="30" required /></div>
+                <div class="field"><label for="adm-zone-max">Chuẩn Max (°C)</label><input id="adm-zone-max" type="number" step="0.1" min="-50" max="30" required /></div>
+                <div class="field" style="display: flex; align-items: flex-end;">
+                  <button type="submit" class="btn" style="width: 100%;">Thêm khu vực</button>
+                </div>
+                <div id="zone-create-error" role="alert" style="color:var(--danger)"></div>
+              </form>
               <form id="bin-create-form" class="form-grid" style="border-top: 1px solid var(--border); padding-top: 12px;">
                 <div class="field"><label>Khu vực</label><select id="adm-new-z"><option value="A">Khu A (Đông lạnh)</option><option value="B">Khu B (Lạnh)</option><option value="C">Khu C (Mát)</option></select></div>
                 <div class="field"><label>Dãy</label><input type="number" id="adm-new-r" value="3" min="1" /></div>
@@ -759,13 +778,13 @@
     </form>
   </dialog>
   <script src="/static/i18n-overview.js?v=20261211-lot-master"></script>
-  <script src="/static/i18n-workflows.js?v=20261213-asn-validation"></script>
+  <script src="/static/i18n-workflows.js?v=20261213-zone-handoff"></script>
   <script src="/static/i18n-staff.js?v=20261211-order-decimal"></script>
   <script src="/static/i18n-profile.js?v=20261208-profile"></script>
   <script src="/static/i18n.js?v=20261213-audit-actor"></script>
   <script src="/static/input-validation.js?v=20261211-mis-feedback"></script>
   <script src="/static/i18n-customers.js?v=20261207-audit"></script>
   <script src="/static/i18n-audit.js?v=20261211-lot-master"></script>
-  <script src="/static/dashboard.js?v=20261213-asn-validation"></script>
+  <script src="/static/dashboard.js?v=20261213-zone-handoff"></script>
 </body>
 </html>

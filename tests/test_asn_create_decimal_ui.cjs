@@ -49,6 +49,26 @@ const base = 'http://127.0.0.1:' + port;
       assert.equal(await weight.evaluate(el=>el===document.activeElement), true);
       assert.equal(count, 1);
       console.log(path, 'created 0.5 kg once with QR; blank/negative blocked and zero rejected without advancing');
+      await weight.fill('50');
+      await page.locator('#asn-pallets').fill('2');
+      await page.locator('#asn-form summary').click();
+      await page.locator('#asn-length').fill('80');
+      await page.locator('#asn-width').fill('50');
+      await submit.click();
+      await page.locator('#asn-error').filter({hasText:/Nhập đủ dài/}).waitFor();
+      assert.equal(count, 1);
+      await page.locator('#asn-height').fill('50');
+      assert.equal(await page.locator('#asn-vol').inputValue(), '0.4');
+      const [dimResponse] = await Promise.all([
+        page.waitForResponse(r => r.url().endsWith('/api/asn/create')),
+        submit.click(),
+      ]);
+      assert.equal(dimResponse.status(),200);
+      const dim = (await dimResponse.json()).asn;
+      assert.deepEqual(dim.pallet_dimensions_cm,[80,50,50]);
+      assert.ok(Math.abs(dim.pallet_volume_m3 - .4) < 1e-9);
+      await page.locator('#asn-tbody tr').filter({hasText:dim.lot_code}).getByText('80 × 50 × 50 cm').waitFor();
+      console.log(path, 'partial dimensions blocked; 2 pallets × 80×50×50 cm = 0.4 m³');
       await ctx.close();
     }
   } finally { await browser.close(); }

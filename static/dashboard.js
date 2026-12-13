@@ -589,7 +589,22 @@ function renderHeatmapLegend() {
   }
 }
 
+function syncZoneSelect(id, label, allLabel) {
+  const select = document.getElementById(id);
+  const selected = select.value;
+  const options = appData.zones.map(z => new Option(label(z), z.id));
+  if (allLabel) options.unshift(new Option(t(allLabel), ''));
+  if (select.options.length === options.length && options.every((o, i) =>
+    o.value === select.options[i].value && o.text === select.options[i].text)) return;
+  select.replaceChildren(...options);
+  if (options.some(o => o.value === selected)) select.value = selected;
+}
+function zoneLabel(zone) {
+  const key = {A:'Khu A', B:'Khu B', C:'Khu C'}[zone.id];
+  return key ? t(key) : zone.name;
+}
 function renderHeatmap() {
+  syncZoneSelect('hm-zone-filter', z => t(z.name), 'Tất cả khu');
   renderHeatmapLegend();
   const zFilter = document.getElementById('hm-zone-filter').value;
   const lFilter = document.getElementById('hm-level-filter').value;
@@ -823,7 +838,7 @@ function renderInbound() {
       <tr>
         <td><div style="display:flex;align-items:center;gap:8px;">${qrPreview(a.qr_svg, a.lot_code, a.qr_content, a.qr_url)}<div><strong>${a.lot_code}</strong></div></div></td>
         <td><strong>${a.asn_code}</strong><div style="font-size:12px;color:var(--text-muted);">${a.supplier}</div></td>
-        <td>${a.sku_code}<div style="font-size:12px;color:var(--text-muted);">${a.received_weight_kg || a.expected_weight_kg} kg • ${a.pallet_volume_m3} m³ • ${t('HSD')} ${a.expiry_date}</div></td>
+        <td>${a.sku_code}<div style="font-size:12px;color:var(--text-muted);">${a.received_weight_kg || a.expected_weight_kg} kg • ${Math.round(a.pallet_volume_m3 * 1e6) / 1e6} m³ • ${t('HSD')} ${a.expiry_date}</div>${a.pallet_dimensions_cm ? `<div style="font-size:12px;">${escAttr(a.pallet_dimensions_cm.join(' × '))} cm</div>` : ''}</td>
         <td><span class="badge ${a.status === 'quarantined' || a.status === 'rejected' ? 'badge-danger' : a.status === 'putaway_done' ? 'badge-success' : 'badge-primary'}">${statusLabel(a.status)}</span>
             <div style="font-size:11px;color:var(--text-muted);">${a.discrepancy_note || a.defect_note || ''}</div>
             ${a.status === 'qc_passed' && a.exception_decision === 'cho' ? `<div class="badge badge-warning">${escAttr(t('Giữ ở khu chờ'))}</div>` : ''}
@@ -847,6 +862,24 @@ document.getElementById('asn-sku-search').addEventListener('input', (e) => {
   }
 });
 
+const asnPalletDimensions = ['asn-length', 'asn-width', 'asn-height'].map(id => document.getElementById(id));
+const asnPalletCount = document.getElementById('asn-pallets');
+const asnVolume = document.getElementById('asn-vol');
+let manualAsnVolume = asnVolume.value;
+asnVolume.addEventListener('input', () => { if (!asnVolume.readOnly) manualAsnVolume = asnVolume.value; });
+function syncAsnVolume() {
+  const numbers = asnPalletDimensions.map(f => f.valueAsNumber);
+  const previous = asnVolume.readOnly;
+  asnVolume.readOnly = numbers.every(x => Number.isFinite(x) && x > 0);
+  if (asnVolume.readOnly) {
+    const total = numbers.reduce((volume, x) => volume * (x / 100), asnPalletCount.valueAsNumber);
+    asnVolume.value = Number.isFinite(total) ? String(Math.round(total * 1e6) / 1e6) : '';
+  } else if (previous) {
+    asnVolume.value = manualAsnVolume;
+  }
+}
+for (const f of [...asnPalletDimensions, asnPalletCount]) f.addEventListener('input', syncAsnVolume);
+
 document.getElementById('asn-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const weight = document.getElementById('asn-weight');
@@ -860,11 +893,19 @@ document.getElementById('asn-form').addEventListener('submit', async (e) => {
   if (expiry.value < warehouseDateAfter(0)) {
     return fieldRetry(error, expiry, 'Hạn sử dụng không được nhỏ hơn ngày hiện tại (NFR-IN-04).');
   }
+  const anyDimension = asnPalletDimensions.some(f => f.value !== '' || f.validity.badInput);
+  if (anyDimension) {
+    const invalid = asnPalletDimensions.find(f => !Number.isFinite(f.valueAsNumber) || f.valueAsNumber <= 0);
+    if (invalid) return fieldRetry(error, invalid, 'Nhập đủ dài, rộng và cao của pallet, mỗi chiều lớn hơn 0 cm.');
+    const total = asnPalletDimensions.reduce((v,f) => v * (f.valueAsNumber / 100), asnPalletCount.valueAsNumber);
+    if (!Number.isFinite(total) || total <= 0) return fieldRetry(error, asnPalletDimensions[0], 'Thể tích tính từ kích thước pallet không hợp lệ.');
+  }
   const draft = {
     supplier: document.getElementById('asn-supplier').value,
     expected_weight_kg: weight.value,
     expected_pallets: document.getElementById('asn-pallets').value,
-    pallet_volume_m3: document.getElementById('asn-vol').value,
+    pallet_volume_m3: asnVolume.value,
+    ...(anyDimension ? Object.fromEntries(['pallet_length_cm','pallet_width_cm','pallet_height_cm'].map((key,i) => [key, asnPalletDimensions[i].value])) : {}),
     expiry_date: expiry.value,
   };
   let skuCode = document.getElementById('asn-sku').value;
@@ -1031,16 +1072,29 @@ function putawayExcludedReason(reason) {
   return `${bin}: ${t(detail)}`;
 }
 
-function putawayExceptionActions(asnId) {
+function putawayExceptionActions(asnId, zones = []) {
   if (!hasRole('manager')) return '';
+  const transfer = zones.length ? `
+    <label for="putaway-alternative-zone">${escAttr(t('Khu thay thế'))}</label>
+    <select id="putaway-alternative-zone">
+      ${zones.map(z => `<option value="${escAttr(z.id)}">${escAttr(t(z.name))} · ${escAttr(z.fill_pct)}%</option>`).join('')}
+    </select>
+    <button type="button" class="btn btn-sm" onclick="handlePutawayExc('${asnId}', 'chuyen_khu')">${escAttr(t('Chuyển sang khu cùng vùng nhiệt'))}</button>
+  ` : `<span>${escAttr(t('Không có khu thay thế còn ô phù hợp.'))}</span>`;
   return `<div id="putaway-exception-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;">
     <button type="button" class="btn btn-danger btn-sm" onclick="handlePutawayExc('${asnId}', 'tu_choi')">${escAttr(t('Từ chối nhận'))}</button>
     <button type="button" class="btn btn-sm" onclick="handlePutawayExc('${asnId}', 'cho')">${escAttr(t('Giữ ở khu chờ'))}</button>
+    <div class="field" style="flex:1 1 100%;">${transfer}</div>
+    <div id="putaway-exception-error" role="alert" style="color:var(--danger)"></div>
   </div>`;
 }
 
 window.openPutawayModal = async function(asnId) {
   const res = await api('/api/putaway/suggest', { method: 'POST', body: JSON.stringify({ asn_id: asnId, reserve: true }) });
+  renderPutawayModal(asnId, res);
+};
+
+function renderPutawayModal(asnId, res) {
   document.getElementById('modal-title').textContent = t('Gợi ý vị trí cất hàng · Giữ chỗ 20 phút · Xác nhận bằng QR');
   if (res.status === 'no_space') {
     document.getElementById('modal-body').innerHTML = `
@@ -1051,7 +1105,7 @@ window.openPutawayModal = async function(asnId) {
     return;
   }
   document.getElementById('modal-body').innerHTML = `
-    ${res.zone_near_full_warning ? `<div class="alert-item warning"><div><strong>${escAttr(t('Khu vực đang đạt ≥ 80% sức chứa (FR-IN-13)'))}</strong></div></div>${putawayExceptionActions(asnId)}` : ''}
+    ${res.zone_near_full_warning ? `<div class="alert-item warning"><div><strong>${escAttr(t('Khu vực đang đạt ≥ 80% sức chứa (FR-IN-13)'))}</strong></div></div>${putawayExceptionActions(asnId, res.alternative_zones || [])}` : ''}
     <div style="margin-bottom:10px;font-size:13px;">${escAttr(t('Giữ chỗ ô {bin} đến {time} (20 phút, FR-IN-11).', {bin: res.reserved.bin_id, time: res.reserved.expires_at}))}</div>
     ${res.suggestions.map((s, idx) => `
       <div class="suggestion-card ${idx === 0 ? 'best' : ''}">
@@ -1079,16 +1133,30 @@ window.openPutawayModal = async function(asnId) {
     document.getElementById('modal-backdrop').classList.remove('open');
     await fetchDashboard();
   });
-};
+}
 
 window.handlePutawayExc = async function(asnId, decision) {
   const controls = document.getElementById('putaway-exception-actions');
   if (!controls || controls.dataset.saving) return;
   controls.dataset.saving = '1';
-  const buttons = [...controls.querySelectorAll('button')];
+  const buttons = [...controls.querySelectorAll('button, select')];
+  const selector = controls.querySelector('#putaway-alternative-zone');
+  const inlineError = controls.querySelector('#putaway-exception-error');
+  inlineError.textContent = '';
+  const target_zone_id = decision === 'chuyen_khu' ? selector?.value : undefined;
   buttons.forEach(button => { button.disabled = true; });
   try {
-    await api('/api/putaway/exception', { method: 'POST', body: JSON.stringify({ asn_id: asnId, decision }) });
+    const res = await api('/api/putaway/exception', { method: 'POST', body: JSON.stringify({ asn_id: asnId, decision, target_zone_id }) });
+    if (decision === 'chuyen_khu') {
+      if (res.status !== 'ok') {
+        inlineError.textContent = t('Khu đã chọn không còn ô phù hợp. Ô đang giữ không thay đổi.');
+        return;
+      }
+      renderPutawayModal(asnId, res);
+      showToast('Đã giữ ô tại khu thay thế. Quét mã ô mới để cất hàng.');
+      await fetchDashboard();
+      return;
+    }
   } catch (_) {
     // api() already shows the server error. Leave the dialog open for retry.
     return;
@@ -1163,6 +1231,7 @@ weightsForm.addEventListener('submit', async (e) => {
 // Inventory Module
 // ---------------------------------------------------------------------------
 function renderInventory(isBackground = false) {
+  syncZoneSelect('inv-zone-filter', zoneLabel, 'Tất cả khu');
   // Safety Stock red banner (FR-INV-06)
   const lowSkus = appData.skus.filter(s => s.below_safety);
   document.getElementById('safety-alert-banner').innerHTML = lowSkus.length
@@ -1871,13 +1940,11 @@ function renderAdmin() {
     new Option(`${b.id} (${b.configured ? `${b.max_weight_kg} kg / ${b.max_volume_m3} m³` : t('Chưa khai báo sức chứa')})`, b.id)
   ));
   if (bins.some(b => b.id === currentBin)) binSelect.value = currentBin;
+  syncZoneSelect('adm-new-z', z => t(z.name));
+  syncZoneSelect('rng-zone', zoneLabel);
+  syncZoneSelect('sim-zone', z => `${zoneLabel(z)} (${z.temp_min} ~ ${z.temp_max}°C)`);
   binCapacityFields.render();
   zoneRangeFields.render();
-  const simZone = document.getElementById('sim-zone');
-  for (const option of simZone.options) {
-    const zone = appData.zones.find(z => z.id === option.value);
-    if (zone) option.textContent = `${t('Khu ' + zone.id)} (${zone.temp_min} ~ ${zone.temp_max}°C)`;
-  }
 
   const roleSelect = document.getElementById('usr-role');
   const currentRole = roleSelect.value;
@@ -1913,6 +1980,25 @@ document.getElementById('bin-cap-form').addEventListener('submit', async (e) => 
   binCapacityFields.saved(edit);
   showToast('Đã cập nhật giới hạn sức chứa ô kệ (FR-MIS-07).');
   await fetchDashboard();
+});
+
+document.getElementById('zone-create-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const code = document.getElementById('adm-zone-code');
+  const ok = await submitRetry(form, code, document.getElementById('zone-create-error'), () => api('/api/admin/zone-create', {
+    method: 'POST',
+    body: JSON.stringify({
+      zone_id: code.value, name: document.getElementById('adm-zone-name').value,
+      temp_min: document.getElementById('adm-zone-min').value, temp_max: document.getElementById('adm-zone-max').value,
+    }),
+  }));
+  if (!ok) return;
+  const id = code.value.toUpperCase();
+  form.reset();
+  showToast('Đã thêm khu vực. Hãy khai báo ô kệ trước khi đưa vào sử dụng.');
+  await fetchDashboard();
+  document.getElementById('adm-new-z').value = id;
 });
 
 document.getElementById('bin-create-form').addEventListener('submit', async (e) => {
