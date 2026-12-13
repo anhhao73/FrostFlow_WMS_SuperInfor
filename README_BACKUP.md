@@ -80,13 +80,14 @@ Hết 12/12: ưu tiên danh sách chính, vẫn kiểm mục liên quan khác. *
 
 ## 7. Điểm bàn giao mới nhất
 
-**13/12/2026 · nghiệm thu phiên cuối (giờ Việt Nam).** Từ đây không chạy kiểm thử, chỉnh sửa, cập nhật Figma hay triển khai theo lịch; chỉ mở lại khi chủ dự án yêu cầu trực tiếp.
+**13/12/2026 · cập nhật theo yêu cầu trực tiếp sau bàn giao, giờ Việt Nam.** Lịch QA tự động vẫn tắt. Chỉ làm tiếp khi chủ dự án giao.
 
-- **GitHub main và Render:** [`f5992a1`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/f5992a144adfec666cb6a22476c5402d5add9f75), Render live từ **12:09:05 ICT** (deploy `dep-dcf2gj942hec73frs6ig`). Phiên cuối không đổi mã ứng dụng hay triển khai lại; chỉ cập nhật tài liệu này trên `ops-handoff`.
-- **Phản hồi QA:** bản ngày 13/12 lúc 13:46 ICT, blob `5d910092b4529c0865b9651b7adf6008c1429dec`. Mục 2 không có sửa đổi mới. Lỗi test cấu hình demo của FR-IN-10 trong feedback cũ đã sửa và chạy lại. Không tự đổi quy tắc đếm QC đa khu của FR-MIS-15.
-- **Bằng chứng bản bàn giao:** 74 kiểm thử Python, 41 ca phụ và 30 bộ Chromium đều đạt trên bản cô lập; desktop, mobile và màn thao tác nhanh. Render GET các trang và hai thẻ QR mẫu thành công sau khi thử lại; 13 tệp giao diện tải về khớp bản GitHub; không ghi dữ liệu công khai. Ca tổng duyệt nghiệp vụ: nhận 50 kg Táo, QC 10°C, cất đúng ô, FEFO lấy 10 kg, ký và xác nhận in rồi chốt xuất, còn 40 kg. Đã xuất riêng cho chủ dự án PDF hướng dẫn 42 mã, tách kết quả thử và giới hạn.
-- **Figma:** đồng bộ ví dụ ASN 0,5 kg, hạn không trước ngày kho hiện tại và trạng thái chờ nhận, không cộng tồn. Đã xem ảnh và kiểm đọc lại liên kết mở/đóng overlay. Không coi đó là chạy Present, in QR thật hoặc chạy Code Layer. Giữ các cập nhật D7 và cấu hình từ ca 20h.
-- **Giới hạn demo:** FR-IN-13 có chờ/từ chối, chưa có nút chuyển sang khu cùng vùng nhiệt; FR-IN-03 chưa xác minh camera/máy quét vật lý; FR-INV-03 không bảo đảm chạy 00h khi Render Free ngủ. Không suy ra khóa DB ở NFR-INV-02, tính bất biến/bền vững toàn bộ D7 ở NFR-INV-03, hoặc tốc độ thực tế khi nhiều thiết bị dùng mạng ở cùng thời điểm. PDF bàn giao tiếng Việt phù hợp hơn tên Nhật/Hàn/Trung; chưa xác minh in bằng máy thật.
+- **GitHub main / Render live:** [`ce117ee`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/commit/ce117ee64719140275e5635f7f20ce65fa88eea0), live lúc **22:31:37 ICT**, Render deploy `dep-dcfbk9bbc2fs73d00jq0`. Không thay gói hay nơi lưu dữ liệu.
+- **FR-IN-13:** trước chỉ có chờ/từ chối ở màn hình; nay Quản lý kho có thể chọn **Chuyển sang khu cùng vùng nhiệt** nếu khu đang giữ đạt 80% và khu khác còn ô phù hợp. Không nhả ô cũ khi chọn khu sai hoặc khi đích mất sức chứa; giữ ô mới không cộng tồn, chỉ cộng sau khi quét đúng. Test desktop VI và mobile KO với lô Táo 10 kg, khu C 80%, đích D1-T1-01 hoặc E1-T1-01. NV cất không có quyền quyết định.
+- **FR-MIS-16 / FR-IN-01:** Admin thêm được khu mới theo mã/tên/dải và thêm ô có QR; bộ lọc hiển thị khu mới. ASN nhập được kích thước mỗi pallet qua form hoặc CSV/XLSX; 2 × 80 × 50 × 50 cm thành 0,4 m³, thiếu một chiều không tạo phiếu. Mã cũ và tệp chỉ khai tổng thể tích vẫn hoạt động.
+- **Kiểm thử:** 77 Python + 52 ca phụ; 30 bộ Chromium hồi quy và bộ mới chuyển khu đạt sau khi khớp chữ báo lỗi trên mobile Hàn; không ghi dữ liệu lên Render. NFR-IN-03 mở rộng đến 10 phiên HTTP đồng thời trên một server cục bộ: 4 ô khác nhau, 6 hết chỗ và tồn vật lý không đổi (21.530 kg); cao nhất 8,61 ms tại lần chạy, không phải SLA Render.
+- **Figma:** cập nhật trạng thái minh họa FR-IN-13: C đạt 80% → chọn chuyển giữ sang D → chỉ cộng tồn khi quét đúng ô. Đã xem ảnh và đọc lại liên kết mở/chuyển/đóng khung; chưa chạy Present hoặc Code Layer.
+- **Còn mở:** không xác minh camera/máy quét/máy in vật lý, lịch 00h trong lúc Render Free ngủ, khóa dòng DB hay nhật ký bất biến/bền sau khởi động. Không tự thay quy tắc FR-MIS-15 khi một lần QC khớp nhiều khu: hiện ghi riêng tại cửa nhận để không đếm trùng. Dùng phụ lục demo cục bộ cho FR-IN-13; không tạo khu thử trên web chung.
 
 ### Mẫu cập nhật sau phiên
 
