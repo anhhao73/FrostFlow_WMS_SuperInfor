@@ -1,5 +1,11 @@
 // Presentation labels for receiving/inventory; codes and entered values are preserved.
 const workflowLabels = [
+  ['Quét bằng camera','Scan with camera','카메라로 스캔','カメラでスキャン','用摄像头扫描'],
+  ['Dừng camera','Stop camera','카메라 중지','カメラを停止','关闭摄像头'],
+  ['Đưa mã QR hoặc barcode vào khung hình.','Place the QR code or barcode in the frame.','QR 코드 또는 바코드를 화면 안에 맞추세요.','QRコードまたはバーコードを枠内に合わせてください。','将二维码或条形码对准取景框。'],
+  ['Đã đọc mã. Kiểm tra mã trước khi đối chiếu.','Code read. Check it before confirming receipt.','코드를 읽었습니다. 입고 확인 전에 확인하세요.','コードを読み取りました。入荷照合の前に確認してください。','已读取编码，请在收货核对前确认。'],
+  ['Trình duyệt chưa hỗ trợ quét camera. Hãy nhập mã hoặc dùng máy quét.','Camera scanning is unavailable in this browser. Enter the code or use a scanner.','이 브라우저는 카메라 스캔을 지원하지 않습니다. 코드를 입력하거나 스캐너를 사용하세요.','このブラウザーではカメラで読み取れません。コードを入力するかスキャナーを使ってください。','此浏览器不支持摄像头扫描，请输入编码或使用扫描器。'],
+  ['Không quét được bằng camera. Hãy nhập mã hoặc dùng máy quét.','Camera scan failed. Enter the code or use a scanner.','카메라 스캔에 실패했습니다. 코드를 입력하거나 스캐너를 사용하세요.','カメラで読み取れませんでした。コードを入力するかスキャナーを使ってください。','摄像头扫描失败，请输入编码或使用扫描器。'],
   ['Kích thước mỗi pallet (tùy chọn)','Dimensions per pallet (optional)','팔레트당 크기 (선택)','パレットごとの寸法（任意）','每托盘尺寸（选填）'],
   ['Dài (cm)','Length (cm)','길이 (cm)','長さ（cm）','长（厘米）'],
   ['Rộng (cm)','Width (cm)','너비 (cm)','幅（cm）','宽（厘米）'],
