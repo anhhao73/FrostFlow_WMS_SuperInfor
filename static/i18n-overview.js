@@ -2,7 +2,7 @@
 const overviewLabels = [
   ['Tổng Tồn kho','Total stock','총 재고','総在庫','总库存'],
   ['{fill}% sức chứa • {vol} / {max} m³','{fill}% capacity • {vol} / {max} m³','용량 {fill}% • {vol} / {max} m³','容量 {fill}% • {vol} / {max} m³','容量 {fill}% • {vol} / {max} m³'],
-  ['Trạng thái 3 Vùng Nhiệt','Temperature zones','온도 구역 상태','温度区画の状態','温区状态'],
+  ['Trạng thái {count} vùng nhiệt','Temperature zone status ({count})','온도 구역 {count}개 상태','温度区画の状態（{count}区画）','{count} 个温区的状态'],
   ['{count} / {total} Khu chuẩn','{count} / {total} zones in range','{count} / {total}개 구역 정상','{count} / {total} 区画が正常','{count} / {total} 个温区正常'],
   ['Khu {id} {temp}°C','Zone {id} {temp}°C','구역 {id} {temp}°C','区画 {id} {temp}°C','区域 {id} {temp}°C'],
   ['{zones} (Vượt ngưỡng)','{zones} (out of range)','{zones} (범위 초과)','{zones}（範囲外）','{zones}（超出范围）'],

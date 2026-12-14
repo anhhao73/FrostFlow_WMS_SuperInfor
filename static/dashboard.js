@@ -274,7 +274,7 @@ document.getElementById('logout-btn').addEventListener('click', async () => {
 // Navigation
 // ---------------------------------------------------------------------------
 const tabTitles = {
-  overview: 'Tổng quan Kho lạnh (3 Vùng Nhiệt)',
+  overview: 'Tổng quan Kho lạnh ({count} vùng nhiệt)',
   inbound: 'Quản lý Nhập hàng (ASN → QC → Putaway)',
   inventory: 'Quản lý Tồn kho & Chống lây nhiễm chéo',
   outbound: 'Quản lý Xuất hàng (FEFO)',
@@ -283,7 +283,7 @@ const tabTitles = {
 };
 
 function translateTabTitle(tab) {
-  return t(tabTitles[tab] || 'FrostFlow WMS');
+  return t(tabTitles[tab] || 'FrostFlow WMS', {count: appData?.zones.length ?? 0});
 }
 
 function activateTab(t) {
@@ -446,6 +446,10 @@ function renderAll(isBackground = false) {
   document.getElementById('nav-rebalance-count').textContent = appData.rebalance.length;
   document.getElementById('nav-alert-count').textContent = appData.kpi.active_alerts;
   applyRoleVisibility(u);
+  const activeTab = document.querySelector('.nav-btn.active');
+  if (activeTab?.dataset.tab === 'overview') {
+    document.getElementById('page-title').textContent = translateTabTitle('overview');
+  }
 
   renderKPIs();
   renderHeatmap();
@@ -470,7 +474,7 @@ function renderKPIs() {
       cls: 'badge-primary',
     },
     {
-      label: 'Trạng thái 3 Vùng Nhiệt',
+      label: t('Trạng thái {count} vùng nhiệt', {count:appData.zones.length}),
       val: t('{count} / {total} Khu chuẩn', {count:okZones, total:appData.zones.length}),
       badge: badZones ? t('{zones} (Vượt ngưỡng)', {zones:badZones}) : t('Tất cả đạt chuẩn nhiệt'),
       cls: badZones ? 'badge-danger' : 'badge-success',

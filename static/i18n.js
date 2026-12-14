@@ -99,7 +99,7 @@ const labels = [
   ["Thao tác nhanh trên mobile", "Mobile staff tools", "모바일 직원 도구", "モバイル作業ツール", "移动端作业工具"],
   ["Hết phiên sau:", "Session expires in:", "세션 만료까지:", "セッション終了まで：", "会话将在以下时间后过期："],
   ["Tổng quan Kho lạnh & Biểu đồ nhiệt", "Cold storage overview & heatmap", "저온 창고 개요 및 히트맵", "低温倉庫の概要とヒートマップ", "冷库概览与热力图"],
-  ["Tổng quan Kho lạnh (3 Vùng Nhiệt)", "Cold storage overview (3 temperature zones)", "저온 창고 개요 (온도 구역 3개)", "低温倉庫の概要（温度帯3区画）", "冷库概览（3 个温区）"],
+  ["Tổng quan Kho lạnh ({count} vùng nhiệt)", "Cold storage overview (temperature zones: {count})", "저온 창고 개요 (온도 구역 {count}개)", "低温倉庫の概要（温度帯{count}区画）", "冷库概览（{count} 个温区）"],
   ["Quản lý Tồn kho & Chống lây nhiễm chéo", "Inventory & cross-contamination prevention", "재고 관리 및 교차 오염 방지", "在庫管理と交差汚染防止", "库存管理与交叉污染防控"],
   ["Cảnh báo & Cân bằng tải", "Alerts & load balancing", "경고 및 적재 균형", "警告と負荷分散", "警报与负载均衡"],
   ["Báo cáo, Truy vết (D7) & Cài đặt", "Reports, traceability (D7) & settings", "보고서, 추적 (D7) 및 설정", "レポート・追跡 (D7)・設定", "报表、追溯（D7）与设置"],
