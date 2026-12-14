@@ -1518,9 +1518,19 @@ document.getElementById('btn-export-disposal-pdf').addEventListener('click', (e)
 // Outbound Module
 // ---------------------------------------------------------------------------
 function renderOutbound() {
-  document.getElementById('ord-sku').innerHTML = appData.skus.filter(s => s.active).map(s =>
-    `<option value="${s.sku_code}">${s.sku_code} — ${escAttr(skuDisplayName(s.sku_code, s.name))} (${t('Khả dụng: {kg} kg', {kg: s.available_kg})})</option>`
+  const skuSelect = document.getElementById('ord-sku');
+  const selectedSku = skuSelect.value;
+  const hasRenderedSkus = skuSelect.options.length > 0;
+  const activeSkus = appData.skus.filter(s => s.active);
+  const options = `<option value="" disabled>${escAttr(t('Chọn mã SKU'))}</option>` + activeSkus.map(s =>
+    `<option value="${escAttr(s.sku_code)}">${escAttr(s.sku_code)} — ${escAttr(skuDisplayName(s.sku_code, s.name))} (${t('Khả dụng: {kg} kg', {kg: s.available_kg})})</option>`
   ).join('');
+  if (skuSelect.innerHTML !== options) {
+    skuSelect.innerHTML = options;
+    skuSelect.value = hasRenderedSkus
+      ? (activeSkus.some(s => s.sku_code === selectedSku) ? selectedSku : '')
+      : (activeSkus[0]?.sku_code || '');
+  }
 
   document.getElementById('orders-tbody').innerHTML = appData.orders.map(o => {
     const pickHtml = o.assigned_lots.length

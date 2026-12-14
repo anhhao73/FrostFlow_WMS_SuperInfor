@@ -329,6 +329,7 @@ const labels = [
   ["Ô", "Bin", "칸", "棚枠", "库位"],
   ["Khu", "Zone", "구역", "区画", "区"],
   ["Khả dụng: {kg} kg", "Available: {kg} kg", "가용: {kg} kg", "引当可能：{kg} kg", "可用：{kg} kg"],
+  ["Chọn mã SKU", "Select a SKU", "SKU 선택", "SKUを選択", "请选择 SKU"],
   ["Chọn đơn để gom Wave", "Select order for wave picking", "웨이브 피킹 대상 주문 선택", "ウェーブピッキング対象注文を選択", "选择要加入波次的订单"],
   ["Chưa có thông báo xuất kho nào.", "No shipment notifications yet.", "아직 출고 알림이 없습니다.", "出荷通知はまだありません。", "暂无出库通知。"],
   ["Đã tạo đơn {code} & tự động gán lô FEFO.", "Created order {code} and allocated FEFO lots.", "주문 {code}을(를) 생성하고 FEFO 로트를 자동 배정했습니다.", "注文 {code} を作成し、FEFOでロットを自動割当しました。", "已创建订单 {code} 并自动分配 FEFO 批次。"],
