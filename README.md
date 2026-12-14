@@ -13,6 +13,8 @@ FrostFlow WMS giúp nhóm kho theo dõi một lô hàng từ lúc dự kiến nh
 
 > Hãy chỉ xem và tra cứu trên demo công khai. Nếu muốn thử nhập tệp, giữ chỗ kệ, đổi tài khoản, ký bàn giao hay tải báo cáo (có ghi nhật ký), hãy dùng bản chạy riêng theo [hướng dẫn cài đặt](#6-cài-đặt-và-khởi-chạy). Dữ liệu demo do bạn tạo có thể mất khi server khởi động lại.
 
+**Âm báo:** Đăng nhập, đăng xuất và thông báo thành công không phát tiếng. Lỗi nhập/quét và cảnh báo nghiệp vụ cần thao tác như lô bị cách ly hoặc hết chỗ cất có thể phát tiếng; lượt làm mới nền không phát âm. Trình duyệt có thể chặn âm nếu chưa tương tác hoặc tab bị tắt tiếng.
+
 **Một vài chữ thường gặp:** SKU = mã mặt hàng; ASN = phiếu báo trước hàng về; QC = kiểm tra chất lượng; FEFO = ưu tiên lấy lô có hạn dùng sớm nhất; Wave = nhóm đơn lấy hàng cùng đợt; Nhật ký thao tác (Audit Trail) = ai làm gì, khi nào và với bản ghi nào.
 
 ---

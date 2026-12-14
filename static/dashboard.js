@@ -99,23 +99,31 @@ document.getElementById('theme-toggle').addEventListener('click', () => {
 // ---------------------------------------------------------------------------
 // Audio Beep on FEFO / Scan Error (FR-INV-07)
 // ---------------------------------------------------------------------------
+// A rejected submission can surface as both a toast and an inline error.
+let lastAlertBeep = -Infinity;
 function playErrorBeep() {
+  if (document.hidden || performance.now() - lastAlertBeep < 350) return;
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const osc = ctx.createOscillator();
     osc.type = 'square';
     osc.frequency.setValueAtTime(440, ctx.currentTime);
     osc.connect(ctx.destination);
+    osc.onended = () => ctx.close().catch(() => {});
     osc.start();
+    lastAlertBeep = performance.now();
     osc.stop(ctx.currentTime + 0.35);
   } catch (_) {}
 }
 
-function showToast(msg, isError = false) {
+// Native form validation does not run the submit handler.
+document.addEventListener('invalid', playErrorBeep, true);
+
+function showToast(msg, isError = false, audible = isError) {
   const el = document.getElementById('toast');
   el.textContent = isError ? workflowErrorText(msg) : t(msg);
   el.className = `toast-banner show ${isError ? 'error' : 'ok'}`;
-  if (isError) playErrorBeep();
+  if (audible) playErrorBeep();
   setTimeout(() => { el.classList.remove('show'); }, 4500);
 }
 
@@ -142,7 +150,8 @@ function startIdleCountdown() {
   }, 1000);
 }
 
-async function api(url, opts = {}) {
+async function api(url, opts = {}, { quiet = false } = {}) {
+  const session = authToken;
   const headers = opts.headers || {};
   if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
   if (opts.body && !(opts.body instanceof FormData)) {
@@ -151,11 +160,13 @@ async function api(url, opts = {}) {
   const res = await fetch(url, { ...opts, headers });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401) {
-    forceToLogin(data.message || 'Phiên đăng nhập không hợp lệ hoặc đã bị thu hồi.');
+    if (session && session === authToken) {
+      forceToLogin(data.message || 'Phiên đăng nhập không hợp lệ hoặc đã bị thu hồi.', { isError: true, audible: !quiet });
+    }
     throw new Error(data.message || 'Unauthorized');
   }
   if (!res.ok) {
-    showToast(data.message || 'Thao tác thất bại.', true);
+    if (session === authToken) showToast(data.message || 'Thao tác thất bại.', true, !quiet);
     throw Object.assign(new Error(data.message || 'Error'), {code: data.code});
   }
   return data;
@@ -164,6 +175,7 @@ async function api(url, opts = {}) {
 function fieldRetry(error, input, message) {
   error.textContent = workflowErrorText(message);
   input.focus();
+  playErrorBeep();
 }
 
 async function submitRetry(form, input, error, action) {
@@ -183,7 +195,7 @@ async function submitRetry(form, input, error, action) {
   }
 }
 
-function forceToLogin(msg = '') {
+function forceToLogin(msg = '', { isError = true, audible = isError } = {}) {
   resetAuditTrace();
   resetWeightDraft();
   authToken = '';
@@ -192,7 +204,7 @@ function forceToLogin(msg = '') {
   localStorage.removeItem('frostflow_token');
   document.getElementById('main-app').style.display = 'none';
   document.getElementById('auth-overlay').style.display = 'flex';
-  if (msg) showToast(msg, true);
+  if (msg) showToast(msg, isError, audible);
 }
 
 // ---------------------------------------------------------------------------
@@ -267,7 +279,7 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
 
 document.getElementById('logout-btn').addEventListener('click', async () => {
   await fetch('/api/logout', { method: 'POST', headers: { Authorization: `Bearer ${authToken}` } });
-  forceToLogin('Đã đăng xuất an toàn.');
+  forceToLogin('Đã đăng xuất an toàn.', { isError: false });
 });
 
 // ---------------------------------------------------------------------------
@@ -356,7 +368,7 @@ let dashboardRenderedId = 0;
 async function fetchDashboard(isBackground = false) {
   const session = authToken;
   const requestId = ++dashboardRequestId;
-  const data = await api(isBackground ? '/api/dashboard?bg=1' : '/api/dashboard');
+  const data = await api(isBackground ? '/api/dashboard?bg=1' : '/api/dashboard', {}, {quiet: isBackground});
   if (session !== authToken) return;
   if (!isBackground) resetIdleTimer();
   if (requestId < dashboardRenderedId) return;
@@ -1012,7 +1024,7 @@ document.getElementById('match-form').addEventListener('submit', async (e) => {
   document.getElementById('match-form').reset();
   const note = res.asn.discrepancy_note;
   const summary = note === 'Khớp 100% ASN' ? t(note) : note;
-  showToast(t('Đối chiếu hoàn tất: {note}', {note: summary}));
+  showToast(t('Đối chiếu hoàn tất: {note}', {note: summary}), false, res.asn.status === 'discrepancy_wait_qc');
   await fetchDashboard();
 });
 
@@ -1054,7 +1066,7 @@ window.openQcModal = function(asnId) {
         }),
       }));
     if (!res) return;
-    showToast(t('Kết quả QC: {status}', {status: statusLabel(res.status)}));
+    showToast(t('Kết quả QC: {status}', {status: statusLabel(res.status)}), false, res.status === 'quarantined');
     document.getElementById('modal-backdrop').classList.remove('open');
     await fetchDashboard();
   });
@@ -1105,6 +1117,7 @@ function putawayExceptionActions(asnId, zones = []) {
 
 window.openPutawayModal = async function(asnId) {
   const res = await api('/api/putaway/suggest', { method: 'POST', body: JSON.stringify({ asn_id: asnId, reserve: true }) });
+  if (res.status === 'no_space' || res.zone_near_full_warning) playErrorBeep();
   renderPutawayModal(asnId, res);
 };
 
@@ -1164,6 +1177,7 @@ window.handlePutawayExc = async function(asnId, decision) {
     if (decision === 'chuyen_khu') {
       if (res.status !== 'ok') {
         inlineError.textContent = t('Khu đã chọn không còn ô phù hợp. Ô đang giữ không thay đổi.');
+        playErrorBeep();
         return;
       }
       renderPutawayModal(asnId, res);

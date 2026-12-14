@@ -13,25 +13,33 @@ document.getElementById('m-theme-toggle').addEventListener('click', () => {
   applyMobileTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
 });
 
+// A rejected submission can surface as both a toast and an inline error.
+let lastAlertBeep = -Infinity;
 function playErrorBeep() {
+  if (document.hidden || performance.now() - lastAlertBeep < 350) return;
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const osc = ctx.createOscillator();
     osc.type = 'square';
     osc.frequency.setValueAtTime(440, ctx.currentTime);
     osc.connect(ctx.destination);
+    osc.onended = () => ctx.close().catch(() => {});
     osc.start();
+    lastAlertBeep = performance.now();
     osc.stop(ctx.currentTime + 0.35);
   } catch (_) {}
 }
 
 
 
-function mToast(msg, isError = false) {
+// Native form validation does not run the submit handler.
+document.addEventListener('invalid', playErrorBeep, true);
+
+function mToast(msg, isError = false, audible = isError) {
   const el = document.getElementById('m-toast');
   el.textContent = isError ? workflowErrorText(msg) : t(msg);
   el.className = `toast-banner show ${isError ? 'error' : 'ok'}`;
-  if (isError) playErrorBeep();
+  if (audible) playErrorBeep();
   setTimeout(() => el.classList.remove('show'), 4500);
 }
 
@@ -314,6 +322,7 @@ document.getElementById('m-match-form').addEventListener('submit', async (e) => 
   const fail = (input, msg) => {
     error.textContent = workflowErrorText(msg);
     input.focus();
+    playErrorBeep();
   };
   error.textContent = '';
   const value = window.frostDecimal(weight.value);
@@ -333,16 +342,18 @@ document.getElementById('m-match-form').addEventListener('submit', async (e) => 
   const submit = form.querySelector('button[type="submit"]');
   if (submit.disabled) return;
   submit.disabled = true;
+  let result;
   try {
     await waitReceivingScan();
-    await mApi('/api/asn/match', { method: 'POST', body: JSON.stringify(payload) });
+    result = await mApi('/api/asn/match', { method: 'POST', body: JSON.stringify(payload) });
   } catch (err) {
     return fail(/Sai mã hàng/i.test(err.message) ? sku : ref, err.message || 'Chưa lưu được kết quả. Vui lòng thử lại.');
   } finally {
     submit.disabled = false;
   }
   form.reset();
-  mToast('Đối chiếu ASN thành công!');
+  const mismatch = result.asn.status === 'discrepancy_wait_qc';
+  mToast(mismatch ? t('Đối chiếu hoàn tất: {note}', {note: result.asn.discrepancy_note}) : 'Đối chiếu ASN thành công!', false, mismatch);
   await loadMobileData();
 });
 
@@ -356,6 +367,7 @@ function mobileAsk(label, initial, parse, isValid, message) {
     if (isValid(parsed)) return parsed;
     value = input;
     error = message;
+    playErrorBeep();
   }
 }
 
@@ -395,7 +407,7 @@ window.mDoQc = async function(asnId) {
     const result = await mApi('/api/asn/qc', { method: 'POST', body: JSON.stringify({
       asn_id: asnId, core_temp: value, packaging_ok: packaging === 'pass',
     }) });
-    mToast(t('Kết quả QC: {status}', {status: statusLabel(result.status)}));
+    mToast(t('Kết quả QC: {status}', {status: statusLabel(result.status)}), false, result.status === 'quarantined');
     await loadMobileData();
   } catch (_) {
     return;
@@ -408,6 +420,7 @@ window.mSuggestAndPut = async function(asnId) {
   if (isOffline) return mToast('Thao tác gợi ý & giữ chỗ thời gian thực không hỗ trợ ngoại tuyến (NFR-MIS-09)!', true);
   const res = await mApi('/api/putaway/suggest', { method: 'POST', body: JSON.stringify({ asn_id: asnId, reserve: true }) });
   if (res.status !== 'ok') return mToast('Không còn vị trí phù hợp (FR-IN-13)!', true);
+  if (res.zone_near_full_warning) playErrorBeep();
   const top = res.reserved.bin_id;
   const result = await mobileScanRetry(t('Nhập/Quét mã ô đã giữ chỗ {code} để xác nhận:', {code: top}),
     scanned => mApi('/api/putaway/confirm', { method: 'POST', body: JSON.stringify({ asn_id: asnId, scanned_bin: scanned }) }),
