@@ -703,6 +703,7 @@ Nếu dùng link Render, đợi một chút khi trang khởi động lại sau t
 | [DFD và luồng dữ liệu](docs/DFD.md) | Sơ đồ và diễn giải theo chương trình đang chạy. |
 | [ERD và đối chiếu lược đồ](docs/ERD.md) | Quan hệ dữ liệu thực tế, đối chiếu bản thiết kế quan hệ của nhóm. |
 | [DFD PowerPoint của nhóm](DFD_WMS.pptx) | Bản thiết kế gốc, nội dung tệp trùng với PowerPoint trong thư mục Drive. |
+| [Dữ liệu nghiên cứu](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/ops-handoff/DATA%20use.zip) và [gói thử nghiệm thuật toán](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/ops-handoff/data%20test.zip) | Hai gói lưu ở nhánh `ops-handoff` để tham khảo và tái lập nghiên cứu. |
 | [Thư mục thiết kế của nhóm trên Drive](https://drive.google.com/drive/folders/1kru3-LgZ69TGuP2mqDiFXmbdp_4PetXN) và [bộ ERD + Relational Schema](https://drive.google.com/drive/folders/1KT-gTHOklQvLQSlx2wcpBnBdX2Gca8Nt) | Các tài liệu gốc để xem thêm theo phân hệ. |
 
 PDF, PowerPoint và sơ đồ thiết kế không phải thư viện cần để chạy ứng dụng.
