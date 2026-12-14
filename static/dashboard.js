@@ -536,7 +536,7 @@ const HEAT_STATUS_INFO = {
     badgeClass: 'rack-unconfigured',
     condition: 'Tải trọng tối đa (max_weight_kg) hoặc Thể tích tối đa (max_volume_m3) đang bằng 0.',
     meaning: 'Ô kệ mới tạo hoặc chưa được kỹ thuật/Admin nhập thông số chịu tải và thể tích. Hệ thống không thể tính % lấp đầy nên tạm thời khóa không cho xếp hàng vào.',
-    action: 'Vào mục "Báo cáo & Cài đặt" → tab "Cấu hình 3 Khu & Tài khoản RBAC" để nhập Tải trọng Max (kg) và Thể tích Max (m³) cho ô này.',
+    action: 'Vào mục "Báo cáo & Cài đặt" → tab "Cấu hình khu & Tài khoản RBAC" để nhập Tải trọng Max (kg) và Thể tích Max (m³) cho ô này.',
   },
   temp_ok: {
     title: 'Đạt chuẩn nhiệt độ — An toàn bảo quản',
