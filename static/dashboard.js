@@ -1780,11 +1780,14 @@ function renderBottlenecks() {
   const bnHtml = bn.zones.map(z => `
     <div class="alert-item ${z.has_bottleneck ? 'critical' : ''}" style="border-left-color: ${z.has_bottleneck ? 'var(--danger)' : 'var(--success)'};">
       <div>
-        <strong>${escAttr(t(z.zone_name))}</strong> — ${t('Đầy: {fill}% | TB cất: {put} | TB lấy: {pick} | Mẫu nhiệt lệch (24 giờ): {faults}', {fill:z.fill_pct, put:seconds(z.avg_putaway_sec), pick:seconds(z.avg_pick_sec), faults:z.temp_anomaly_count})}
-        <div style="margin-top:4px;">
+        <strong>${escAttr(t(z.zone_name))}</strong>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
+          ${t('Đầy: {fill}% | TB cất: {put} | TB lấy: {pick} | Mẫu nhiệt lệch (24 giờ): {faults}', {fill:z.fill_pct, put:seconds(z.avg_putaway_sec), pick:seconds(z.avg_pick_sec), faults:z.temp_anomaly_count})}
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">
           ${escAttr(t('QC tại cửa lệch nhiệt, hàng phù hợp khu này (24 giờ): {count}', {count:z.qc_temp_anomaly_count}))}
         </div>
-        <div style="margin-top:4px;">
+        <div style="margin-top:6px;">
           ${z.bottleneck_types.length
             ? z.bottleneck_types.map(kind => `<span class="badge badge-danger" style="margin-right:4px;">${escAttr(t(kind))}</span>`).join('')
             : `<span class="badge badge-success">${t('Vận hành ổn định')}</span>`}
