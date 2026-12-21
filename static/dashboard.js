@@ -1394,9 +1394,11 @@ window.openLotMaster = function(lotId) {
         <input id="lot-master-exp" type="date" value="${escAttr(lot.expiry_date)}"></div>
       <div class="field"><label for="lot-master-supplier">${escAttr(t('Nhà cung cấp'))}</label>
         <input id="lot-master-supplier" type="text" value="${escAttr(lot.supplier)}"></div>
-      <p id="lot-master-error" role="alert" style="color:var(--danger)"></p>
-      <button class="btn btn-primary" type="submit">${escAttr(t('Lưu thông tin lô'))}</button>
-      <button class="btn" id="lot-master-allocation" type="button">${escAttr(t(lot.allocation_disabled ? 'Mở cấp phát cho đơn mới' : 'Ngừng cấp phát cho đơn mới'))}</button>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">${escAttr(t('Lưu thông tin lô'))}</button>
+        <button class="btn" id="lot-master-allocation" type="button">${escAttr(t(lot.allocation_disabled ? 'Mở cấp phát cho đơn mới' : 'Ngừng cấp phát cho đơn mới'))}</button>
+        <p id="lot-master-error" role="alert" style="color:var(--danger)"></p>
+      </div>
     </form>`;
   const form = document.getElementById('lot-master-form');
   const error = document.getElementById('lot-master-error');

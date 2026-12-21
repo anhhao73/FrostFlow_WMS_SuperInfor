@@ -478,10 +478,12 @@ tr.row-danger { background: var(--danger-soft); }
 .form-grid-aligned .field > :not(label) {
   align-self: start;
 }
-.form-grid-aligned .field:not(:has(> label)) {
+.form-actions {
+  grid-column: 1 / -1;
   display: flex;
-  grid-row: span 2;
-  align-items: flex-end;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 .field-stack {
   display: flex;

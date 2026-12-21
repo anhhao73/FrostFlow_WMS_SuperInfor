@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261221-global-align" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261221-form-actions" />
   <link rel="stylesheet" href="/static/dashboard-compact.css?v=20261209-device-layout" media="{{compact_media}}" />
 </head>
 <body class="dashboard-page" data-layout="{{dashboard_mode}}">
@@ -323,10 +323,10 @@
               <div class="field"><label>Gần cửa / Tần suất xuất (%)</label><input type="number" id="w-door" min="0" max="100" step="1" required aria-describedby="weights-error" value="25" /></div>
               <div class="field"><label>Tầng thấp nặng / cao nhẹ (%)</label><input type="number" id="w-lvl" min="0" max="100" step="1" required aria-describedby="weights-error" value="20" /></div>
               <div class="field"><label>Cùng nhóm hàng gần nhau (%)</label><input type="number" id="w-grp" min="0" max="100" step="1" required aria-describedby="weights-error" value="15" /></div>
-              <div class="field" style="display: flex; align-items: flex-end;">
-                <button type="submit" class="btn btn-primary" style="width: 100%;">Lưu trọng số</button>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Lưu trọng số</button>
+                <p id="weights-error" role="alert" style="color:var(--danger);"></p>
               </div>
-              <p id="weights-error" role="alert" style="color:var(--danger);grid-column:1/-1;"></p>
             </form>
           </div>
         </section>
@@ -474,8 +474,8 @@
                 <div class="field"><label>Email / SĐT nhận thông báo</label><input type="text" id="ord-contact" value="megamarket@example.vn" required /></div>
                 <div class="field"><label for="ord-sku">Mã SKU</label><select id="ord-sku" required></select></div>
                 <div class="field"><label for="ord-qty">Khối lượng đặt (kg)</label><div class="field-stack"><input type="text" id="ord-qty" value="300" inputmode="decimal" aria-required="true" aria-describedby="ord-qty-error" /><p id="ord-qty-error" role="alert" style="color:var(--danger);font-size:13px;"></p></div></div>
-                <div class="field" style="display: flex; align-items: flex-end;">
-                  <button type="submit" class="btn btn-primary" style="width: 100%;">Tạo đơn &amp; Gán FEFO</button>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary">Tạo đơn &amp; Gán FEFO</button>
                 </div>
               </div>
             </form>
@@ -616,8 +616,8 @@
                 <div class="field"><label>Chọn Ô kệ</label><select id="adm-bin-id"></select></div>
                 <div class="field"><label>Tải trọng Max (kg)</label><input type="number" id="adm-bin-w" value="2500" min="1" required /></div>
                 <div class="field"><label>Thể tích Max (m³)</label><input type="number" step="0.1" id="adm-bin-v" value="12" min="0.1" required /></div>
-                <div class="field" style="display: flex; align-items: flex-end;">
-                  <button type="submit" class="btn btn-primary" style="width: 100%;">Cập nhật sức chứa</button>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary">Cập nhật sức chứa</button>
                 </div>
               </form>
               <form id="zone-create-form" class="form-grid form-grid-aligned" style="border-top: 1px solid var(--border); padding-top: 12px; margin-bottom: 14px;">
@@ -625,18 +625,18 @@
                 <div class="field"><label for="adm-zone-name">Tên khu mới</label><input id="adm-zone-name" type="text" maxlength="60" required /></div>
                 <div class="field"><label for="adm-zone-min">Chuẩn Min (°C)</label><input id="adm-zone-min" type="number" step="0.1" min="-50" max="30" required /></div>
                 <div class="field"><label for="adm-zone-max">Chuẩn Max (°C)</label><input id="adm-zone-max" type="number" step="0.1" min="-50" max="30" required /></div>
-                <div class="field" style="display: flex; align-items: flex-end;">
-                  <button type="submit" class="btn" style="width: 100%;">Thêm khu vực</button>
+                <div class="form-actions">
+                  <button type="submit" class="btn">Thêm khu vực</button>
+                  <div id="zone-create-error" role="alert" style="color:var(--danger)"></div>
                 </div>
-                <div id="zone-create-error" role="alert" style="color:var(--danger)"></div>
               </form>
               <form id="bin-create-form" class="form-grid form-grid-aligned" style="border-top: 1px solid var(--border); padding-top: 12px;">
                 <div class="field"><label>Khu vực</label><select id="adm-new-z"><option value="A">Khu A (Đông lạnh)</option><option value="B">Khu B (Lạnh)</option><option value="C">Khu C (Mát)</option></select></div>
                 <div class="field"><label>Dãy</label><input type="number" id="adm-new-r" value="3" min="1" /></div>
                 <div class="field"><label>Tầng</label><input type="number" id="adm-new-l" value="1" min="1" max="3" /></div>
                 <div class="field"><label>Cột</label><input type="number" id="adm-new-c" value="1" min="1" /></div>
-                <div class="field" style="display: flex; align-items: flex-end;">
-                  <button type="submit" class="btn" style="width: 100%;">+ Thêm ô kệ &amp; Sinh QR</button>
+                <div class="form-actions">
+                  <button type="submit" class="btn">+ Thêm ô kệ &amp; Sinh QR</button>
                 </div>
               </form>
             </div>
@@ -646,16 +646,16 @@
               <form id="temp-sim-form" class="form-grid form-grid-aligned" style="margin-bottom: 14px;">
                 <div class="field"><label>Khu vực</label><select id="sim-zone"><option value="A">Khu A (-25 ~ -18°C)</option><option value="B">Khu B (0 ~ 4°C)</option><option value="C">Khu C (8 ~ 12°C)</option></select></div>
                 <div class="field"><label>Nhiệt độ mô phỏng (°C)</label><input type="number" step="0.1" id="sim-temp" value="5.8" required /></div>
-                <div class="field" style="display: flex; align-items: flex-end;">
-                  <button type="submit" class="btn btn-danger" style="width: 100%;">Áp dụng Nhiệt Demo</button>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-danger">Áp dụng Nhiệt Demo</button>
                 </div>
               </form>
               <form id="zone-range-form" class="form-grid form-grid-aligned" style="border-top: 1px solid var(--border); padding-top: 12px;">
                 <div class="field"><label>Khu vực</label><select id="rng-zone"><option value="A">Khu A</option><option value="B">Khu B</option><option value="C">Khu C</option></select></div>
                 <div class="field"><label>Chuẩn Min (°C)</label><input type="number" step="0.5" id="rng-min" value="-25" required /></div>
                 <div class="field"><label>Chuẩn Max (°C)</label><input type="number" step="0.5" id="rng-max" value="-18" required /></div>
-                <div class="field" style="display: flex; align-items: flex-end;">
-                  <button type="submit" class="btn btn-primary" style="width: 100%;">Lưu dải chuẩn</button>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary">Lưu dải chuẩn</button>
                 </div>
               </form>
             </div>
@@ -667,8 +667,8 @@
               <div class="field"><label>Tên đăng nhập</label><input type="text" id="usr-name" required /></div>
               <div class="field"><label>Họ tên</label><input type="text" id="usr-full" required /></div>
               <div class="field"><label>Vai trò RBAC</label><select id="usr-role"></select></div>
-              <div class="field" style="display: flex; align-items: flex-end;">
-                <button type="submit" class="btn btn-primary" style="width: 100%;">Tạo tài khoản</button>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Tạo tài khoản</button>
               </div>
             </form>
             <div class="table-wrap">
@@ -789,7 +789,7 @@
   <script src="/static/input-validation.js?v=20261211-mis-feedback"></script>
   <script src="/static/i18n-customers.js?v=20261207-audit"></script>
   <script src="/static/i18n-audit.js?v=20261211-lot-master"></script>
-  <script src="/static/dashboard.js?v=20261221-global-align"></script>
+  <script src="/static/dashboard.js?v=20261221-form-actions"></script>
   <script src="/static/receiving-camera.js?v=3"></script>
 </body>
 </html>
