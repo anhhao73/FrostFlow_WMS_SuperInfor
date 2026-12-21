@@ -1419,11 +1419,8 @@ class FrostFlowStore:
 
     def upsert_sku(self, user: Optional[UserAccount], data: dict) -> dict:
         """FR-INV-01, FR-INV-02, FR-MIS-03."""
+        self.require_roles(user, {"admin", "manager", "receiver"})
         code = data["sku_code"].strip().upper()
-        if code in self.skus:
-            self.require_roles(user, {"admin", "manager"})
-        else:
-            self.require_roles(user, {"admin", "manager", "receiver"})
         t_min = float(data["temp_min"])
         t_max = float(data["temp_max"])
         shelf = int(data["shelf_life_days"])
