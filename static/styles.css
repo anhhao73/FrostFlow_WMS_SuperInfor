@@ -487,6 +487,12 @@ tr.row-danger { background: var(--danger-soft); }
 .field-stack > .btn {
   align-self: flex-start;
 }
+@media (min-width: 1081px) {
+  #asn-form > .form-grid-aligned:first-child .field:nth-child(-n+2) > label,
+  #match-form > .form-grid-aligned:first-child .field:nth-child(-n+2) > label {
+    min-height: 2.8em;
+  }
+}
 .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
 .field input, .field select, .field textarea {
   width: 100%;
