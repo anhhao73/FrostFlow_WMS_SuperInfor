@@ -1067,6 +1067,76 @@ class FrostFlowStore:
 
         return {"valid_bins": valid, "rejected_sample": rejected_reasons[:6]}
 
+    def _score_bin_for_lot(self, m: Dict[str, Any], sku: SKU, weight_kg: float, volume_m3: float, days_left: int) -> Tuple[float, float, Dict[str, float]]:
+        """Score a candidate bin for a lot using FR-IN-10 putaway weights."""
+        w = self.putaway_weights
+        if sum(w.values()) != 100:
+            w = {"balance": 40, "door": 25, "level_weight": 20, "same_group": 15}
+
+        new_w_pct = ((m["used_weight_kg"] + weight_kg) / m["max_weight_kg"]) * 100 if m["max_weight_kg"] > 0 else 100.0
+        new_v_pct = ((m["used_volume_m3"] + volume_m3) / m["max_volume_m3"]) * 100 if m["max_volume_m3"] > 0 else 100.0
+        proj_fill = max(new_w_pct, new_v_pct)
+
+        score_balance = max(0.0, 100.0 - proj_fill)
+        urgent = (days_left <= sku.near_expiry_days) or (sku.outbound_freq >= 30)
+        score_door = max(20.0, 100.0 - (m["door_distance"] - 1) * 25.0) if urgent else 60.0
+
+        is_heavy = weight_kg >= 700.0
+        score_level = 100.0 if ((is_heavy and m["level_num"] == 1) or ((not is_heavy) and m["level_num"] == 2)) else 45.0
+
+        same_group = sku.food_group in m["food_groups"]
+        if not same_group:
+            for adj_id in m["adjacent_ids"]:
+                if adj_id in self.bins:
+                    for adj_lt in self._bin_active_lots(adj_id):
+                        if self.skus.get(adj_lt.sku_code) and self.skus[adj_lt.sku_code].food_group == sku.food_group:
+                            same_group = True
+                            break
+        score_group = 100.0 if same_group else 50.0
+
+        total_score = round(
+            (w["balance"] * score_balance
+             + w["door"] * score_door
+             + w["level_weight"] * score_level
+             + w["same_group"] * score_group) / 100.0,
+            1,
+        )
+        breakdown = {
+            "balance": round(score_balance, 1),
+            "door": round(score_door, 1),
+            "level_weight": round(score_level, 1),
+            "same_group": round(score_group, 1),
+        }
+        return total_score, proj_fill, breakdown
+
+    def _transfer_targets_for_lot(self, lt_dict: Dict[str, Any], bins_m: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """List all configured target bins sorted by suitability (valid FR-IN-09 first, then descending score)."""
+        sku = self.skus.get(lt_dict["sku_code"])
+        if not sku:
+            return []
+        weight_kg = float(lt_dict["weight_kg"])
+        volume_m3 = float(lt_dict["volume_m3"])
+        days_left = int(lt_dict["days_to_expiry"])
+        valid_ids = {m["id"] for m in self.filter_valid_bins(lt_dict["sku_code"], weight_kg, volume_m3)["valid_bins"]}
+
+        ranked: List[Tuple[Tuple[int, float, float, str], Dict[str, Any]]] = []
+        for m in bins_m:
+            if m["id"] == lt_dict["bin_id"] or not m["configured"]:
+                continue
+            is_valid = m["id"] in valid_ids
+            total_score, _, _ = self._score_bin_for_lot(m, sku, weight_kg, volume_m3, days_left)
+            ranked.append((
+                (0 if is_valid else 1, -total_score, m["fill_pct"], m["id"]),
+                {
+                    "id": m["id"],
+                    "fill_pct": m["fill_pct"],
+                    "valid": is_valid,
+                    "score": total_score,
+                },
+            ))
+        ranked.sort(key=lambda item: item[0])
+        return [item[1] for item in ranked]
+
     def suggest_and_reserve_putaway(
         self,
         user: Optional[UserAccount],
@@ -1097,52 +1167,9 @@ class FrostFlowStore:
                 self.log_audit(user, "Inbound", "Cảnh báo hết chỗ Putaway (FR-IN-13)", asn.lot_code, "Không còn vị trí hợp lệ sau lọc FR-IN-09")
                 return {"status": "no_space", "suggestions": [], "rejected_sample": flt["rejected_sample"], "alert_fr_in_13": True}
 
-            w = self.putaway_weights
-            if sum(w.values()) != 100:
-                w = {"balance": 40, "door": 25, "level_weight": 20, "same_group": 15}
-
             scored: List[Tuple[float, Dict[str, Any]]] = []
             for m in valid_bins:
-                new_w_pct = ((m["used_weight_kg"] + weight_kg) / m["max_weight_kg"]) * 100
-                new_v_pct = ((m["used_volume_m3"] + volume_m3) / m["max_volume_m3"]) * 100
-                proj_fill = max(new_w_pct, new_v_pct)
-
-                # (1) Load balance: lower projected fill => higher score (0..100)
-                score_balance = max(0.0, 100.0 - proj_fill)
-
-                # (2) Near door for near-expiry / high outbound frequency SKUs
-                urgent = (days_left <= sku.near_expiry_days) or (sku.outbound_freq >= 30)
-                if urgent:
-                    score_door = max(20.0, 100.0 - (m["door_distance"] - 1) * 25.0)
-                else:
-                    score_door = 60.0
-
-                # (3) Heavy items on Level 1 (low), light items on Level 2 (high)
-                is_heavy = weight_kg >= 700.0
-                if (is_heavy and m["level_num"] == 1) or ((not is_heavy) and m["level_num"] == 2):
-                    score_level = 100.0
-                else:
-                    score_level = 45.0
-
-                # (4) Same food group clustered nearby
-                same_group = sku.food_group in m["food_groups"]
-                if not same_group:
-                    for adj_id in m["adjacent_ids"]:
-                        if adj_id in self.bins:
-                            for lt in self._bin_active_lots(adj_id):
-                                if self.skus.get(lt.sku_code) and self.skus[lt.sku_code].food_group == sku.food_group:
-                                    same_group = True
-                                    break
-                score_group = 100.0 if same_group else 50.0
-
-                total_score = round(
-                    (w["balance"] * score_balance
-                     + w["door"] * score_door
-                     + w["level_weight"] * score_level
-                     + w["same_group"] * score_group) / 100.0,
-                    1,
-                )
-
+                total_score, proj_fill, breakdown = self._score_bin_for_lot(m, sku, weight_kg, volume_m3, days_left)
                 scored.append((
                     total_score,
                     {
@@ -1155,12 +1182,7 @@ class FrostFlowStore:
                         "projected_fill_pct": round(proj_fill, 1),
                         "current_temp": m["current_temp"],
                         "total_score": total_score,
-                        "breakdown": {
-                            "balance": round(score_balance, 1),
-                            "door": round(score_door, 1),
-                            "level_weight": round(score_level, 1),
-                            "same_group": round(score_group, 1),
-                        },
+                        "breakdown": breakdown,
                         "qr_code": m["qr_code"],
                     },
                 ))
@@ -2565,6 +2587,9 @@ class FrostFlowStore:
         """Compile full dashboard snapshot (<3s per NFR-MIS-02)."""
         self._cleanup_expired_reservations()
         bins_m = [self.get_bin_metrics(bid) for bid in sorted(self.bins.keys())]
+        for m in bins_m:
+            for lt_dict in m["lots"]:
+                lt_dict["transfer_targets"] = self._transfer_targets_for_lot(lt_dict, bins_m)
         conf_bins = [m for m in bins_m if m["configured"]]
         total_w = round(sum(m["used_weight_kg"] for m in conf_bins), 1)
         max_w = round(sum(m["max_weight_kg"] for m in conf_bins), 1)

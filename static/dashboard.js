@@ -749,10 +749,14 @@ window.openBinModal = function(binId) {
           <div style="font-size: 12px; color: var(--text-muted);">${t('{kg} kg • {vol} m³ • HSD: {date} ({days} ngày) • Trạng thái:', {kg:lt.weight_kg, vol:lt.volume_m3, date:lt.expiry_date, days:lt.days_to_expiry})} <strong>${statusLabel(lt.status)}</strong></div>
         </div>
         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-          ${hasRole('manager') ? `<select id="trf-tgt-${lt.id}" style="padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12px;">
-            ${allValidTargets.map(t => `<option value="${t.id}">${t.id} (${t.fill_pct}%)</option>`).join('')}
-          </select>
-          <button class="btn btn-sm" onclick="transferLot('${lt.id}')">${escAttr(t('Lập lệnh luân chuyển'))}</button>` : ''}
+          ${hasRole('manager') ? (() => {
+            const targets = lt.transfer_targets || allValidTargets.map(x => ({ id: x.id, fill_pct: x.fill_pct, valid: true }));
+            const firstColor = targets.length ? (targets[0].valid ? 'var(--success)' : 'var(--danger)') : 'var(--text)';
+            return `<select id="trf-tgt-${lt.id}" onchange="this.style.color=this.options[this.selectedIndex]?.dataset.valid==='true'?'var(--success)':'var(--danger)'" style="padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: ${firstColor}; font-weight: 600; font-size: 12px;">
+              ${targets.map(opt => `<option value="${opt.id}" data-valid="${opt.valid ? 'true' : 'false'}" style="color: ${opt.valid ? '#10b981' : '#ef4444'}; font-weight: ${opt.valid ? '600' : '400'};">${opt.id} (${opt.fill_pct}%)</option>`).join('')}
+            </select>
+            <button class="btn btn-sm" onclick="transferLot('${lt.id}')">${escAttr(t('Lập lệnh luân chuyển'))}</button>`;
+          })() : ''}
           ${hasRole('admin', 'manager') && ['expired', 'quarantined'].includes(lt.status)
             ? `<button class="btn btn-danger btn-sm" onclick="createDisposal('${lt.id}')">${escAttr(t('Lập phiếu hủy'))}</button>`
             : ''
