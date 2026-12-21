@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261221-form-align-2" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261221-global-align" />
   <link rel="stylesheet" href="/static/dashboard-compact.css?v=20261209-device-layout" media="{{compact_media}}" />
 </head>
 <body class="dashboard-page" data-layout="{{dashboard_mode}}">
@@ -212,7 +212,7 @@
                 </div>
                 <div id="asn-custom-sku-box" style="display:none; margin-top: 10px; padding: 12px; border-radius: 10px; background: var(--surface-2); border: 1px dashed var(--primary);">
                   <div style="font-size: 12px; font-weight: 700; color: var(--primary); margin-bottom: 8px;">+ Thêm sản phẩm / SKU mới (sẽ tự lưu &amp; gợi ý cho các lần sau)</div>
-                  <div class="form-grid">
+                  <div class="form-grid form-grid-aligned">
                     <div class="field"><label>Tên sản phẩm mới *</label><input type="text" id="asn-new-sku-name" placeholder="VD: Tôm hùm Alaska" /></div>
                     <div class="field"><label>Mã SKU mới (tự sinh nếu trống)</label><input type="text" id="asn-new-sku-code" placeholder="VD: SKU-TOM-NEW" /></div>
                     <div class="field"><label>Nhóm hàng</label><select id="asn-new-sku-group"></select></div>
@@ -225,7 +225,7 @@
                     </div>
                   </div>
                 </div>
-                <div class="form-grid" style="margin-top: 10px;">
+                <div class="form-grid form-grid-aligned" style="margin-top: 10px;">
                   <div class="field">
                     <label>Khối lượng (kg)</label>
                     <input type="number" id="asn-weight" value="650" min="0" step="any" required />
@@ -245,7 +245,7 @@
                 </div>
                 <details style="margin-top:10px;">
                   <summary>Kích thước mỗi pallet (tùy chọn)</summary>
-                  <div class="form-grid" style="margin-top:8px;">
+                  <div class="form-grid form-grid-aligned" style="margin-top:8px;">
                     <div class="field"><label for="asn-length">Dài (cm)</label><input type="number" min="0" step="any" id="asn-length" /></div>
                     <div class="field"><label for="asn-width">Rộng (cm)</label><input type="number" min="0" step="any" id="asn-width" /></div>
                     <div class="field"><label for="asn-height">Cao (cm)</label><input type="number" min="0" step="any" id="asn-height" /></div>
@@ -318,7 +318,7 @@
             <div class="section-header">
               <h3>Cấu hình trọng số Xếp hạng Putaway (FR-IN-10 — Tổng = 100%)</h3>
             </div>
-            <form id="weights-form" class="form-grid" novalidate>
+            <form id="weights-form" class="form-grid form-grid-aligned" novalidate>
               <div class="field"><label>Cân bằng tải (%)</label><input type="number" id="w-bal" min="0" max="100" step="1" required aria-describedby="weights-error" value="40" /></div>
               <div class="field"><label>Gần cửa / Tần suất xuất (%)</label><input type="number" id="w-door" min="0" max="100" step="1" required aria-describedby="weights-error" value="25" /></div>
               <div class="field"><label>Tầng thấp nặng / cao nhẹ (%)</label><input type="number" id="w-lvl" min="0" max="100" step="1" required aria-describedby="weights-error" value="20" /></div>
@@ -384,7 +384,7 @@
                 <h3>Thêm / Cập nhật SKU, Safety Stock &amp; Chống lây nhiễm chéo (FR-INV-01/02, FR-MIS-03)</h3>
               </div>
               <form id="sku-form">
-                <div class="form-grid">
+                <div class="form-grid form-grid-aligned">
                   <div class="field"><label>Mã SKU</label><input type="text" id="sku-code" placeholder="VD: SKU-BO-01" required /></div>
                   <div class="field"><label>Tên hàng hóa</label><input type="text" id="sku-name" required /></div>
                   <div class="field"><label>Nhóm hàng</label><select id="sku-group"></select></div>
@@ -469,11 +469,11 @@
               <h3>Tạo Phiếu xuất kho &amp; Tự động gán lô FEFO (FR-OUT-01 / FR-OUT-02)</h3>
             </div>
             <form id="order-form">
-              <div class="form-grid">
+              <div class="form-grid form-grid-aligned">
                 <div class="field"><label>Khách hàng</label><input type="text" id="ord-cust" placeholder="VD: Siêu thị Mega Market" required /></div>
                 <div class="field"><label>Email / SĐT nhận thông báo</label><input type="text" id="ord-contact" value="megamarket@example.vn" required /></div>
                 <div class="field"><label for="ord-sku">Mã SKU</label><select id="ord-sku" required></select></div>
-                <div class="field"><label for="ord-qty">Khối lượng đặt (kg)</label><input type="text" id="ord-qty" value="300" inputmode="decimal" aria-required="true" aria-describedby="ord-qty-error" /><p id="ord-qty-error" role="alert" style="color:var(--danger);font-size:13px;"></p></div>
+                <div class="field"><label for="ord-qty">Khối lượng đặt (kg)</label><div class="field-stack"><input type="text" id="ord-qty" value="300" inputmode="decimal" aria-required="true" aria-describedby="ord-qty-error" /><p id="ord-qty-error" role="alert" style="color:var(--danger);font-size:13px;"></p></div></div>
                 <div class="field" style="display: flex; align-items: flex-end;">
                   <button type="submit" class="btn btn-primary" style="width: 100%;">Tạo đơn &amp; Gán FEFO</button>
                 </div>
@@ -612,7 +612,7 @@
           <div class="grid-2">
             <div class="card">
               <div class="section-header"><h3>Cấu hình Sức chứa Ô kệ &amp; Khai báo Ô mới (FR-MIS-07 / FR-MIS-16)</h3></div>
-              <form id="bin-cap-form" class="form-grid" style="margin-bottom: 14px;">
+              <form id="bin-cap-form" class="form-grid form-grid-aligned" style="margin-bottom: 14px;">
                 <div class="field"><label>Chọn Ô kệ</label><select id="adm-bin-id"></select></div>
                 <div class="field"><label>Tải trọng Max (kg)</label><input type="number" id="adm-bin-w" value="2500" min="1" required /></div>
                 <div class="field"><label>Thể tích Max (m³)</label><input type="number" step="0.1" id="adm-bin-v" value="12" min="0.1" required /></div>
@@ -620,7 +620,7 @@
                   <button type="submit" class="btn btn-primary" style="width: 100%;">Cập nhật sức chứa</button>
                 </div>
               </form>
-              <form id="zone-create-form" class="form-grid" style="border-top: 1px solid var(--border); padding-top: 12px; margin-bottom: 14px;">
+              <form id="zone-create-form" class="form-grid form-grid-aligned" style="border-top: 1px solid var(--border); padding-top: 12px; margin-bottom: 14px;">
                 <div class="field"><label for="adm-zone-code">Mã khu mới</label><input id="adm-zone-code" type="text" maxlength="1" pattern="[A-Za-z]" placeholder="D" required /></div>
                 <div class="field"><label for="adm-zone-name">Tên khu mới</label><input id="adm-zone-name" type="text" maxlength="60" required /></div>
                 <div class="field"><label for="adm-zone-min">Chuẩn Min (°C)</label><input id="adm-zone-min" type="number" step="0.1" min="-50" max="30" required /></div>
@@ -630,7 +630,7 @@
                 </div>
                 <div id="zone-create-error" role="alert" style="color:var(--danger)"></div>
               </form>
-              <form id="bin-create-form" class="form-grid" style="border-top: 1px solid var(--border); padding-top: 12px;">
+              <form id="bin-create-form" class="form-grid form-grid-aligned" style="border-top: 1px solid var(--border); padding-top: 12px;">
                 <div class="field"><label>Khu vực</label><select id="adm-new-z"><option value="A">Khu A (Đông lạnh)</option><option value="B">Khu B (Lạnh)</option><option value="C">Khu C (Mát)</option></select></div>
                 <div class="field"><label>Dãy</label><input type="number" id="adm-new-r" value="3" min="1" /></div>
                 <div class="field"><label>Tầng</label><input type="number" id="adm-new-l" value="1" min="1" max="3" /></div>
@@ -643,14 +643,14 @@
 
             <div class="card">
               <div class="section-header"><h3>Dải nhiệt chuẩn theo khu &amp; Giả lập Nhiệt độ Demo (FR-MIS-08 / FR-MIS-09)</h3></div>
-              <form id="temp-sim-form" class="form-grid" style="margin-bottom: 14px;">
+              <form id="temp-sim-form" class="form-grid form-grid-aligned" style="margin-bottom: 14px;">
                 <div class="field"><label>Khu vực</label><select id="sim-zone"><option value="A">Khu A (-25 ~ -18°C)</option><option value="B">Khu B (0 ~ 4°C)</option><option value="C">Khu C (8 ~ 12°C)</option></select></div>
                 <div class="field"><label>Nhiệt độ mô phỏng (°C)</label><input type="number" step="0.1" id="sim-temp" value="5.8" required /></div>
                 <div class="field" style="display: flex; align-items: flex-end;">
                   <button type="submit" class="btn btn-danger" style="width: 100%;">Áp dụng Nhiệt Demo</button>
                 </div>
               </form>
-              <form id="zone-range-form" class="form-grid" style="border-top: 1px solid var(--border); padding-top: 12px;">
+              <form id="zone-range-form" class="form-grid form-grid-aligned" style="border-top: 1px solid var(--border); padding-top: 12px;">
                 <div class="field"><label>Khu vực</label><select id="rng-zone"><option value="A">Khu A</option><option value="B">Khu B</option><option value="C">Khu C</option></select></div>
                 <div class="field"><label>Chuẩn Min (°C)</label><input type="number" step="0.5" id="rng-min" value="-25" required /></div>
                 <div class="field"><label>Chuẩn Max (°C)</label><input type="number" step="0.5" id="rng-max" value="-18" required /></div>
@@ -663,7 +663,7 @@
 
           <div class="card">
             <div class="section-header"><h3>Quản lý Tài khoản, Phân quyền &amp; Khóa khẩn cấp (FR-MIS-04 / FR-MIS-06)</h3></div>
-            <form id="user-create-form" class="form-grid" style="margin-bottom: 14px;">
+            <form id="user-create-form" class="form-grid form-grid-aligned" style="margin-bottom: 14px;">
               <div class="field"><label>Tên đăng nhập</label><input type="text" id="usr-name" required /></div>
               <div class="field"><label>Họ tên</label><input type="text" id="usr-full" required /></div>
               <div class="field"><label>Vai trò RBAC</label><select id="usr-role"></select></div>
@@ -789,7 +789,7 @@
   <script src="/static/input-validation.js?v=20261211-mis-feedback"></script>
   <script src="/static/i18n-customers.js?v=20261207-audit"></script>
   <script src="/static/i18n-audit.js?v=20261211-lot-master"></script>
-  <script src="/static/dashboard.js?v=20261221-transfer-exec"></script>
+  <script src="/static/dashboard.js?v=20261221-global-align"></script>
   <script src="/static/receiving-camera.js?v=3"></script>
 </body>
 </html>

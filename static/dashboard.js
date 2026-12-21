@@ -1049,7 +1049,7 @@ window.openQcModal = function(asnId) {
   document.getElementById('modal-body').innerHTML = `
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">${escAttr(t('Ngưỡng nhiệt độ chuẩn SKU:'))} <strong>${a.req_temp_min}°C ~ ${a.req_temp_max}°C</strong></p>
     <form id="qc-modal-form" style="display:flex;flex-direction:column;gap:10px;">
-      <div class="form-grid">
+      <div class="form-grid form-grid-aligned">
         <div class="field"><label>${escAttr(t('Nhiệt độ lõi đo được (°C)'))}</label><input type="number" step="0.1" id="qc-temp" value="${a.req_temp_min + 1}" required /></div>
         <div class="field"><label>${escAttr(t('Ngoại quan bao bì'))}</label><select id="qc-pkg"><option value="true">${escAttr(t('Đạt (Nguyên vẹn)'))}</option><option value="false">${escAttr(t('Không đạt (Rách/Rã đông)'))}</option></select></div>
         <div class="field"><label>${escAttr(t('Phạm vi lỗi (nếu có)'))}</label><select id="qc-scope"><option value="toan_phan">${escAttr(t('Toàn phần'))}</option><option value="cuc_bo">${escAttr(t('Cục bộ (Tách phần đạt)'))}</option></select></div>
@@ -1389,7 +1389,7 @@ window.openLotMaster = function(lotId) {
   const modal = document.getElementById('modal-backdrop');
   document.getElementById('modal-title').textContent = t('Sửa thông tin lô') + ' · ' + lot.lot_code;
   document.getElementById('modal-body').innerHTML = `
-    <form id="lot-master-form" class="form-grid" novalidate>
+    <form id="lot-master-form" class="form-grid form-grid-aligned" novalidate>
       <div class="field"><label for="lot-master-exp">${escAttr(t('Hạn sử dụng'))}</label>
         <input id="lot-master-exp" type="date" value="${escAttr(lot.expiry_date)}"></div>
       <div class="field"><label for="lot-master-supplier">${escAttr(t('Nhà cung cấp'))}</label>

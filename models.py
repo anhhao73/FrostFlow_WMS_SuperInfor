@@ -1419,8 +1419,11 @@ class FrostFlowStore:
 
     def upsert_sku(self, user: Optional[UserAccount], data: dict) -> dict:
         """FR-INV-01, FR-INV-02, FR-MIS-03."""
-        self.require_roles(user, {"admin", "manager"})
         code = data["sku_code"].strip().upper()
+        if code in self.skus:
+            self.require_roles(user, {"admin", "manager"})
+        else:
+            self.require_roles(user, {"admin", "manager", "receiver"})
         t_min = float(data["temp_min"])
         t_max = float(data["temp_max"])
         shelf = int(data["shelf_life_days"])
@@ -1449,7 +1452,7 @@ class FrostFlowStore:
         )
         self.skus[code] = sku
         # Update incompatibility matrix if provided (FR-MIS-03)
-        if "incompatible_groups" in data and isinstance(data["incompatible_groups"], list):
+        if "incompatible_groups" in data and isinstance(data["incompatible_groups"], list) and user and user.role in {"admin", "manager"}:
             self.incompatibility_matrix[sku.food_group] = set(data["incompatible_groups"])
         self.log_audit(user, "MasterData", "Lưu SKU & Thuộc tính (FR-INV-01/02/FR-MIS-03)", code, f"{sku.name} | Nhóm {sku.food_group} | Safety {safety}kg")
         return asdict(sku)

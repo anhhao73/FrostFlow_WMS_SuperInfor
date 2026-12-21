@@ -478,6 +478,11 @@ tr.row-danger { background: var(--danger-soft); }
 .form-grid-aligned .field > :not(label) {
   align-self: start;
 }
+.form-grid-aligned .field:not(:has(> label)) {
+  display: flex;
+  grid-row: span 2;
+  align-items: flex-end;
+}
 .field-stack {
   display: flex;
   flex-direction: column;
