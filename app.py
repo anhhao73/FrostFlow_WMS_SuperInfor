@@ -568,7 +568,9 @@ async def api_transfer_create(request: Request) -> JSONResponse:
     user = _current_user(request)
     data = await request.json()
     try:
-        return JSONResponse({"status": "ok", "transfer": store.create_internal_transfer(user, data["lot_id"], data["to_bin"], bool(data.get("execute_now", False)))})
+        raw_weight = data.get("weight_kg")
+        weight_kg = float(raw_weight) if raw_weight is not None and raw_weight != "" else None
+        return JSONResponse({"status": "ok", "transfer": store.create_internal_transfer(user, data["lot_id"], data["to_bin"], bool(data.get("execute_now", False)), weight_kg=weight_kg)})
     except PermissionError as exc:
         return _err(str(exc), 403)
     except Exception as exc:

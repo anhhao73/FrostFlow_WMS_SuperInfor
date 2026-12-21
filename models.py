@@ -1570,14 +1570,25 @@ class FrostFlowStore:
         self.log_audit(user, "Inventory", "Mở khóa vị trí cách ly", bin_id, "Khôi phục trạng thái hoạt động")
         return self.get_bin_metrics(bin_id)
 
-    def create_internal_transfer(self, user: Optional[UserAccount], lot_id: str, to_bin_id: str, execute_now: bool = False) -> dict:
+    def create_internal_transfer(
+        self,
+        user: Optional[UserAccount],
+        lot_id: str,
+        to_bin_id: str,
+        execute_now: bool = False,
+        weight_kg: Optional[float] = None,
+    ) -> dict:
         """FR-INV-09: Manager creates transfer; target bin must pass FR-IN-09."""
         with self._global_lock:
             self.require_roles(user, {"manager"})
             lot = self.lots.get(lot_id)
             if not lot or lot.weight_kg <= 0:
                 raise ValueError("Không tìm thấy lô hàng hợp lệ.")
-            flt = self.filter_valid_bins(lot.sku_code, lot.weight_kg, lot.volume_m3)
+            move_kg = round(float(weight_kg), 3) if weight_kg is not None else lot.weight_kg
+            if not math.isfinite(move_kg) or move_kg <= 0 or move_kg > lot.weight_kg:
+                raise ValueError(f"Khối lượng luân chuyển phải lớn hơn 0 và không vượt quá {lot.weight_kg} kg.")
+            move_vol = round(lot.volume_m3 * (move_kg / lot.weight_kg), 3) if move_kg < lot.weight_kg else lot.volume_m3
+            flt = self.filter_valid_bins(lot.sku_code, move_kg, move_vol)
             valid_ids = {m["id"] for m in flt["valid_bins"]}
             if to_bin_id not in valid_ids:
                 raise ValueError(f"Kệ đích {to_bin_id} không đạt bộ lọc hợp lệ FR-IN-09 (vùng nhiệt, sức chứa, lây nhiễm chéo hoặc đang cách ly).")
@@ -1589,11 +1600,11 @@ class FrostFlowStore:
                 sku_name=self.skus[lot.sku_code].name,
                 from_bin=lot.bin_id,
                 to_bin=to_bin_id,
-                weight_kg=lot.weight_kg,
+                weight_kg=move_kg,
                 created_at=warehouse_now().strftime("%Y-%m-%d %H:%M"),
             )
             self.transfers[order.id] = order
-            self.log_audit(user, "Inventory", "Tạo lệnh luân chuyển (FR-INV-09)", order.id, f"{lot.lot_code}: {lot.bin_id} -> {to_bin_id}")
+            self.log_audit(user, "Inventory", "Tạo lệnh luân chuyển (FR-INV-09)", order.id, f"{lot.lot_code}: {lot.bin_id} -> {to_bin_id} ({move_kg}kg)")
             if execute_now:
                 return self.complete_internal_transfer(user, order.id, lot.bin_id, to_bin_id)
             return asdict(order)
@@ -1614,17 +1625,47 @@ class FrostFlowStore:
                 raise ValueError("Lô hàng không còn tồn tại.")
             if lot.bin_id != trf.from_bin or lot.weight_kg <= 0:
                 raise ValueError("Vị trí hoặc tồn của lô đã thay đổi. Vui lòng lập lại lệnh điều chuyển.")
-            candidates = self.filter_valid_bins(lot.sku_code, lot.weight_kg, lot.volume_m3)
+            if trf.weight_kg > lot.weight_kg + 1e-6:
+                raise ValueError("Khối lượng tồn của lô không đủ để hoàn tất luân chuyển.")
+
+            move_kg = min(trf.weight_kg, lot.weight_kg)
+            is_partial = move_kg < lot.weight_kg - 1e-6
+            move_vol = round(lot.volume_m3 * (move_kg / lot.weight_kg), 3) if is_partial else lot.volume_m3
+            candidates = self.filter_valid_bins(lot.sku_code, move_kg, move_vol)
             if not any(bin_metrics["id"] == trf.to_bin for bin_metrics in candidates["valid_bins"]):
                 raise ValueError("Ô đích không còn đủ điều kiện để điều chuyển.")
+
             old_bin = lot.bin_id
-            lot.bin_id = trf.to_bin
-            if lot.status == "quarantined" and self.bins[trf.to_bin].status != "quarantine":
-                lot.status = "normal"
-                self.run_expiry_scan(user=None, log_it=False)
+            if is_partial:
+                orig_kg = lot.weight_kg
+                lot.weight_kg = round(lot.weight_kg - move_kg, 3)
+                lot.volume_m3 = round(max(0.0, lot.volume_m3 - move_vol), 3)
+                new_status = "normal" if (lot.status == "quarantined" and self.bins[trf.to_bin].status != "quarantine") else lot.status
+                new_lot = InventoryLot(
+                    id=f"LOT-{uuid.uuid4().hex[:6].upper()}",
+                    lot_code=lot.lot_code,
+                    sku_code=lot.sku_code,
+                    bin_id=trf.to_bin,
+                    weight_kg=move_kg,
+                    volume_m3=move_vol,
+                    pallets=max(1, round(lot.pallets * (move_kg / orig_kg))),
+                    inbound_date=lot.inbound_date,
+                    expiry_date=lot.expiry_date,
+                    supplier=lot.supplier,
+                    status=new_status,
+                )
+                self.lots[new_lot.id] = new_lot
+                if new_status == "normal":
+                    self.run_expiry_scan(user=None, log_it=False)
+            else:
+                lot.bin_id = trf.to_bin
+                if lot.status == "quarantined" and self.bins[trf.to_bin].status != "quarantine":
+                    lot.status = "normal"
+                    self.run_expiry_scan(user=None, log_it=False)
+
             trf.status = "completed"
             self._refresh_all_bin_statuses()
-            self.log_audit(user, "Inventory", "Hoàn tất luân chuyển nội bộ (FR-INV-09)", lot.lot_code, f"Di chuyển {old_bin} -> {trf.to_bin} ({lot.weight_kg}kg)")
+            self.log_audit(user, "Inventory", "Hoàn tất luân chuyển nội bộ (FR-INV-09)", lot.lot_code, f"Di chuyển {old_bin} -> {trf.to_bin} ({move_kg}kg)")
             return asdict(trf)
 
     def generate_abc_cycle_count(self, user: Optional[UserAccount], limit: int = 5) -> List[dict]:

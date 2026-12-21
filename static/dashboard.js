@@ -748,11 +748,13 @@ window.openBinModal = function(binId) {
           <strong>${escAttr(skuDisplayName(lt.sku_code, lt.sku_name))}</strong> (${lt.lot_code})
           <div style="font-size: 12px; color: var(--text-muted);">${t('{kg} kg • {vol} m³ • HSD: {date} ({days} ngày) • Trạng thái:', {kg:lt.weight_kg, vol:lt.volume_m3, date:lt.expiry_date, days:lt.days_to_expiry})} <strong>${statusLabel(lt.status)}</strong></div>
         </div>
-        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+        <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
           ${hasRole('manager') ? (() => {
             const targets = lt.transfer_targets || allValidTargets.map(x => ({ id: x.id, fill_pct: x.fill_pct, valid: true }));
             const firstColor = targets.length ? (targets[0].valid ? 'var(--success)' : 'var(--danger)') : 'var(--text)';
-            return `<select id="trf-tgt-${lt.id}" onchange="this.style.color=this.options[this.selectedIndex]?.dataset.valid==='true'?'var(--success)':'var(--danger)'" style="padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: ${firstColor}; font-weight: 600; font-size: 12px;">
+            return `<input type="text" id="trf-item-${lt.id}" value="${escAttr(skuDisplayName(lt.sku_code, lt.sku_name))} (${escAttr(lt.lot_code)})" readonly title="${escAttr(t('Hàng luân chuyển'))}" style="padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 12px; min-width: 170px;" />
+            <input type="number" id="trf-kg-${lt.id}" value="${lt.weight_kg}" min="0.1" max="${lt.weight_kg}" step="any" title="${escAttr(t('Số kg luân chuyển'))}" style="padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12px; width: 92px;" />
+            <select id="trf-tgt-${lt.id}" onchange="this.style.color=this.options[this.selectedIndex]?.dataset.valid==='true'?'var(--success)':'var(--danger)'" style="padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: ${firstColor}; font-weight: 600; font-size: 12px;">
               ${targets.map(opt => `<option value="${opt.id}" data-valid="${opt.valid ? 'true' : 'false'}" style="color: ${opt.valid ? '#10b981' : '#ef4444'}; font-weight: ${opt.valid ? '600' : '400'};">${opt.id} (${opt.fill_pct}%)</option>`).join('')}
             </select>
             <button class="btn btn-sm" onclick="transferLot('${lt.id}')">${escAttr(t('Lập lệnh luân chuyển'))}</button>`;
@@ -787,8 +789,17 @@ window.releaseBin = async function(binId) {
 
 window.transferLot = async function(lotId) {
   const toBin = document.getElementById(`trf-tgt-${lotId}`).value;
-  await api('/api/transfer/create', { method: 'POST', body: JSON.stringify({ lot_id: lotId, to_bin: toBin, execute_now: false }) });
-  showToast(t('Đã lập lệnh chuyển sang ô {id}. Nhân viên cất hàng cần xác nhận hai mã ô.', {id:toBin}));
+  const kgInput = document.getElementById(`trf-kg-${lotId}`);
+  const weightKg = kgInput ? Number(kgInput.value) : null;
+  if (kgInput && (!Number.isFinite(weightKg) || weightKg <= 0)) {
+    showToast(t('Khối lượng luân chuyển phải lớn hơn 0.'), 'error');
+    return;
+  }
+  await api('/api/transfer/create', {
+    method: 'POST',
+    body: JSON.stringify({ lot_id: lotId, to_bin: toBin, execute_now: true, weight_kg: weightKg }),
+  });
+  showToast(t('Đã luân chuyển {kg} kg sang ô {id} và cập nhật heatmap.', { kg: weightKg, id: toBin }));
   document.getElementById('modal-backdrop').classList.remove('open');
   await fetchDashboard();
 };
