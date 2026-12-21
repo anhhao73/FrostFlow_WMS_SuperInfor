@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261214-heatmap-hover" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261221-form-align" />
   <link rel="stylesheet" href="/static/dashboard-compact.css?v=20261209-device-layout" media="{{compact_media}}" />
 </head>
 <body class="dashboard-page" data-layout="{{dashboard_mode}}">
@@ -196,16 +196,18 @@
                 <h3>1. Tiếp nhận ASN &amp; Sinh tem QR (FR-IN-01/02)</h3>
               </div>
               <form id="asn-form">
-                <div class="form-grid">
+                <div class="form-grid form-grid-aligned">
                   <div class="field">
                     <label>Nhà cung cấp</label>
                     <input type="text" id="asn-supplier" value="MeatMaster VN" required />
                   </div>
                   <div class="field">
                     <label>Mã SKU (Gõ vài chữ cái đầu để gợi ý hoặc chọn Khác)</label>
-                    <input type="text" id="asn-sku-search" list="asn-sku-datalist" placeholder="Gõ tên/mã SKU (VD: bò, tôm, sữa...)" autocomplete="off" style="margin-bottom: 6px;" />
-                    <datalist id="asn-sku-datalist"></datalist>
-                    <select id="asn-sku"></select>
+                    <div class="field-stack">
+                      <input type="text" id="asn-sku-search" list="asn-sku-datalist" placeholder="Gõ tên/mã SKU (VD: bò, tôm, sữa...)" autocomplete="off" />
+                      <datalist id="asn-sku-datalist"></datalist>
+                      <select id="asn-sku"></select>
+                    </div>
                   </div>
                 </div>
                 <div id="asn-custom-sku-box" style="display:none; margin-top: 10px; padding: 12px; border-radius: 10px; background: var(--surface-2); border: 1px dashed var(--primary);">
@@ -266,10 +268,12 @@
                 <h3>2. Quét mã &amp; Đối chiếu thực nhận (FR-IN-03/04)</h3>
               </div>
               <form id="match-form" novalidate style="display: flex; flex-direction: column; gap: 10px;">
-                <div class="form-grid">
+                <div class="form-grid form-grid-aligned">
                   <div class="field">
                     <label>Quét QR / Nhập tay Mã Lô hoặc ASN</label>
-                    <input type="text" id="match-ref" placeholder="Nhập hoặc quét mã lô / ASN" required />
+                    <div class="field-stack">
+                      <input type="text" id="match-ref" placeholder="Nhập hoặc quét mã lô / ASN" required />
+                    </div>
                   </div>
                   <div class="field">
                     <label>SKU thực tế (Để trống nếu khớp)</label>
@@ -786,6 +790,6 @@
   <script src="/static/i18n-customers.js?v=20261207-audit"></script>
   <script src="/static/i18n-audit.js?v=20261211-lot-master"></script>
   <script src="/static/dashboard.js?v=20261214-order-sku"></script>
-  <script src="/static/receiving-camera.js?v=2"></script>
+  <script src="/static/receiving-camera.js?v=3"></script>
 </body>
 </html>

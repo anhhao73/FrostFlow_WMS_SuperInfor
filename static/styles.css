@@ -464,6 +464,29 @@ th { font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-
 tr.row-danger { background: var(--danger-soft); }
 
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 11px; }
+.form-grid-aligned .field {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 2;
+  row-gap: 4px;
+  align-content: start;
+}
+.form-grid-aligned .field > label {
+  margin-bottom: 0;
+  align-self: end;
+}
+.form-grid-aligned .field > :not(label) {
+  align-self: start;
+}
+.field-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.field-stack > .btn {
+  align-self: flex-start;
+}
 .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
 .field input, .field select, .field textarea {
   width: 100%;

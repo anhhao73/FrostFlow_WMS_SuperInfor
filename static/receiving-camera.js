@@ -15,7 +15,8 @@
   video.muted = true;
   video.hidden = true;
   video.style.maxWidth = '100%';
-  field.append(button, status, video);
+  const container = input.closest('.field-stack') || field;
+  container.append(button, status, video);
 
   let zxingLoading;
   async function createDetector() {
