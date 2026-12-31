@@ -30,7 +30,7 @@ App vẫn dùng chung server và dữ liệu với bản web nên **cần có m�
 | iPhone / iPad | Mở web bằng Safari → **Chia sẻ → Thêm vào MH chính**. |
 | Mac / Linux | Mở web bằng Chrome hoặc Edge → **Cài đặt ứng dụng** trên thanh địa chỉ. |
 
-Phát hành bản mới: đẩy tag `v*`. GitHub build file Windows; file APK được ký ngoài GitHub rồi đặt ở nhánh `app-signed`. Chỉ cần phát hành lại khi đổi phần vỏ app; web cập nhật thì app tự thấy.
+Phát hành bản mới: vào **Actions → Build app → Run workflow** (hoặc đẩy tag `v*`). GitHub build file Windows; file APK được ký ngoài GitHub rồi đặt ở nhánh `app-signed`. Chỉ cần phát hành lại khi đổi phần vỏ app; web cập nhật thì app tự thấy.
 
 ---
 
