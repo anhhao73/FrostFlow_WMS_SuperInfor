@@ -6,7 +6,7 @@ FrostFlow WMS giúp nhóm kho theo dõi một lô hàng từ lúc dự kiến nh
 
 ## Bắt đầu nhanh
 
-1. Mở [FrostFlow trên Render](https://cold-storage-app-rnop.onrender.com/) hoặc [giao diện đầy đủ trên điện thoại](https://cold-storage-app-rnop.onrender.com/mobile). Không cần cài đặt hay bật máy chạy chương trình.
+1. Mở [FrostFlow trên Render](https://cold-storage-app-rnop.onrender.com/) hoặc [giao diện đầy đủ trên điện thoại](https://cold-storage-app-rnop.onrender.com/mobile). Không cần cài đặt hay bật máy chạy chương trình. Muốn dùng dạng app thì xem [tải và cài app](#cài-frostflow-như-một-app).
 2. Ở trang đăng nhập, chọn nút demo **Quản lý kho** (`quanly`). Đây là vai trò phù hợp để xem tổng quan các phân hệ.
 3. Vào **Tồn kho**, nhập `LOT-2612-01` vào ô tìm kiếm. Trong dữ liệu mẫu chưa bị thay đổi, lô có SKU `SKU-BO-01`, ở ô `A1-T1-01` và có **1.250 kg**. Nếu mã lô đã đổi theo tháng hoặc lô không còn, chọn một dòng đang có và ghi lại mã ô của dòng đó.
 4. Mở **Tổng quan → Heatmap** (sơ đồ màu của kho), bấm đúng ô kệ vừa ghi để so sánh lô và khối lượng. Đây là thao tác xem, không cần lưu hay xác nhận.
@@ -21,20 +21,53 @@ FrostFlow WMS giúp nhóm kho theo dõi một lô hàng từ lúc dự kiến nh
 
 ## Cài FrostFlow như một app
 
-App vẫn dùng chung server và dữ liệu với bản web nên **cần có mạng**. Lần mở đầu có thể chậm do server Render phải khởi động lại.
+Không bắt buộc: web chạy ngay trên trình duyệt. Cài app nếu muốn có biểu tượng riêng và cửa sổ riêng. App dùng chung server và dữ liệu với bản web nên **cần có mạng**.
 
-| Thiết bị | Cách cài |
-|---|---|
-| Android | Tải `FrostFlow.apk` ở mục [Releases](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/releases/latest), mở file và cho phép cài từ nguồn này. Máy cần có Chrome. |
-| Windows | Tải `FrostFlow-Setup.exe` ở mục Releases rồi chạy. Nếu SmartScreen chặn (app chưa mua chữ ký số), chọn **More info → Run anyway**. |
-| iPhone / iPad | Mở web bằng Safari → **Chia sẻ → Thêm vào MH chính**. |
-| Mac / Linux | Mở web bằng Chrome hoặc Edge → **Cài đặt ứng dụng** trên thanh địa chỉ. |
+### Tải về
 
-Phát hành bản mới: vào **Actions → Build app → Run workflow** (hoặc đẩy tag `v*`). GitHub build file Windows; file APK được ký ngoài GitHub rồi đặt ở nhánh `app-signed`. Chỉ cần phát hành lại khi đổi phần vỏ app; web cập nhật thì app tự thấy.
+| Thiết bị | Bấm để tải | Dung lượng |
+|---|---|---|
+| Điện thoại Android | [**FrostFlow.apk**](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/releases/latest/download/FrostFlow.apk) | khoảng 0,4 MB |
+| Laptop / PC Windows | [**FrostFlow-Setup.exe**](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/releases/latest/download/FrostFlow-Setup.exe) | khoảng 1,9 MB |
+
+iPhone, iPad, Mac và Linux không cần tải file, xem hướng dẫn bên dưới. Các bản phát hành nằm ở [trang Releases](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/releases/latest); hai mục **Source code** ở đó là mã nguồn, không phải app.
+
+### Cài đặt
+
+**Android**
+
+1. Mở trang này trên điện thoại rồi bấm link `FrostFlow.apk` ở trên. Máy cần có Chrome.
+2. Mở file vừa tải (trong thông báo, hoặc **Tệp → Tải xuống**).
+3. Nếu máy hỏi, bật **Cho phép từ nguồn này**, quay lại rồi chọn **Cài đặt**. Nếu Play Protect cảnh báo, chọn **Vẫn cài đặt**.
+4. Mở **FrostFlow WMS** từ màn hình ứng dụng.
+
+**Windows**
+
+1. Tải `FrostFlow-Setup.exe` (file nằm trong thư mục **Tải xuống**).
+2. Bấm đúp để chạy. Nếu hiện **Windows protected your PC** (app chưa mua chữ ký số), chọn **More info → Run anyway**.
+3. Bấm **Next** đến khi xong, rồi mở **FrostFlow WMS** từ menu Start.
+
+**iPhone / iPad:** mở [web FrostFlow](https://cold-storage-app-rnop.onrender.com/) bằng Safari → nút **Chia sẻ** → **Thêm vào MH chính**.
+
+**Mac / Linux:** mở web bằng Chrome hoặc Edge → biểu tượng **Cài đặt ứng dụng** trên thanh địa chỉ.
+
+### Dùng app
+
+- **Mở lần đầu:** nếu thấy trắng hoặc chờ lâu, đợi khoảng một phút để server Render khởi động lại.
+- **Đăng nhập:** giống bản web, chọn nút demo theo vai trò hoặc nhập tài khoản ([mục 7](#7-đăng-nhập-và-dữ-liệu-mẫu)).
+- **Giao diện:** điện thoại mở bản mobile, app Windows mở bản máy tính.
+- **Quét mã bằng camera:** khi được hỏi quyền camera, chọn **Cho phép**.
+- **Tải báo cáo về máy:** đăng nhập **Quản lý kho → Báo cáo & Cài đặt → Báo cáo & Truy vết**, chọn báo cáo rồi bấm **Xuất Excel** hoặc **Xuất PDF**. Tìm file trong thư mục **Tải xuống** (Download) của máy.
+- **Cập nhật:** web đổi gì thì app tự thấy, chỉ cần mở lại. Không phải cài lại.
+- **Gỡ app:** Android thì nhấn giữ biểu tượng → **Gỡ cài đặt**; Windows thì vào **Cài đặt → Ứng dụng → FrostFlow WMS → Gỡ cài đặt**.
+
+Dành cho người phát hành bản mới: vào **Actions → Build app → Run workflow** (hoặc đẩy tag `v*`). GitHub build file Windows; file APK được ký ngoài GitHub rồi đặt ở nhánh `app-signed`. Chỉ cần phát hành lại khi đổi phần vỏ app.
 
 ---
 
 ## Mục lục
+
+- [Cài FrostFlow như một app](#cài-frostflow-như-một-app)
 
 1. [Tổng quan dự án](#1-tổng-quan-dự-án)
 2. [Phạm vi sử dụng và giới hạn](#2-phạm-vi-sử-dụng-và-giới-hạn)
@@ -88,7 +121,7 @@ Các mục tiêu chính:
 
 Dùng [link chung](https://cold-storage-app-rnop.onrender.com/) để web tự mở giao diện máy tính hoặc mobile theo thiết bị. Nút 📱 hoặc 🖥️ ở góc trên cho phép đổi giao diện trong cùng tab mà không cần đăng nhập lại. Link /mobile và /desktop mở đúng giao diện đã chọn.
 
-Cả ba đều chạy trong trình duyệt; không cần cài ứng dụng iOS/Android. Dùng **Mobile đầy đủ** khi cần ghi lỗi QC cục bộ, đóng gói, bàn giao, xem báo cáo hoặc quản trị. Địa chỉ dành cho bản tự chạy trên máy nằm ở [mục 6](#6-cài-đặt-và-khởi-chạy).
+Cả ba đều chạy được trong trình duyệt, không bắt buộc cài [app](#cài-frostflow-như-một-app). Dùng **Mobile đầy đủ** khi cần ghi lỗi QC cục bộ, đóng gói, bàn giao, xem báo cáo hoặc quản trị. Địa chỉ dành cho bản tự chạy trên máy nằm ở [mục 6](#6-cài-đặt-và-khởi-chạy).
 
 ---
 
