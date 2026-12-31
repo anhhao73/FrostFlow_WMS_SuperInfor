@@ -1,0 +1,71 @@
+# Builds the Android APK and Windows installer. A v* tag (or "Run workflow") also publishes a release.
+name: Build app
+on:
+  push:
+    branches: ['claude/**']
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, e.g. v1.0.0
+        required: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Build APK
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.jks" gradle -p android assembleRelease
+            cp android/app/build/outputs/apk/release/app-release.apk FrostFlow.apk
+          elif [ "${{ github.ref_type }}" = branch ] && [ "${{ github.event_name }}" = push ]; then
+            gradle -p android assembleDebug
+            cp android/app/build/outputs/apk/debug/app-debug.apk FrostFlow.apk
+          else
+            echo "::error::Add the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets before releasing."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: FrostFlow.apk }
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build installer
+        working-directory: desktop
+        run: npx --yes @tauri-apps/cli@2 build
+      - name: Rename installer
+        shell: bash
+        run: cp desktop/src-tauri/target/release/bundle/nsis/*-setup.exe FrostFlow-Setup.exe
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: FrostFlow-Setup.exe }
+
+  release:
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: >
+          gh release create "$TAG" FrostFlow.apk FrostFlow-Setup.exe
+          --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
+          --title "FrostFlow WMS $TAG" --generate-notes

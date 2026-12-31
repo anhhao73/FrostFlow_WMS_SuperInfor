@@ -1,0 +1,10 @@
+{
+  "productName": "FrostFlow WMS",
+  "version": "1.0.0",
+  "identifier": "vn.frostflow.wms",
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.png", "icons/icon.ico"]
+  }
+}

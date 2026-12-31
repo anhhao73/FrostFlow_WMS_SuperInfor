@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "vn.frostflow.wms",
+      "sha256_cert_fingerprints": [
+        "19:89:62:C3:1A:BF:92:4A:E1:4F:37:D6:3F:1F:36:25:F4:7A:D0:9D:04:48:FB:07:98:0A:D2:1A:73:5C:1B:98"
+      ]
+    }
+  }
+]

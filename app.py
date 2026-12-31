@@ -22,7 +22,7 @@ from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from starlette.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 import uvicorn
@@ -101,6 +101,11 @@ async def dashboard_page(request: Request) -> Response:
 async def mobile_staff_page(request: Request) -> HTMLResponse:
     _sync_base_url(request)
     return HTMLResponse((TEMPLATES_DIR / "mobile.html").read_text(encoding="utf-8"))
+
+
+async def asset_links(request: Request) -> FileResponse:
+    # Proves to Android that the APK and this site share an owner, so it opens without a URL bar.
+    return FileResponse(STATIC_DIR / "assetlinks.json")
 
 
 async def api_qr_svg(request: Request) -> Response:
@@ -1106,6 +1111,7 @@ routes = [
     Route("/mobile", dashboard_page),
     Route("/mobile/staff", mobile_staff_page),
     Route("/qr", qr_info_page),
+    Route("/.well-known/assetlinks.json", asset_links),
     Route("/api/qr-svg", api_qr_svg),
     Route("/api/login", api_login, methods=["POST"]),
     Route("/api/demo-login", api_demo_login, methods=["POST"]),

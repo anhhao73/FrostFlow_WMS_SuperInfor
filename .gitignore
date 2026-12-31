@@ -8,3 +8,10 @@ share_public.bat
 .env
 .env.*
 !.env.example
+
+# app build output
+android/.gradle/
+android/app/build/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+*.jks

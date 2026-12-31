@@ -19,6 +19,21 @@ FrostFlow WMS giúp nhóm kho theo dõi một lô hàng từ lúc dự kiến nh
 
 ---
 
+## Cài FrostFlow như một app
+
+App vẫn dùng chung server và dữ liệu với bản web nên **cần có mạng**. Lần mở đầu có thể chậm do server Render phải khởi động lại.
+
+| Thiết bị | Cách cài |
+|---|---|
+| Android | Tải `FrostFlow.apk` ở mục [Releases](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/releases/latest), mở file và cho phép cài từ nguồn này. Máy cần có Chrome. |
+| Windows | Tải `FrostFlow-Setup.exe` ở mục Releases rồi chạy. Nếu SmartScreen chặn (app chưa mua chữ ký số), chọn **More info → Run anyway**. |
+| iPhone / iPad | Mở web bằng Safari → **Chia sẻ → Thêm vào MH chính**. |
+| Mac / Linux | Mở web bằng Chrome hoặc Edge → **Cài đặt ứng dụng** trên thanh địa chỉ. |
+
+Phát hành bản mới: vào **Actions → Build app → Run workflow** và nhập tag (ví dụ `v1.0.0`). Chỉ cần phát hành lại khi đổi phần vỏ app; web cập nhật thì app tự thấy.
+
+---
+
 ## Mục lục
 
 1. [Tổng quan dự án](#1-tổng-quan-dự-án)
