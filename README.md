@@ -4,53 +4,83 @@
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)
 ![Starlette](https://img.shields.io/badge/Starlette-ASGI-0e7490)
 
-**Nhóm phát triển FrostFlow**
-
-Dự án học tập, dữ liệu mô phỏng
+Ứng dụng giúp người làm kho lạnh biết lô hàng đang ở đâu, nên cất vào ô nào và phải xuất lô nào trước. Dùng được trên web, Android và Windows. Đây là dự án học tập, mọi dữ liệu đều là mô phỏng.
 
 | Dùng thử trên web | Tải app Android | Tải app Windows |
 |:---:|:---:|:---:|
 | [**Mở FrostFlow**](https://cold-storage-app-rnop.onrender.com/) | [**FrostFlow.apk**](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/releases/latest/download/FrostFlow.apk) (khoảng 0,4 MB) | [**FrostFlow-Setup.exe**](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/releases/latest/download/FrostFlow-Setup.exe) (khoảng 1,9 MB) |
 
-Chưa biết cài thế nào? Xem [mục 5.2, hướng dẫn cài từng bước](#52-tải-và-cài-app).
+Xem [cách cài từng bước](#52-tải-và-cài-app) hoặc [bắt đầu dùng ngay](#bắt-đầu-nhanh).
 
 ![Màn hình tổng quan của FrostFlow WMS](docs/images/tong-quan.png)
 
 *Hình 1. Màn hình tổng quan với vai trò Quản lý kho: tổng tồn, trạng thái ba vùng nhiệt, việc cần xử lý và sơ đồ nhiệt.*
 
-## Tóm tắt
+## FrostFlow là gì?
 
-Kho lạnh thực phẩm phải giữ cùng lúc ba điều kiện: đúng nhiệt độ, không để các nhóm hàng kỵ nhau ở gần nhau và xuất lô sắp hết hạn trước. Khi phiếu nhận, tồn kho và đơn xuất được theo dõi rời rạc, người làm kho khó biết một lô đang ở đâu và đã qua những bước nào. Dự án này xây dựng FrostFlow WMS, một ứng dụng web mô phỏng trọn vòng đời của lô hàng: báo hàng về (ASN), đối chiếu, kiểm tra chất lượng (QC), cất vào ô kệ, kiểm kê, lấy hàng, đóng gói, bàn giao và xuất kho.
+Kho lạnh thực phẩm phải giữ cùng lúc ba điều kiện: đúng nhiệt độ, không để các nhóm hàng kỵ nhau ở gần nhau và xuất lô sắp hết hạn trước. FrostFlow WMS mô phỏng trọn vòng đời của một lô hàng, từ lúc báo hàng về đến khi xuất kho, và kiểm tra các điều kiện đó ngay tại từng thao tác.
 
-Phần lõi gồm hai quy tắc. Khi cất hàng, hệ thống **lọc** các ô vi phạm nhiệt độ, sức chứa, cách ly hoặc nhóm kỵ nhau, rồi **chấm điểm** các ô còn lại theo bốn tiêu chí có trọng số. Khi xuất hàng, hệ thống **phân bổ lô theo FEFO** (hết hạn trước, xuất trước) và chặn thao tác quét sai lô. Mỗi thao tác chính được kiểm tra quyền ở máy chủ theo 11 vai trò và ghi nhật ký.
+Bạn có thể dùng FrostFlow để:
 
-Trên bộ dữ liệu mẫu gồm 28 ô kệ, 16 lô và 11 mặt hàng, hệ thống cho ra gợi ý và phân bổ khớp với kết quả tính tay. Trên bốn mặt hàng có từ hai lô dùng được, FEFO chọn lô khác FIFO ở hai mặt hàng. Toàn bộ 79 ca kiểm thử Python và 32 bài kiểm thử giao diện đạt. Ứng dụng chạy trên trình duyệt và có bản cài cho Android, Windows. Dữ liệu hiện nằm trong bộ nhớ của máy chủ nên hệ thống chỉ phù hợp để học tập và trình diễn.
+- **Nhận hàng:** nhập phiếu báo hàng (ASN), đối chiếu lô và kiểm tra chất lượng.
+- **Cất hàng:** nhận gợi ý ô kệ đúng nhiệt độ, đủ chỗ và không cạnh nhóm hàng kỵ nhau.
+- **Theo dõi tồn kho:** tìm lô, xem sơ đồ nhiệt, cảnh báo cận hạn và kiểm kê.
+- **Xuất hàng:** lấy lô hết hạn sớm trước (FEFO), chặn quét sai lô, ký bàn giao.
+- **Quản lý:** phân việc theo 11 vai trò, truy vết thao tác, xuất báo cáo Excel và PDF.
 
-**Từ khóa:** quản lý kho lạnh, WMS, FEFO, gợi ý vị trí cất hàng, lây nhiễm chéo, truy vết lô, phân quyền theo vai trò.
+Dữ liệu hiện nằm trong bộ nhớ của máy chủ và mất khi máy chủ khởi động lại, nên FrostFlow chỉ phù hợp để học tập và trình diễn.
+
+## Bắt đầu nhanh
+
+1. Mở [FrostFlow trên web](https://cold-storage-app-rnop.onrender.com/). Không cần cài gì. Lần mở đầu có thể chậm vì máy chủ miễn phí tạm ngủ khi ít người dùng.
+2. Ở màn đăng nhập, bấm vai trò **Quản lý kho**. Không cần mật khẩu.
+3. Vào **Tồn kho**, tìm `LOT-` để hiện các lô, rồi ghi lại mã ô của một lô.
+4. Vào **Tổng quan**, bấm đúng ô đó trên sơ đồ nhiệt để xem lô và khối lượng trong ô.
+
+Bản web là bản dùng chung, nên hãy chỉ xem và đừng nhập dữ liệu thật. Muốn thử nhập, cất hay xuất hàng, hãy [chạy bản riêng trên máy](#phụ-lục-a-chạy-từ-mã-nguồn).
+
+**Bạn muốn làm gì?**
+
+| Việc cần làm | Chọn vai trò | Hướng dẫn |
+|---|---|---|
+| Nhập phiếu báo hàng từ Excel hoặc CSV | Nhân viên nhận hàng | [C.2](#c2-nhập-asn-từ-csv-hoặc-excel) |
+| Kiểm tra chất lượng hàng về | Nhân viên QC | [C.3](#c3-tiếp-nhận-và-qc) |
+| Tìm ô và cất hàng | Nhân viên cất hàng | [C.4](#c4-gợi-ý-và-xác-nhận-putaway) |
+| Tra tồn kho, xem cảnh báo | Quản lý kho | [C.5](#c5-theo-dõi-tồn-kho-và-cảnh-báo) |
+| Kiểm kê | Nhân viên kiểm kê | [C.6](#c6-kiểm-kê-điều-chuyển-và-hủy-hàng) |
+| Tạo đơn, bàn giao và xuất kho | Nhân viên xuất kho | [C.7](#c7-xuất-hàng) |
+| Xuất báo cáo, truy vết, in tem QR | Quản lý kho | [C.8](#c8-báo-cáo-và-tem-qr) |
 
 ## Mục lục
 
+**Cài đặt và sử dụng**
+
+- [Bắt đầu nhanh](#bắt-đầu-nhanh)
+- [Tải và cài app Android, Windows](#52-tải-và-cài-app)
+- [Hướng dẫn thao tác từng phần](#phụ-lục-c-hướng-dẫn-thao-tác)
+- [Tài khoản và dữ liệu mẫu](#phụ-lục-b-tài-khoản-và-dữ-liệu-mẫu)
+- [Chạy từ mã nguồn](#phụ-lục-a-chạy-từ-mã-nguồn)
+- [Khắc phục sự cố](#phụ-lục-h-khắc-phục-sự-cố)
+
+**Tìm hiểu dự án**
+
 1. [Giới thiệu](#1-giới-thiệu)
 2. [Cơ sở nghiệp vụ](#2-cơ-sở-nghiệp-vụ)
-3. [Phương pháp](#3-phương-pháp)
+3. [Cách hoạt động](#3-cách-hoạt-động)
 4. [Thiết kế hệ thống](#4-thiết-kế-hệ-thống)
-5. [Triển khai và cài đặt app](#5-triển-khai-và-cài-đặt-app)
-6. [Kết quả](#6-kết-quả)
-7. [Thảo luận](#7-thảo-luận)
-8. [Kết luận và hướng phát triển](#8-kết-luận-và-hướng-phát-triển)
+5. [Cách dùng và cài đặt app](#5-cách-dùng-và-cài-đặt-app)
+6. [FrostFlow trên dữ liệu mẫu](#6-frostflow-trên-dữ-liệu-mẫu)
+7. [Nhận xét và hạn chế](#7-nhận-xét-và-hạn-chế)
+8. [Hướng phát triển](#8-hướng-phát-triển)
 9. [Tài liệu tham khảo](#tài-liệu-tham-khảo)
 
-**Phụ lục**
+**Tra cứu**
 
-- [A. Chạy từ mã nguồn](#phụ-lục-a-chạy-từ-mã-nguồn)
-- [B. Tài khoản và dữ liệu mẫu](#phụ-lục-b-tài-khoản-và-dữ-liệu-mẫu)
-- [C. Hướng dẫn thao tác](#phụ-lục-c-hướng-dẫn-thao-tác)
-- [D. Chức năng theo phân hệ](#phụ-lục-d-chức-năng-theo-phân-hệ)
-- [E. Vai trò và quyền hạn](#phụ-lục-e-vai-trò-và-quyền-hạn)
-- [F. Các API](#phụ-lục-f-các-api)
-- [G. Tệp và thư viện](#phụ-lục-g-tệp-và-thư-viện)
-- [H. Khắc phục sự cố](#phụ-lục-h-khắc-phục-sự-cố)
-- [I. Tài liệu đi kèm](#phụ-lục-i-tài-liệu-đi-kèm)
+- [Chức năng theo phân hệ](#phụ-lục-d-chức-năng-theo-phân-hệ)
+- [Vai trò và quyền hạn](#phụ-lục-e-vai-trò-và-quyền-hạn)
+- [Các API](#phụ-lục-f-các-api)
+- [Tệp và thư viện](#phụ-lục-g-tệp-và-thư-viện)
+- [Tài liệu đi kèm](#phụ-lục-i-tài-liệu-đi-kèm)
 
 ---
 
@@ -79,31 +109,15 @@ Dự án tập trung vào bốn câu hỏi mà người làm kho cần trả l�
 
 FrostFlow là **ứng dụng mô phỏng nghiệp vụ**. Hệ thống không kết nối cảm biến, thiết bị lạnh, email hay SMS thật, và chưa phải phần mềm vận hành kho thương mại. Đối tượng phù hợp là người học về WMS, nhóm phát triển cần ứng dụng mẫu và người cần trình diễn quy trình kho lạnh.
 
-### 1.4 Đóng góp chính
+### 1.4 Điểm nổi bật
 
-| Đóng góp | Trình bày ở |
+| Điểm nổi bật | Xem ở |
 |---|---|
 | Quy trình nhập, xuất có trạng thái và điểm chặn rõ ràng | [Mục 3.1](#31-vòng-đời-của-một-lô-hàng) |
 | Quy tắc lọc rồi chấm điểm để gợi ý ô cất | [Mục 3.3](#33-gợi-ý-vị-trí-cất-hàng) |
 | Phân bổ FEFO có trừ phần đã giữ cho đơn khác | [Mục 3.4](#34-phân-bổ-lô-theo-fefo) |
-| Ứng dụng chạy thật trên web, Android và Windows | [Mục 5](#5-triển-khai-và-cài-đặt-app) |
-| Kết quả trên dữ liệu mẫu, có thể chạy lại | [Mục 6](#6-kết-quả) |
-
-### 1.5 Yêu cầu và cách nêu dẫn chứng
-
-Bản đặc tả của nhóm có 74 yêu cầu: 53 yêu cầu chức năng (FR) và 21 yêu cầu phi chức năng (NFR).
-
-| Phân hệ | FR | NFR |
-|---|---:|---:|
-| Nhập hàng | 13 | 6 |
-| Tồn kho | 14 | 3 |
-| Xuất hàng | 9 | 3 |
-| Quản trị và phân tích | 17 | 9 |
-| **Tổng** | **53** | **21** |
-
-Nguồn: [bảng FR/NFR](<Bảng phân công Task - FR_NFR.pdf>) và [nhật ký nghiệm thu](README_FEEDBACK.md). Không phải yêu cầu nào cũng đã được nghiệm thu đầy đủ; nhật ký ghi lại phần còn thiếu ở từng thời điểm kiểm tra.
-
-Trong bài, quy tắc được dẫn tới đúng đoạn mã nguồn, số liệu lấy từ lần chạy ngày 02/01/2027, còn nhận định từ bên ngoài có số trích dẫn.
+| Ứng dụng chạy thật trên web, Android và Windows | [Mục 5](#5-cách-dùng-và-cài-đặt-app) |
+| Kết quả trên dữ liệu mẫu, có thể chạy lại | [Mục 6](#6-frostflow-trên-dữ-liệu-mẫu) |
 
 ---
 
@@ -159,7 +173,7 @@ Bộ nguyên tắc vệ sinh thực phẩm CXC 1-1969 của Codex nêu việc ng
 
 ---
 
-## 3. Phương pháp
+## 3. Cách hoạt động
 
 ### 3.1 Vòng đời của một lô hàng
 
@@ -408,7 +422,7 @@ Nguyên tắc là tách người thực hiện và người duyệt. Ví dụ ch
 
 ---
 
-## 5. Triển khai và cài đặt app
+## 5. Cách dùng và cài đặt app
 
 ### 5.1 Ba cách dùng FrostFlow
 
@@ -499,7 +513,7 @@ Người phát hành bản mới vào **Actions → Build app → Run workflow**
 
 ---
 
-## 6. Kết quả
+## 6. FrostFlow trên dữ liệu mẫu
 
 Số liệu trong mục này lấy từ dữ liệu mẫu, chạy ngày 02/01/2027 (giờ Việt Nam). Mã lô đổi theo tháng khởi động máy chủ, nên bạn có thể thấy `LOT-2702-...` vào tháng sau.
 
@@ -687,7 +701,7 @@ PY
 
 ---
 
-## 7. Thảo luận
+## 7. Nhận xét và hạn chế
 
 ### 7.1 Nhận xét
 
@@ -711,9 +725,7 @@ Với FEFO, kiểm tra ở cả ba bước phân bổ, lấy hàng và chốt xu
 
 ---
 
-## 8. Kết luận và hướng phát triển
-
-FrostFlow WMS cho thấy có thể gom quy trình kho lạnh vào một chuỗi có trạng thái, trong đó điều kiện nhiệt độ, nhóm kỵ nhau và hạn dùng được kiểm tra ngay tại thao tác. Trên dữ liệu mẫu, gợi ý ô cất khớp phép tính tay và FEFO chọn đúng lô hết hạn sớm nhất.
+## 8. Hướng phát triển
 
 Các bước phát triển tiếp theo, theo thứ tự ưu tiên:
 
@@ -871,14 +883,6 @@ Mỗi lần chạy, ứng dụng nạp bộ dữ liệu minh họa gồm danh m�
 | `LOT-2701-16` | Gia vị chế biến đóng hũ | `C2-T2-01` | 550 | 21/08/2026 | 20/08/2027 |
 
 Dữ liệu được dựng bởi [`_seed_all`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L420-L564). Tên nhà cung cấp và khách hàng trong dữ liệu mẫu chỉ dùng để minh họa, không thể hiện quan hệ hợp tác thật.
-
-### B.3 Thử nhanh trong một phút
-
-1. Mở [web](https://cold-storage-app-rnop.onrender.com/), chọn **Quản lý kho**.
-2. Vào **Tồn kho**, tìm `LOT-` để hiện các lô, rồi ghi lại mã ô của một lô.
-3. Vào **Tổng quan**, bấm đúng ô đó trên sơ đồ nhiệt để đối chiếu lô và khối lượng.
-
-Hãy chỉ xem trên bản công khai. Muốn thử thao tác ghi dữ liệu, dùng bản chạy riêng theo phụ lục A.
 
 ---
 
