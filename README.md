@@ -242,7 +242,7 @@ flowchart TB
 Điểm của mỗi ô hợp lệ:
 
 $$
-S = 0{,}40\,S_{\text{tải}} + 0{,}25\,S_{\text{cửa}} + 0{,}20\,S_{\text{tầng}} + 0{,}15\,S_{\text{nhóm}}
+S = 0{,}40 S_{\text{tải}} + 0{,}25 S_{\text{cửa}} + 0{,}20 S_{\text{tầng}} + 0{,}15 S_{\text{nhóm}}
 $$
 
 **Bảng 3. Cách tính từng tiêu chí**
@@ -713,6 +713,10 @@ Nếu cần **tự dựng một bản riêng**, kết nối repository với Ren
 
 ### B.1 Tài khoản mẫu
 
+![Màn đăng nhập với các tài khoản demo](docs/images/dang-nhap.png)
+
+*Hình B.1. Màn đăng nhập. Bấm một vai trò để vào thẳng tài khoản demo.*
+
 Các tài khoản demo dùng chung mật khẩu được cấu hình trên máy chủ. Mật khẩu không hiển thị trên trang và không có trong mã nguồn; hỏi người quản lý bản demo nếu cần đăng nhập bằng cách nhập tay.
 
 | Tên đăng nhập | Chức danh | Tên hiển thị |
@@ -774,6 +778,10 @@ Trên bản riêng, chọn **NV nhận hàng → Nhập hàng → Import ASN (.c
 
 ### C.3 Tiếp nhận và QC
 
+![Hộp kiểm tra QC](docs/images/kiem-tra-qc.png)
+
+*Hình C.1. Nhân viên QC ghi nhiệt độ lõi, tình trạng bao bì và phạm vi lỗi.*
+
 - Chọn ASN đang chờ nhận.
 - Nhập hoặc quét mã ASN/mã lô, rồi tự nhập khối lượng đã cân, lớn hơn 0. Ô khối lượng ban đầu để trống; nút chọn lô chỉ điền mã, không lấy số dự kiến làm số thực nhận. Khi online, phím Enter hoặc chuyển khỏi ô sau khi nhập mã hợp lệ ghi mốc đọc mã đầu tiên, nhưng không xác nhận phiếu; sau khi cân và nhập, bấm nút đối chiếu. Cả màn đầy đủ và màn thao tác nhanh đều nhận số lẻ như `0,5` hoặc `0.5` kg; để trống, nhập 0 hoặc số âm thì phải nhập lại ở ô khối lượng.
 - Mã hàng không khớp sẽ bị từ chối; chênh lệch khối lượng được ghi nhận để kiểm tra.
@@ -811,6 +819,10 @@ Trọng số mặc định của thuật toán gợi ý là cân bằng tải 40
 - Chỉ lập đề nghị hủy cho lô đã hết hạn hoặc bị cách ly. Việc duyệt hủy do quản lý/Admin thực hiện.
 
 ### C.7 Xuất hàng
+
+![Ký bàn giao](docs/images/ky-ban-giao.png)
+
+*Hình C.2. Khi khối lượng khớp đơn, ô chữ ký của tài xế mới hiện ra.*
 
 - Tạo đơn bằng khách hàng, SKU và khối lượng cần giao. Khối lượng phải lớn hơn 0 và chính xác đến 0,1 kg; có thể nhập `0,5` hoặc `0.5` trong ô **Khối lượng đặt (kg)** trên máy tính và giao diện mobile đầy đủ. Nếu số không hợp lệ, sửa ngay tại ô trước khi tạo đơn.
 - Hệ thống phân bổ một hoặc nhiều lô theo FEFO, loại các lô không đủ điều kiện. **Khả dụng** là số kg đủ điều kiện cho đơn mới sau khi trừ phần đã giữ cho đơn khác. Tổng tồn và diện tích chiếm kệ vẫn phản ánh lượng hàng thực tế; chỉ số tồn an toàn tính hàng đủ điều kiện nhưng chưa trừ phần đã giữ, cho đến khi thực sự xuất. Lô còn hiệu lực hết ngày HSD theo giờ Việt Nam. Khi đã qua ngày đó, hệ thống không phân bổ, xác nhận lấy hoặc chốt xuất lô đó, kể cả khi lượt quét cập nhật trạng thái chưa chạy. Nếu đơn cũ bị chặn, báo Quản lý kho để xử lý; hệ thống không tự đổi lô hay xóa biên bản đã ký.
