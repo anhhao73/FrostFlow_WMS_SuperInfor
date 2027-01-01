@@ -129,7 +129,7 @@ Trong bảng: I = nhóm nhập; V = nhóm tồn; O = nhóm xuất/tài xế; M =
 | **D7** Nhật ký thao tác | `audit_logs` (`AuditEntry`) | Ghi thời gian, tác nhân, phân hệ, hành động và mã đối tượng; đọc khi truy vết. |
 | **D8** Nhiệt độ và cảnh báo | `temp_history`, `acknowledged_alerts`, `operation_samples` | Lưu mẫu nhiệt và thời gian thao tác; một số cảnh báo/điểm nghẽn được **tính từ trạng thái hiện tại** chứ không lưu thành hàng riêng. |
 
-Các ID D1–D8 chỉ là **kho dữ liệu logic**. Bản web không kết nối cơ sở dữ liệu, cảm biến thật hay dịch vụ gửi Email/SMS. Giao diện nhận mã qua ô nhập, có thể dùng máy quét kiểu bàn phím; chưa tích hợp camera hoặc xác minh thiết bị thật. Dữ liệu hoạt động của bản demo ở RAM; khởi động lại sẽ nạp lại dữ liệu mẫu. Chế độ ngoại tuyến trên màn nhân viên chỉ xếp hàng một số lượt quét nhận hàng trong trình duyệt, không đồng bộ toàn bộ kho.
+Các ID D1–D8 chỉ là **kho dữ liệu logic**. Bản web không kết nối cơ sở dữ liệu, cảm biến thật hay dịch vụ gửi Email/SMS. Bước nhận hàng đọc mã bằng camera hoặc ô nhập; các bước khác dùng ô nhập, kể cả với máy quét kiểu bàn phím. Dữ liệu hoạt động của bản demo ở RAM; khởi động lại sẽ nạp lại dữ liệu mẫu. Chế độ ngoại tuyến trên màn nhân viên chỉ xếp hàng một số lượt quét nhận hàng trong trình duyệt, không đồng bộ toàn bộ kho.
 
 ## 3. Luồng nhập hàng — ASN → đối chiếu → QC → cất → tồn
 

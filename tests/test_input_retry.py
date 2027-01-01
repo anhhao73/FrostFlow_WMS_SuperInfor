@@ -44,7 +44,7 @@ class InputRetryTest(unittest.TestCase):
 
     def test_transfer_rejects_bad_bins_then_moves_stock_once(self):
         s = self.s
-        lot = next(lot for lot in s.lots.values() if lot.lot_code == "LOT-2612-01")
+        lot = next(lot for lot in s.lots.values() if lot.lot_code.endswith("-01"))
         source, weight = lot.bin_id, lot.weight_kg
         dest = next(b["id"] for b in s.filter_valid_bins(lot.sku_code, weight, lot.volume_m3)["valid_bins"] if b["id"] != source)
         order = s.create_internal_transfer(self.roles["manager"], lot.id, dest)
