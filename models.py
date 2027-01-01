@@ -80,6 +80,14 @@ ROLE_LABELS = {
 }
 
 
+def abc_class_for(outbound_freq: int) -> str:
+    """FR-INV-05: more frequent shipments are counted more often."""
+    return "A" if outbound_freq >= 30 else "B" if outbound_freq >= 10 else "C"
+
+
+ABC_COUNT_INTERVAL_DAYS = {"A": 1, "B": 3, "C": 7}
+
+
 # ---------------------------------------------------------------------------
 # Data Models (D1 - D8)
 # ---------------------------------------------------------------------------
@@ -278,7 +286,7 @@ class TransferOrder:
     created_at: str = ""
 
 
-@dataclass
+@dataclass(frozen=True)
 class AuditEntry:
     id: str
     timestamp: str
@@ -289,6 +297,11 @@ class AuditEntry:
     action: str
     target_id: str
     detail: str
+    prev_hash: str = ""
+
+    @property
+    def hash(self) -> str:
+        return hashlib.sha256(repr(tuple(asdict(self).values())).encode("utf-8")).hexdigest()
 
 
 @dataclass
@@ -362,6 +375,7 @@ class FrostFlowStore:
         self.transfers: Dict[str, TransferOrder] = {}
         # D7
         self.audit_logs: List[AuditEntry] = []
+        self.audit_head: str = ""
         # D8
         self.temp_history: List[TempRecord] = []
         self.qc_temp_failures: List[Tuple[datetime, Tuple[str, ...]]] = []
@@ -388,7 +402,7 @@ class FrostFlowStore:
             {"month": _prev_month(3), "expired": 1, "temp_damage": 2},
             {"month": _prev_month(2), "expired": 3, "temp_damage": 0},
             {"month": _prev_month(1), "expired": 1, "temp_damage": 1},
-            {"month": _prev_month(0), "expired": 2, "temp_damage": 1},
+            {"month": _prev_month(0), "expired": 0, "temp_damage": 0},
         ]
 
         self._seed_all()
@@ -411,8 +425,24 @@ class FrostFlowStore:
                 action=action,
                 target_id=target_id,
                 detail=detail,
+                prev_hash=self.audit_logs[0].hash if self.audit_logs else "",
             )
             self.audit_logs.insert(0, entry)
+            self.audit_head = entry.hash
+
+    def audit_chain_ok(self) -> bool:
+        """NFR-INV-03: editing, removing or reordering any entry breaks the chain."""
+        with self._global_lock:
+            expected = self.audit_head
+            for entry in self.audit_logs:
+                if entry.hash != expected:
+                    return False
+                expected = entry.prev_hash
+            return expected == ""
+
+    def _rollback_audit(self, length: int) -> None:
+        del self.audit_logs[:len(self.audit_logs) - length]
+        self.audit_head = self.audit_logs[0].hash if self.audit_logs else ""
 
     # -----------------------------------------------------------------------
     # Seed Realistic Cold-Storage Data
@@ -457,7 +487,7 @@ class FrostFlowStore:
         # 3. Zones & Bins (D5) - 3 Vùng nhiệt: A (2 dãy), B (3 dãy), C (2 dãy)
         zones = [
             Zone("A", "Khu A — Đông lạnh", "dong_lanh", "FROZEN FOODS, SEAFOOD, thịt đông (-25°C ~ -18°C)", -21.0, -25.0, -18.0, -20.4),
-            Zone("B", "Khu B — Lạnh", "lanh", "DAIRY, DELI, EGGS, thịt tươi (0°C ~ 4°C)", 2.0, 0.0, 4.0, 2.0),
+            Zone("B", "Khu B — Lạnh", "lanh", "DAIRY, DELI, EGGS (0°C ~ 4°C)", 2.0, 0.0, 4.0, 2.0),
             Zone("C", "Khu C — Mát", "mat", "PRODUCE — Rau củ quả (8°C ~ 12°C)", 10.0, 8.0, 12.0, 9.6),
         ]
         today = warehouse_now().date()
@@ -478,7 +508,7 @@ class FrostFlowStore:
                 for lvl in (1, 2):
                     for c in (1, 2):
                         bid = f"{z.id}{r}-T{lvl}-0{c}"
-                        unconfigured = (bid == "C2-T2-02")
+                        unconfigured = (bid == "C2-T2-01")
                         max_w = 0.0 if unconfigured else 2500.0
                         max_v = 0.0 if unconfigured else 12.0
                         temp_val = z.current_temp
@@ -507,7 +537,7 @@ class FrostFlowStore:
 
         # 4. Seed Lots (D2) — Phân bổ đúng dãy tránh lây nhiễm chéo (ngày tháng tính động theo hiện tại)
         seed_lots = [
-            # Khu A: Dãy A1 (thịt & hải sản sống đông), Dãy A2 (đông lạnh đóng gói + A2-T2-02 Cách ly)
+            # Khu A: thịt & hải sản sống đông, A2-T2-02 Cách ly
             InventoryLot("L01", f"LOT-{ym}-01", "SKU-BO-01", "A1-T1-01", 1250, 6.2, 5, _d(-108), _d(24), "MeatMaster VN"),
             InventoryLot("L02", f"LOT-{ym}-02", "SKU-TOM-09", "A1-T1-01", 650, 3.0, 3, _d(-21), _d(3), "MinhPhu Seafood"),
             InventoryLot("L03", f"LOT-{ym}-03", "SKU-CA-10", "A1-T1-02", 1450, 6.6, 6, _d(-25), _d(50), "NordicFish"),
@@ -515,9 +545,10 @@ class FrostFlowStore:
             InventoryLot("L05", f"LOT-{ym}-05", "SKU-HEO-02", "A2-T1-01", 1800, 8.4, 7, _d(-8), _d(55), "GlobalFood Co"),
             InventoryLot("L06", f"LOT-{ym}-06", "SKU-GA-03", "A2-T2-02", 400, 2.0, 2, _d(-8), _d(60), "AgriCold Ltd"),
 
-            # Khu B: Dãy B1 (thịt tươi/sống), Dãy B2 (sữa & trứng), Dãy B3 (đồ ăn liền DELI)
-            InventoryLot("L07", f"LOT-{ym}-07", "SKU-HEO-02", "B1-T1-01", 2280, 10.6, 9, _d(-6), _d(9), "GlobalFood Co"),
-            InventoryLot("L08", f"LOT-{ym}-08", "SKU-GA-03", "B1-T1-02", 1550, 7.2, 6, _d(-7), _d(14), "AgriCold Ltd"),
+            InventoryLot("L07", f"LOT-{ym}-07", "SKU-HEO-02", "A1-T2-02", 2280, 10.6, 9, _d(-6), _d(9), "GlobalFood Co"),
+            InventoryLot("L08", f"LOT-{ym}-08", "SKU-GA-03", "A2-T1-02", 1550, 7.2, 6, _d(-7), _d(14), "AgriCold Ltd"),
+
+            # Khu B: Dãy B1 trống, Dãy B2 (sữa & trứng), Dãy B3 (đồ ăn liền DELI)
             InventoryLot("L09", f"LOT-{ym}-09", "SKU-SUA-05", "B2-T1-01", 2150, 9.8, 8, _d(-14), _d(6), "Vinamilk Cold"),
             InventoryLot("L10", f"LOT-{ym}-10", "SKU-PHOMAI-06", "B2-T1-02", 850, 3.8, 3, _d(-16), _d(-2), "DairyCool"),
             InventoryLot("L11", f"LOT-{ym}-11", "SKU-CHIN-04", "B3-T1-01", 1850, 8.6, 7, _d(-16), _d(40), "CP Foods"),
@@ -527,7 +558,7 @@ class FrostFlowStore:
             InventoryLot("L13", f"LOT-{ym}-13", "SKU-RAU-07", "C1-T1-01", 1400, 7.4, 6, _d(-4), _d(3), "DalatFarm"),
             InventoryLot("L14", f"LOT-{ym}-14", "SKU-TAO-08", "C1-T1-02", 1100, 5.2, 4, _d(-16), _d(29), "FruitImport"),
             InventoryLot("L15", f"LOT-{ym}-15", "SKU-RAU-07", "C2-T1-01", 1650, 8.0, 6, _d(-3), _d(5), "DalatFarm"),
-            InventoryLot("L16", f"LOT-{ym}-16", "SKU-MAM-11", "C2-T2-01", 550, 2.4, 2, _d(-134), _d(230), "VietSpice"),
+            InventoryLot("L16", f"LOT-{ym}-16", "SKU-MAM-11", "C2-T2-02", 550, 2.4, 2, _d(-134), _d(230), "VietSpice"),
         ]
         for lot in seed_lots:
             self.lots[lot.id] = lot
@@ -983,9 +1014,18 @@ class FrostFlowStore:
         if temp_ok and defect_scope == "cuc_bo" and 0 < defect_weight_kg < total_rec:
             asn.defect_scope = "cuc_bo"
             asn.defect_weight_kg = defect_weight_kg
+            failed_volume = round(asn.pallet_volume_m3 * defect_weight_kg / total_rec, 6)
+            failed = replace(
+                asn, id=f"{asn.id}-LOI", lot_code=f"{asn.lot_code}-LOI", status="quarantined",
+                expected_weight_kg=defect_weight_kg, received_weight_kg=defect_weight_kg,
+                pallet_volume_m3=failed_volume, pallet_dimensions_cm=None, defect_note=defect_note,
+            )
+            asn.pallet_volume_m3 = round(asn.pallet_volume_m3 - failed_volume, 6)
             asn.received_weight_kg = round(total_rec - defect_weight_kg, 1)
             asn.status = "qc_passed"  # passing portion continues to Putaway
             asn.defect_note = f"{defect_note} (Tách {defect_weight_kg}kg lỗi cách ly, giữ {asn.received_weight_kg}kg đạt)"
+            self.asns[failed.id] = failed
+            self.log_audit(user, "Inbound", "Cách ly lô không đạt QC (FR-IN-08)", failed.lot_code, f"Tách {defect_weight_kg}kg từ {asn.lot_code}")
             self.log_audit(user, "Inbound", "QC Lỗi cục bộ & Tách lô (FR-IN-07)", asn.lot_code, asn.defect_note)
             return {"status": "partial_passed", "asn": asdict(asn)}
         else:
@@ -1048,6 +1088,9 @@ class FrostFlowStore:
                 continue
             # Check temp zone compatibility: zone range overlaps/fits SKU range
             if not (sku.temp_min <= z.temp_min <= z.temp_max <= sku.temp_max):
+                continue
+            if not z.temp_min <= z.current_temp <= z.temp_max:
+                rejected_reasons.append(f"{bid}: Khu đang lệch nhiệt ({z.current_temp}°C)")
                 continue
 
             m = self.get_bin_metrics(bid)
@@ -1283,6 +1326,8 @@ class FrostFlowStore:
                 asn.req_temp_min <= z.temp_min <= z.current_temp <= z.temp_max <= asn.req_temp_max
             ):
                 raise ValueError("Khu thay thế không phù hợp vùng nhiệt của lô.")
+            if not z.temp_min <= z.current_temp <= z.temp_max:
+                raise ValueError(f"Khu {z.id} đang lệch nhiệt ({z.current_temp}°C), chưa thể cất hàng.")
 
             # Re-check full FR-IN-09 / FR-IN-12 constraints at confirmation time
             if b.status == "quarantine":
@@ -1432,6 +1477,10 @@ class FrostFlowStore:
             raise ValueError("Shelf life và ngưỡng cận date phải > 0 và ngưỡng cận date ≤ shelf life.")
         if safety <= 0:
             raise ValueError("Ngưỡng Safety Stock phải > 0 (FR-INV-02).")
+        current = self.skus.get(code)
+        freq = int(data.get("outbound_freq", current.outbound_freq if current else 15))
+        if freq < 0:
+            raise ValueError("Tần suất xuất không được âm.")
 
         sku = SKU(
             sku_code=code,
@@ -1443,14 +1492,20 @@ class FrostFlowStore:
             shelf_life_days=shelf,
             near_expiry_days=near_exp,
             safety_stock_kg=safety,
-            abc_class=data.get("abc_class", "B"),
-            outbound_freq=int(data.get("outbound_freq", 15)),
+            abc_class=abc_class_for(freq),
+            outbound_freq=freq,
             active=bool(data.get("active", True)),
         )
         self.skus[code] = sku
         # Update incompatibility matrix if provided (FR-MIS-03)
         if "incompatible_groups" in data and isinstance(data["incompatible_groups"], list) and user and user.role in {"admin", "manager"}:
-            self.incompatibility_matrix[sku.food_group] = set(data["incompatible_groups"])
+            conflicts = set(data["incompatible_groups"]) - {sku.food_group}
+            self.incompatibility_matrix[sku.food_group] = conflicts
+            # "Không xếp cạnh nhau" holds both ways, whichever lot arrives second.
+            for group in self.food_groups:
+                if group != sku.food_group:
+                    others = self.incompatibility_matrix.setdefault(group, set())
+                    (others.add if group in conflicts else others.discard)(sku.food_group)
         self.log_audit(user, "MasterData", "Lưu SKU & Thuộc tính (FR-INV-01/02/FR-MIS-03)", code, f"{sku.name} | Nhóm {sku.food_group} | Safety {safety}kg")
         return asdict(sku)
 
@@ -1537,6 +1592,9 @@ class FrostFlowStore:
                 lt.status = new_st
                 changed += 1
         if log_it:
+            for lt in self.lots.values():
+                if lt.status == "expired" and lt.weight_kg > 0 and not any(d.lot_id == lt.id for d in self.disposals.values()):
+                    self._draft_disposal(None, lt, "Quá hạn sử dụng", "")
             self.log_audit(user, "Inventory", "Quét hạn sử dụng (FR-INV-03)", "ALL_LOTS", f"Đã quét {len(self.lots)} lô, cập nhật {changed} lô")
         return {"scanned": len(self.lots), "changed": changed}
 
@@ -1677,7 +1735,16 @@ class FrostFlowStore:
                 lt for lt in self.lots.values()
                 if lt.status not in {"disposed", "inactive"} and lt.weight_kg > 0 and lt.id not in existing_lots
             ]
-            candidates.sort(key=lambda lt: abc_rank.get(self.skus[lt.sku_code].abc_class if lt.sku_code in self.skus else "C", 2))
+            now = warehouse_now()
+
+            def due(lt: InventoryLot) -> Tuple[float, int]:
+                abc = self.skus[lt.sku_code].abc_class if lt.sku_code in self.skus else "C"
+                if not lt.last_counted_at:
+                    return -math.inf, abc_rank[abc]
+                elapsed = now - self._warehouse_timestamp(lt.last_counted_at)
+                return -(elapsed.total_seconds() / 86400 / ABC_COUNT_INTERVAL_DAYS[abc]), abc_rank[abc]
+
+            candidates.sort(key=due)
             created = []
             for lt in candidates[:limit]:
                 abc = self.skus[lt.sku_code].abc_class if lt.sku_code in self.skus else "B"
@@ -1759,6 +1826,7 @@ class FrostFlowStore:
                 ):
                     raise ValueError("Lô hàng không còn khớp vị trí hoặc số lượng lúc lập phiếu. Hãy từ chối phiếu này và kiểm kê lại.")
                 self.apply_inventory_change(user, "ADJUST", lot, t.actual_weight_kg, f"Duyệt điều chỉnh kiểm kê {t.id}")
+                lot.last_counted_at = warehouse_now().strftime("%Y-%m-%d %H:%M")
                 t.status = "approved"
             else:
                 t.status = "rejected"
@@ -1768,9 +1836,15 @@ class FrostFlowStore:
     def create_disposal(self, user: Optional[UserAccount], lot_id: str, reason: str, witnesses: str) -> dict:
         """FR-INV-14: Create disposal request for expired or quarantined lots."""
         self.require_roles(user, {"admin", "manager"})
-        lot = self.lots.get(lot_id)
-        if not lot or lot.status not in {"expired", "quarantined"}:
-            raise ValueError("Chỉ được lập phiếu hủy cho lô ở trạng thái 'Hết hạn' hoặc 'Cách ly' (FR-INV-14).")
+        with self._global_lock:
+            lot = self.lots.get(lot_id)
+            if not lot or lot.status not in {"expired", "quarantined"}:
+                raise ValueError("Chỉ được lập phiếu hủy cho lô ở trạng thái 'Hết hạn' hoặc 'Cách ly' (FR-INV-14).")
+            if any(d.lot_id == lot_id and d.status == "pending" for d in self.disposals.values()):
+                raise ValueError("Lô đã có phiếu hủy chờ duyệt (FR-INV-14).")
+            return self._draft_disposal(user, lot, reason, witnesses)
+
+    def _draft_disposal(self, user: Optional[UserAccount], lot: InventoryLot, reason: str, witnesses: str) -> dict:
         req = DisposalRequest(
             id=f"DSP-{uuid.uuid4().hex[:5].upper()}",
             lot_id=lot.id,
@@ -1791,30 +1865,38 @@ class FrostFlowStore:
 
     def approve_disposal(self, user: Optional[UserAccount], disposal_id: str, approve: bool) -> dict:
         self.require_roles(user, {"admin", "manager"})
-        req = self.disposals.get(disposal_id)
-        if not req or req.status != "pending":
-            raise ValueError("Phiếu hủy không ở trạng thái chờ duyệt.")
-        if approve:
+        with self._global_lock:
+            req = self.disposals.get(disposal_id)
+            if not req or req.status != "pending":
+                raise ValueError("Phiếu hủy không ở trạng thái chờ duyệt.")
+            if not approve:
+                req.status = "rejected"
+                self.log_audit(user, "Inventory", "Từ chối tiêu hủy", req.lot_code, "Giữ nguyên trạng thái lô")
+                return asdict(req)
             lot = self.lots.get(req.lot_id)
-            if lot:
-                lot.status = "disposed"
-                lot.weight_kg = 0.0
-                lot.volume_m3 = 0.0
-                lot.pallets = 0
-                self._refresh_all_bin_statuses()
+            if not lot or lot.status not in {"expired", "quarantined"}:
+                raise ValueError("Lô không còn ở trạng thái 'Hết hạn' hoặc 'Cách ly', không thể duyệt hủy (FR-INV-14).")
+            cause = "temp_damage" if "nhiệt" in req.reason.lower() else "expired" if lot.status == "expired" or "hạn" in req.reason.lower() else ""
+            req.weight_kg = lot.weight_kg
+            lot.status = "disposed"
+            lot.weight_kg = 0.0
+            lot.volume_m3 = 0.0
+            lot.pallets = 0
+            self._refresh_all_bin_statuses()
             req.status = "approved"
             req.approved_by = user.full_name
-            # Update monthly disposal stats (FR-MIS-12)
-            cur_m = self.monthly_disposal_history[-1]
-            if "nhiệt" in req.reason.lower():
-                cur_m["temp_damage"] += 1
-            else:
-                cur_m["expired"] += 1
+            month = self._current_disposal_month()
+            if cause:
+                month[cause] += 1
             self.log_audit(user, "Inventory", "Phê duyệt tiêu hủy hàng (FR-INV-14)", req.lot_code, f"Giải phóng ô {req.bin_id}, trừ {req.weight_kg}kg")
-        else:
-            req.status = "rejected"
-            self.log_audit(user, "Inventory", "Từ chối tiêu hủy", req.lot_code, "Giữ lô ở trạng thái cách ly")
-        return asdict(req)
+            return asdict(req)
+
+    def _current_disposal_month(self) -> Dict[str, Any]:
+        """FR-MIS-12: a server that runs past month end starts a new column."""
+        label = warehouse_now().strftime("%Y-%m")
+        if self.monthly_disposal_history[-1]["month"] != label:
+            self.monthly_disposal_history.append({"month": label, "expired": 0, "temp_damage": 0})
+        return self.monthly_disposal_history[-1]
 
     # -----------------------------------------------------------------------
     # OUTBOUND MODULE (FR-OUT-01 .. FR-OUT-09 & FR-INV-07)
@@ -1960,16 +2042,21 @@ class FrostFlowStore:
             if criteria == "sku" and len({o.sku_code for o in valid_orders}) > 1:
                 raise ValueError("Gom Wave theo tiêu chí SKU yêu cầu các đơn phải cùng mã SKU (FR-OUT-03).")
 
+            if criteria not in {"sku", "zone"}:
+                raise ValueError("Tiêu chí gom Wave không hợp lệ (FR-OUT-03).")
+
             pending = [(o, o.assigned_lots, o.status, o.fefo_assigned_at) for o in valid_orders if o.status == "pending"]
             audit_length = len(self.audit_logs)
             try:
                 for o, _, _, _ in pending:
                     self.assign_fefo(user, o.id)
+                if criteria == "zone" and len({ln["zone_id"] for o in valid_orders for ln in o.assigned_lots}) > 1:
+                    raise ValueError("Gom Wave theo khu yêu cầu mọi lô cần lấy nằm trong cùng một khu (FR-OUT-03).")
             except Exception:
                 for o, old_lots, old_status, old_assigned_at in pending:
                     o.assigned_lots, o.status = old_lots, old_status
                     o.fefo_assigned_at = old_assigned_at
-                del self.audit_logs[:len(self.audit_logs) - audit_length]
+                self._rollback_audit(audit_length)
                 raise
 
             wave_id = f"WAVE-{uuid.uuid4().hex[:4].upper()}"
@@ -2150,9 +2237,13 @@ class FrostFlowStore:
             for bin_id, status in previous_bins.items():
                 self.bins[bin_id].status = status
             self.acknowledged_alerts.update(previous_overload_acks)
-            del self.audit_logs[:len(self.audit_logs) - previous_audit_length]
+            self._rollback_audit(previous_audit_length)
             raise
 
+        # shortcut: counts up from the configured monthly rate, reset it in the SKU form when demand drops
+        sku = self.skus[order.sku_code]
+        sku.outbound_freq += 1
+        sku.abc_class = abc_class_for(sku.outbound_freq)
         order.status = "shipped"
         order.shipped_at = warehouse_now().strftime("%Y-%m-%d %H:%M")
         order.notified_customer = True
@@ -2299,68 +2390,38 @@ class FrostFlowStore:
 
         for z_id, z in self.zones.items():
             z_bins = [m for m in all_m if m["zone_id"] == z_id and m["configured"] and m["status"] != "quarantine"]
-            over = [m for m in z_bins if m["fill_pct"] >= 80]
-            under = sorted([m for m in z_bins if m["fill_pct"] < 55], key=lambda x: x["fill_pct"])
-            for src in over:
-                if not under or not src["lots"]:
+            for src in z_bins:
+                if not src["lots"]:
                     continue
-                for lt in src["lots"]:
-                    sku = self.skus[lt["sku_code"]]
-                    for tgt in under:
-                        if tgt["id"] == src["id"]:
-                            continue
-                        if tgt["used_weight_kg"] + lt["weight_kg"] <= tgt["max_weight_kg"] and tgt["used_volume_m3"] + lt["volume_m3"] <= tgt["max_volume_m3"]:
-                            conflict, _ = self._has_cross_contamination(self.bins[tgt["id"]], sku)
-                            if not conflict:
-                                rebalance.append({
-                                    "zone_id": z_id,
-                                    "lot_id": lt["id"],
-                                    "lot_code": lt["lot_code"],
-                                    "sku_name": lt["sku_name"],
-                                    "weight_kg": lt["weight_kg"],
-                                    "from_bin": src["id"],
-                                    "from_fill": src["fill_pct"],
-                                    "to_bin": tgt["id"],
-                                    "to_fill": tgt["fill_pct"],
-                                })
-                                break
-                    break
-
-            # FR-INV-11: Low fill (<30% but >0%)
-            low_bins = [m for m in z_bins if 0 < m["fill_pct"] < 30 and m["lots"]]
-            if len(low_bins) >= 2:
-                src_l, tgt_l = low_bins[0], low_bins[1]
-                lt0 = src_l["lots"][0]
-                sku0 = self.skus[lt0["sku_code"]]
-                conflict, _ = self._has_cross_contamination(self.bins[tgt_l["id"]], sku0)
-                if not conflict and tgt_l["used_weight_kg"] + lt0["weight_kg"] <= tgt_l["max_weight_kg"]:
-                    consolidation.append({
-                        "zone_id": z_id,
-                        "lot_id": lt0["id"],
-                        "lot_code": lt0["lot_code"],
-                        "sku_name": lt0["sku_name"],
-                        "weight_kg": lt0["weight_kg"],
-                        "from_bin": src_l["id"],
-                        "from_fill": src_l["fill_pct"],
-                        "to_bin": tgt_l["id"],
-                        "to_fill": tgt_l["fill_pct"],
-                    })
-            elif len(low_bins) == 1:
-                src_l = low_bins[0]
-                lt0 = src_l["lots"][0]
-                consolidation.append({
-                    "zone_id": z_id,
-                    "lot_id": lt0["id"],
-                    "lot_code": lt0["lot_code"],
-                    "sku_name": lt0["sku_name"],
-                    "weight_kg": lt0["weight_kg"],
-                    "from_bin": src_l["id"],
-                    "from_fill": src_l["fill_pct"],
-                    "to_bin": "",
-                    "to_fill": 0,
-                })
+                if src["fill_pct"] >= 80:
+                    for lt in src["lots"]:
+                        targets = [m for m in self.filter_valid_bins(lt["sku_code"], lt["weight_kg"], lt["volume_m3"])["valid_bins"]
+                                   if m["id"] != src["id"] and m["fill_pct"] < 55]
+                        if targets:
+                            rebalance.append(self._move_suggestion(src, lt, min(targets, key=lambda m: m["fill_pct"])))
+                            break
+                elif src["fill_pct"] < 30:
+                    # FR-INV-11: list every low bin; a target is optional.
+                    lt = src["lots"][0]
+                    targets = [m for m in self.filter_valid_bins(lt["sku_code"], lt["weight_kg"], lt["volume_m3"])["valid_bins"]
+                               if m["id"] != src["id"] and m["lots"]]
+                    consolidation.append(self._move_suggestion(src, lt, max(targets, key=lambda m: m["fill_pct"], default=None)))
 
         return {"rebalance": rebalance, "low_fill_consolidation": consolidation}
+
+    @staticmethod
+    def _move_suggestion(src: Dict[str, Any], lt: Dict[str, Any], target: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+        return {
+            "zone_id": src["zone_id"],
+            "lot_id": lt["id"],
+            "lot_code": lt["lot_code"],
+            "sku_name": lt["sku_name"],
+            "weight_kg": lt["weight_kg"],
+            "from_bin": src["id"],
+            "from_fill": src["fill_pct"],
+            "to_bin": target["id"] if target else "",
+            "to_fill": target["fill_pct"] if target else 0,
+        }
 
     def compute_alerts(self) -> List[dict]:
         alerts = []
@@ -2526,6 +2587,15 @@ class FrostFlowStore:
             self.log_audit(user, "Admin", "Khai báo ô kệ mới & Sinh QR (FR-MIS-16)", bid, f"Khu {zone_id}, Tầng {level_num}, Max {max_w}kg")
             return self.get_bin_metrics(bid)
 
+    def admin_set_session_timeout(self, user: Optional[UserAccount], minutes: int) -> int:
+        """NFR-MIS-04: configurable idle timeout."""
+        self.require_roles(user, {"admin"})
+        if not 1 <= minutes <= 480:
+            raise ValueError("Thời gian tự đăng xuất phải từ 1 đến 480 phút (NFR-MIS-04).")
+        self.session_timeout_minutes = minutes
+        self.log_audit(user, "Admin", "Cấu hình thời gian phiên (NFR-MIS-04)", "SESSION", f"{minutes} phút")
+        return minutes
+
     def admin_manage_user(self, user: Optional[UserAccount], data: dict) -> dict:
         """FR-MIS-04 & FR-MIS-06."""
         self.require_roles(user, {"admin", "manager"})
@@ -2553,6 +2623,11 @@ class FrostFlowStore:
         new_role = data["role"]
         if new_role == "admin" and user.role != "admin":
             raise PermissionError("Quản lý kho không được phép gán vai trò Quản trị viên (FR-MIS-04).")
+        if new_role not in ROLE_LABELS:
+            raise ValueError("Vai trò không hợp lệ.")
+        password = data.get("password") or ""
+        if len(password) < 6:
+            raise ValueError("Mật khẩu ban đầu phải có ít nhất 6 ký tự.")
         uname = data["username"].strip()
         if any(u.username == uname for u in self.users.values()):
             raise ValueError(f"Tên đăng nhập '{uname}' đã tồn tại.")
@@ -2563,7 +2638,7 @@ class FrostFlowStore:
             full_name=data["full_name"].strip(),
             email=data.get("email", f"{uname}@frostflow.vn"),
             role=new_role,
-            password_hash=hash_password(data.get("password") or demo_password()),
+            password_hash=hash_password(password),
         )
         self.users[uid] = new_u
         self.log_audit(user, "Admin", "Tạo tài khoản & Gán quyền (FR-MIS-04)", uid, f"{uname} -> {ROLE_LABELS.get(new_role, new_role)}")
@@ -2640,7 +2715,7 @@ class FrostFlowStore:
 
         aisle_labels = {
             "A": {1: "Dãy A1: Thịt & Hải sản sống đông", 2: "Dãy A2: Đồ đông lạnh đóng gói"},
-            "B": {1: "Dãy B1: Thịt sống tươi", 2: "Dãy B2: Sữa & Trứng", 3: "Dãy B3: Đồ ăn liền (DELI)"},
+            "B": {1: "Dãy B1: Dự phòng hàng lạnh", 2: "Dãy B2: Sữa & Trứng", 3: "Dãy B3: Đồ ăn liền (DELI)"},
             "C": {1: "Dãy C1: Rau lá & Quả tươi", 2: "Dãy C2: Nông sản bảo quản mát"},
         }
         zones_data = []
