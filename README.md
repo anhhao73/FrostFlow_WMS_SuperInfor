@@ -1,297 +1,651 @@
-# FrostFlow WMS
+# FrostFlow WMS: hệ thống mô phỏng quản lý kho lạnh thực phẩm theo lô, vị trí và hạn dùng
 
-**Dự án nhóm mô phỏng quản lý kho lạnh thực phẩm, có bản demo trực tuyến trên Render.**
+[![Bản phát hành](https://img.shields.io/github/v/release/anhhao73/FrostFlow_WMS_SuperInfor?label=b%E1%BA%A3n%20ph%C3%A1t%20h%C3%A0nh)](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/releases/latest)
+![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)
+![Starlette](https://img.shields.io/badge/Starlette-ASGI-0e7490)
 
-FrostFlow WMS giúp nhóm kho theo dõi một lô hàng từ lúc dự kiến nhận, kiểm tra chất lượng và cất đúng vị trí, đến lúc lấy hàng, đóng gói, bàn giao và xuất kho. Nhờ vậy, người dùng có thể tra cứu **hàng đang ở đâu, còn bao nhiêu, lô nào gần hết hạn và ai đã xử lý từng bước**. Đây là bản mô phỏng phục vụ học tập và trình diễn, không kết nối kho hoặc thiết bị lạnh thật.
+**Nhóm phát triển FrostFlow** · Dự án học tập, dữ liệu mô phỏng
 
-## Bắt đầu nhanh
+| Dùng thử trên web | Tải app Android | Tải app Windows |
+|:---:|:---:|:---:|
+| [**Mở FrostFlow**](https://cold-storage-app-rnop.onrender.com/) | [**FrostFlow.apk**](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/releases/latest/download/FrostFlow.apk) (khoảng 0,4 MB) | [**FrostFlow-Setup.exe**](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/releases/latest/download/FrostFlow-Setup.exe) (khoảng 1,9 MB) |
 
-1. Mở [FrostFlow trên Render](https://cold-storage-app-rnop.onrender.com/) hoặc [giao diện đầy đủ trên điện thoại](https://cold-storage-app-rnop.onrender.com/mobile). Không cần cài đặt hay bật máy chạy chương trình. Muốn dùng dạng app thì xem [tải và cài app](#cài-frostflow-như-một-app).
-2. Ở trang đăng nhập, chọn nút demo **Quản lý kho** (`quanly`). Đây là vai trò phù hợp để xem tổng quan các phân hệ.
-3. Vào **Tồn kho**, nhập `LOT-2612-01` vào ô tìm kiếm. Trong dữ liệu mẫu chưa bị thay đổi, lô có SKU `SKU-BO-01`, ở ô `A1-T1-01` và có **1.250 kg**. Nếu mã lô đã đổi theo tháng hoặc lô không còn, chọn một dòng đang có và ghi lại mã ô của dòng đó.
-4. Mở **Tổng quan → Heatmap** (sơ đồ màu của kho), bấm đúng ô kệ vừa ghi để so sánh lô và khối lượng. Đây là thao tác xem, không cần lưu hay xác nhận.
+Chưa biết cài thế nào? Xem [mục 5.2, hướng dẫn cài từng bước](#52-tải-và-cài-app).
 
-> Hãy chỉ xem và tra cứu trên demo công khai. Nếu muốn thử nhập tệp, giữ chỗ kệ, đổi tài khoản, ký bàn giao hay tải báo cáo (có ghi nhật ký), hãy dùng bản chạy riêng theo [hướng dẫn cài đặt](#6-cài-đặt-và-khởi-chạy). Dữ liệu demo do bạn tạo có thể mất khi server khởi động lại.
+![Màn hình tổng quan của FrostFlow WMS](docs/images/tong-quan.png)
 
-**Âm báo:** Đăng nhập, đăng xuất và thông báo thành công không phát tiếng. Lỗi nhập/quét và cảnh báo nghiệp vụ cần thao tác như lô bị cách ly hoặc hết chỗ cất có thể phát tiếng; lượt làm mới nền không phát âm. Trình duyệt có thể chặn âm nếu chưa tương tác hoặc tab bị tắt tiếng.
+*Hình 1. Màn hình tổng quan với vai trò Quản lý kho: tổng tồn, trạng thái ba vùng nhiệt, việc cần xử lý và sơ đồ nhiệt.*
 
-**Một vài chữ thường gặp:** SKU = mã mặt hàng; ASN = phiếu báo trước hàng về; QC = kiểm tra chất lượng; FEFO = ưu tiên lấy lô có hạn dùng sớm nhất; Wave = nhóm đơn lấy hàng cùng đợt; Nhật ký thao tác (Audit Trail) = ai làm gì, khi nào và với bản ghi nào.
+## Tóm tắt
 
----
+Kho lạnh thực phẩm phải giữ cùng lúc ba điều kiện: đúng nhiệt độ, không để các nhóm hàng kỵ nhau ở gần nhau và xuất lô sắp hết hạn trước. Khi phiếu nhận, tồn kho và đơn xuất được theo dõi rời rạc, người làm kho khó biết một lô đang ở đâu và đã qua những bước nào. Dự án này xây dựng FrostFlow WMS, một ứng dụng web mô phỏng trọn vòng đời của lô hàng: báo hàng về (ASN), đối chiếu, kiểm tra chất lượng (QC), cất vào ô kệ, kiểm kê, lấy hàng, đóng gói, bàn giao và xuất kho.
 
-## Cài FrostFlow như một app
+Phần lõi gồm hai quy tắc. Khi cất hàng, hệ thống **lọc** các ô vi phạm nhiệt độ, sức chứa, cách ly hoặc nhóm kỵ nhau, rồi **chấm điểm** các ô còn lại theo bốn tiêu chí có trọng số. Khi xuất hàng, hệ thống **phân bổ lô theo FEFO** (hết hạn trước, xuất trước) và chặn thao tác quét sai lô. Mỗi thao tác chính được kiểm tra quyền ở máy chủ theo 11 vai trò và ghi nhật ký.
 
-Không bắt buộc: web chạy ngay trên trình duyệt. Cài app nếu muốn có biểu tượng riêng và cửa sổ riêng. App dùng chung server và dữ liệu với bản web nên **cần có mạng**.
+Trên bộ dữ liệu mẫu gồm 28 ô kệ, 16 lô và 11 mặt hàng, hệ thống cho ra gợi ý và phân bổ khớp với kết quả tính tay. Toàn bộ 79 ca kiểm thử Python đạt. Ứng dụng chạy trên trình duyệt và có bản cài cho Android, Windows. Dữ liệu hiện nằm trong bộ nhớ của máy chủ nên hệ thống chỉ phù hợp để học tập và trình diễn.
 
-### Tải về
-
-| Thiết bị | Bấm để tải | Dung lượng |
-|---|---|---|
-| Điện thoại Android | [**FrostFlow.apk**](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/releases/latest/download/FrostFlow.apk) | khoảng 0,4 MB |
-| Laptop / PC Windows | [**FrostFlow-Setup.exe**](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/releases/latest/download/FrostFlow-Setup.exe) | khoảng 1,9 MB |
-
-iPhone, iPad, Mac và Linux không cần tải file, xem hướng dẫn bên dưới. Các bản phát hành nằm ở [trang Releases](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/releases/latest); hai mục **Source code** ở đó là mã nguồn, không phải app.
-
-### Cài đặt
-
-**Android**
-
-1. Mở trang này trên điện thoại rồi bấm link `FrostFlow.apk` ở trên. Máy cần có Chrome.
-2. Mở file vừa tải (trong thông báo, hoặc **Tệp → Tải xuống**).
-3. Nếu máy hỏi, bật **Cho phép từ nguồn này**, quay lại rồi chọn **Cài đặt**. Nếu Play Protect cảnh báo, chọn **Vẫn cài đặt**.
-4. Mở **FrostFlow WMS** từ màn hình ứng dụng.
-
-**Windows**
-
-1. Tải `FrostFlow-Setup.exe` (file nằm trong thư mục **Tải xuống**).
-2. Bấm đúp để chạy. Nếu hiện **Windows protected your PC** (app chưa mua chữ ký số), chọn **More info → Run anyway**.
-3. Bấm **Next** đến khi xong, rồi mở **FrostFlow WMS** từ menu Start.
-
-**iPhone / iPad:** mở [web FrostFlow](https://cold-storage-app-rnop.onrender.com/) bằng Safari → nút **Chia sẻ** → **Thêm vào MH chính**.
-
-**Mac / Linux:** mở web bằng Chrome hoặc Edge → biểu tượng **Cài đặt ứng dụng** trên thanh địa chỉ.
-
-### Dùng app
-
-- **Mở lần đầu:** nếu thấy trắng hoặc chờ lâu, đợi khoảng một phút để server Render khởi động lại.
-- **Đăng nhập:** giống bản web, chọn nút demo theo vai trò hoặc nhập tài khoản ([mục 7](#7-đăng-nhập-và-dữ-liệu-mẫu)).
-- **Giao diện:** điện thoại mở bản mobile, app Windows mở bản máy tính.
-- **Quét mã bằng camera:** khi được hỏi quyền camera, chọn **Cho phép**.
-- **Tải báo cáo về máy:** đăng nhập **Quản lý kho → Báo cáo & Cài đặt → Báo cáo & Truy vết**, chọn báo cáo rồi bấm **Xuất Excel** hoặc **Xuất PDF**. Tìm file trong thư mục **Tải xuống** (Download) của máy.
-- **Cập nhật:** web đổi gì thì app tự thấy, chỉ cần mở lại. Không phải cài lại.
-- **Gỡ app:** Android thì nhấn giữ biểu tượng → **Gỡ cài đặt**; Windows thì vào **Cài đặt → Ứng dụng → FrostFlow WMS → Gỡ cài đặt**.
-
-Dành cho người phát hành bản mới: vào **Actions → Build app → Run workflow** (hoặc đẩy tag `v*`). GitHub build file Windows; file APK được ký ngoài GitHub rồi đặt ở nhánh `app-signed`. Chỉ cần phát hành lại khi đổi phần vỏ app.
-
----
+**Từ khóa:** quản lý kho lạnh, WMS, FEFO, gợi ý vị trí cất hàng, lây nhiễm chéo, truy vết lô, phân quyền theo vai trò.
 
 ## Mục lục
 
-- [Cài FrostFlow như một app](#cài-frostflow-như-một-app)
+1. [Giới thiệu](#1-giới-thiệu)
+2. [Cơ sở nghiệp vụ](#2-cơ-sở-nghiệp-vụ)
+3. [Phương pháp](#3-phương-pháp)
+4. [Thiết kế hệ thống](#4-thiết-kế-hệ-thống)
+5. [Triển khai và cài đặt app](#5-triển-khai-và-cài-đặt-app)
+6. [Kết quả](#6-kết-quả)
+7. [Thảo luận](#7-thảo-luận)
+8. [Kết luận và hướng phát triển](#8-kết-luận-và-hướng-phát-triển)
+9. [Tài liệu tham khảo](#tài-liệu-tham-khảo)
 
-1. [Tổng quan dự án](#1-tổng-quan-dự-án)
-2. [Phạm vi sử dụng và giới hạn](#2-phạm-vi-sử-dụng-và-giới-hạn)
-3. [Chức năng theo phân hệ](#3-chức-năng-theo-phân-hệ)
-4. [Vai trò người dùng và quyền hạn](#4-vai-trò-người-dùng-và-quyền-hạn)
-5. [Luồng nghiệp vụ tiêu biểu](#5-luồng-nghiệp-vụ-tiêu-biểu)
-6. [Cài đặt và khởi chạy](#6-cài-đặt-và-khởi-chạy)
-7. [Đăng nhập và dữ liệu mẫu](#7-đăng-nhập-và-dữ-liệu-mẫu)
-8. [Hướng dẫn sử dụng](#8-hướng-dẫn-sử-dụng)
-9. [Kho lạnh, Heatmap và quy tắc lưu trữ](#9-kho-lạnh-heatmap-và-quy-tắc-lưu-trữ)
-10. [Kiến trúc và cấu trúc thư mục](#10-kiến-trúc-và-cấu-trúc-thư-mục)
-11. [Các API chính](#11-các-api-chính)
-12. [Công nghệ và thư viện](#12-công-nghệ-và-thư-viện)
-13. [Bảo mật, dữ liệu và vận hành](#13-bảo-mật-dữ-liệu-và-vận-hành)
-14. [Khắc phục sự cố](#14-khắc-phục-sự-cố)
-15. [Tài liệu đi kèm](#15-tài-liệu-đi-kèm)
+**Phụ lục:** [A. Chạy từ mã nguồn](#phụ-lục-a-chạy-từ-mã-nguồn) · [B. Tài khoản và dữ liệu mẫu](#phụ-lục-b-tài-khoản-và-dữ-liệu-mẫu) · [C. Hướng dẫn thao tác](#phụ-lục-c-hướng-dẫn-thao-tác) · [D. Chức năng theo phân hệ](#phụ-lục-d-chức-năng-theo-phân-hệ) · [E. Vai trò và quyền hạn](#phụ-lục-e-vai-trò-và-quyền-hạn) · [F. Các API](#phụ-lục-f-các-api) · [G. Tệp và thư viện](#phụ-lục-g-tệp-và-thư-viện) · [H. Khắc phục sự cố](#phụ-lục-h-khắc-phục-sự-cố) · [I. Tài liệu đi kèm](#phụ-lục-i-tài-liệu-đi-kèm)
 
 ---
 
-## 1. Tổng quan dự án
+## 1. Giới thiệu
 
-### 1.1 Mục tiêu
+### 1.1 Bối cảnh và vấn đề
 
-FrostFlow WMS mô phỏng cách một kho lạnh có thể phối hợp nhiều vị trí công việc trên cùng một hệ thống. Thay vì quản lý riêng lẻ phiếu nhận hàng, lô tồn, vị trí kệ và đơn xuất, ứng dụng kết nối các bước này thành một chuỗi có trạng thái và có ghi nhận thao tác.
+Ở kho thường, cất một kiện hàng chủ yếu là tìm chỗ còn trống. Ở kho lạnh thực phẩm, chỗ trống chưa đủ. Cá hồi đông lạnh cần khoảng -25°C đến -18°C, sữa thanh trùng cần 0°C đến 4°C, và thịt sống không nên nằm cạnh đồ ăn liền. Mỗi lô còn có hạn dùng riêng, nên lấy nhầm lô mới trước lô cũ có thể khiến lô cũ hết hạn ngay trong kho.
 
-Các mục tiêu chính:
+Dự án tập trung vào bốn câu hỏi mà người làm kho cần trả lời nhanh:
 
-- Theo dõi lô hàng từ lúc dự kiến nhận đến khi được cất vào vị trí.
-- Hỗ trợ kiểm tra nhiệt độ, tình trạng bao bì và xử lý lô không đạt.
-- Gợi ý vị trí lưu kho dựa trên nhiệt độ, sức chứa, mức độ đầy, vị trí và nhóm thực phẩm.
-- Tra cứu tồn kho theo lô, SKU, vị trí, trạng thái và hạn sử dụng.
-- Hỗ trợ nguyên tắc **FEFO** (*First Expired, First Out*) khi soạn hàng xuất.
-- Minh họa Heatmap, cảnh báo, kiểm kê, điều chuyển và báo cáo quản trị.
-- Thể hiện cách phân chia công việc giữa quản lý và nhân viên kho thông qua các vai trò mẫu.
+1. Lô này đang ở ô nào và còn bao nhiêu kg?
+2. Lô mới về nên cất vào ô nào để không vi phạm điều kiện bảo quản?
+3. Đơn này phải lấy lô nào trước?
+4. Ai đã làm gì với lô này, vào lúc nào?
 
-### 1.2 Đối tượng sử dụng
+### 1.2 Mục tiêu
 
-- Người muốn xem thử một quy trình WMS dành cho kho lạnh.
-- Nhóm phát triển hoặc học tập cần một ứng dụng mẫu có giao diện web, API và dữ liệu minh họa.
-- Người cần trình diễn nghiệp vụ nhận hàng, kiểm kho, xuất hàng và báo cáo trên máy cá nhân.
+- Nối các bước nhập, tồn và xuất thành một chuỗi có trạng thái, không cho nhảy bước.
+- Gợi ý ô cất dựa trên nhiệt độ, sức chứa, khoảng cách cửa, tầng kệ và nhóm thực phẩm.
+- Phân bổ hàng xuất theo FEFO và chặn lô sai, lô hết hạn, lô cách ly.
+- Cho quản lý thấy tình trạng kho qua sơ đồ nhiệt, cảnh báo, điểm nghẽn và báo cáo.
+- Phân chia công việc theo vai trò và lưu dấu vết từng thao tác.
 
-Đây là **ứng dụng mô phỏng nghiệp vụ**, không phải hệ thống điều khiển thiết bị lạnh hoặc phần mềm vận hành kho thương mại đã được chứng nhận.
+### 1.3 Phạm vi
 
-### 1.3 Các màn hình
+FrostFlow là **ứng dụng mô phỏng nghiệp vụ**. Hệ thống không kết nối cảm biến, thiết bị lạnh, email hay SMS thật, và chưa phải phần mềm vận hành kho thương mại. Đối tượng phù hợp là người học về WMS, nhóm phát triển cần ứng dụng mẫu và người cần trình diễn quy trình kho lạnh.
 
-| Màn hình | Địa chỉ demo trên Render | Khi nào dùng |
+### 1.4 Đóng góp chính
+
+| Đóng góp | Trình bày ở |
+|---|---|
+| Quy trình nhập, xuất có trạng thái và điểm chặn rõ ràng | [Mục 3.1](#31-vòng-đời-của-một-lô-hàng) |
+| Quy tắc lọc rồi chấm điểm để gợi ý ô cất | [Mục 3.3](#33-gợi-ý-vị-trí-cất-hàng) |
+| Phân bổ FEFO có trừ phần đã giữ cho đơn khác | [Mục 3.4](#34-phân-bổ-lô-theo-fefo) |
+| Ứng dụng chạy thật trên web, Android và Windows | [Mục 5](#5-triển-khai-và-cài-đặt-app) |
+| Kết quả trên dữ liệu mẫu, có thể chạy lại | [Mục 6](#6-kết-quả) |
+
+---
+
+## 2. Cơ sở nghiệp vụ
+
+### 2.1 Thuật ngữ
+
+| Thuật ngữ | Nghĩa trong dự án |
+|---|---|
+| **SKU** | Mã mặt hàng, ví dụ `SKU-BO-01` là thịt bò Úc đông lạnh. |
+| **Lô (lot)** | Một đợt hàng cùng SKU, cùng hạn dùng, ví dụ `LOT-2701-01`. |
+| **ASN** | Phiếu báo trước hàng sắp về. ASN chưa phải tồn kho. |
+| **QC** | Kiểm tra chất lượng: đo nhiệt độ lõi và xem bao bì. |
+| **Putaway** | Cất hàng vào ô kệ. |
+| **FEFO** | *First Expired, First Out*: lô hết hạn sớm hơn được xuất trước. |
+| **Wave** | Nhóm đơn được lấy hàng cùng đợt. |
+| **Safety Stock** | Mức tồn an toàn, xuống tới mức này thì cảnh báo. |
+| **ABC** | Nhóm ưu tiên kiểm kê của SKU, A được đếm trước. |
+| **Nhật ký (Audit Trail)** | Ai làm gì, khi nào, với đối tượng nào. |
+
+### 2.2 FEFO
+
+FEFO chọn hàng theo hạn dùng thay cho ngày nhập. Cách này phù hợp với thực phẩm vì hai lô nhập cùng ngày vẫn có thể hết hạn khác nhau [[1]](#ref-1). FrostFlow dùng hạn dùng in trên lô và chưa dự báo hạn dùng còn lại từ lịch sử nhiệt độ.
+
+### 2.3 Lấy hàng và vị trí lưu
+
+Lấy hàng là một trong những khâu tốn công nhất của kho, và cách bố trí vị trí lưu ảnh hưởng trực tiếp đến quãng đường di chuyển [[2]](#ref-2). Vì vậy bộ chấm điểm của FrostFlow có tiêu chí gần cửa cho hàng xuất nhiều hoặc sắp hết hạn.
+
+### 2.4 Nhiệt độ và lây nhiễm chéo
+
+Nguyên tắc vệ sinh thực phẩm của Codex yêu cầu kiểm soát nhiệt độ và ngăn lây nhiễm chéo, chẳng hạn giữa thực phẩm sống và thực phẩm ăn liền [[3]](#ref-3). FrostFlow mô hình hóa hai yêu cầu này bằng ba khu nhiệt độ và một ma trận nhóm hàng kỵ nhau. Ma trận là dữ liệu mẫu của nhóm, không thay thế quy trình HACCP của một kho thật.
+
+**Bảng 1. Ba khu nhiệt độ trong dữ liệu mẫu**
+
+| Khu | Loại hàng | Dải nhiệt | Số ô |
+|---|---|---:|---:|
+| A, Đông lạnh | Thịt, thủy hải sản đông lạnh | -25°C đến -18°C | 8 |
+| B, Lạnh | Sữa, trứng, đồ ăn chế biến | 0°C đến 4°C | 12 |
+| C, Mát | Rau củ, nông sản | 8°C đến 12°C | 8 |
+
+**Bảng 2. Các nhóm hàng kỵ nhau (✗ là không đặt cùng ô hoặc ô liền kề)**
+
+| | Thịt sống | Hải sản sống | Đồ chín | Sữa | Rau củ quả | Nặng mùi |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| **Thịt sống** | | | ✗ | ✗ | ✗ | |
+| **Hải sản sống** | | | ✗ | ✗ | ✗ | |
+| **Đồ chín, ăn liền** | ✗ | ✗ | | | | ✗ |
+| **Sữa, chế phẩm sữa** | ✗ | ✗ | | | | ✗ |
+| **Rau củ quả** | ✗ | ✗ | | | | ✗ |
+| **Nặng mùi** | | | ✗ | ✗ | ✗ | |
+
+---
+
+## 3. Phương pháp
+
+### 3.1 Vòng đời của một lô hàng
+
+```mermaid
+flowchart TB
+    subgraph IN["Nhập kho"]
+        direction LR
+        A["Tạo ASN"] --> B["Đối chiếu<br/>thực nhận"] --> C["QC"]
+        C -->|Đạt| D["Gợi ý ô<br/>và giữ chỗ"] --> E["Quét đúng ô<br/><b>cộng tồn</b>"]
+        C -->|Không đạt| Q["Cách ly"]
+    end
+    subgraph OUT["Xuất kho"]
+        direction LR
+        F["Phân bổ<br/>FEFO"] --> G["Lấy hàng"] --> H["Đóng gói"] --> I["Ký<br/>bàn giao"] --> K["Xác nhận xuất<br/><b>trừ tồn</b>"]
+    end
+    IN --> OUT
+```
+
+*Hình 2. Đường đi chính của lô hàng. Tồn chỉ tăng khi quét đúng ô cất và chỉ giảm khi xác nhận đã xuất kho.*
+
+Hai điểm dễ nhầm: QC đạt **chưa** làm tăng tồn, và ký bàn giao **chưa** làm giảm tồn.
+
+**Trạng thái của phiếu nhập**
+
+```mermaid
+stateDiagram-v2
+    state "Chờ tiếp nhận" as P
+    state "Đã đối chiếu, chờ QC" as M
+    state "Đạt QC" as Q
+    state "Cách ly" as C
+    state "Từ chối" as R
+    state "Đã cất kho" as D
+    [*] --> P
+    P --> M: đúng SKU, ghi chênh lệch nếu có
+    P --> R: sai SKU
+    M --> Q: đạt, hoặc chỉ lỗi bao bì một phần
+    M --> C: sai nhiệt độ hoặc lỗi bao bì cả lô
+    C --> M: quản lý cho kiểm lại
+    C --> R: trả nhà cung cấp hoặc tiêu hủy
+    Q --> D: quét đúng ô đã giữ
+    Q --> R: quản lý từ chối do hết chỗ
+    D --> [*]
+```
+
+*Hình 3. Trạng thái của phiếu ASN.*
+
+Nhiệt độ lõi đo một lần cho cả lô. Nếu nhiệt độ sai, hệ thống cách ly cả lô và không cho tách phần đạt. Chỉ lỗi bao bì cục bộ mới được tách khối lượng lỗi.
+
+**Trạng thái của đơn xuất**
+
+```mermaid
+stateDiagram-v2
+    state "Chờ phân bổ" as P
+    state "Đã gán lô FEFO" as F
+    state "Đã lấy đủ" as K
+    state "Đã đóng gói" as G
+    state "Đã bàn giao" as H
+    state "Đã xuất kho" as S
+    [*] --> P
+    P --> F: đủ tồn khả dụng
+    F --> K: quét đúng từng lô
+    K --> G: sinh mã vận đơn
+    G --> H: đúng khối lượng và có chữ ký
+    H --> S: đã in biên bản, trừ tồn
+    S --> [*]
+```
+
+*Hình 4. Trạng thái của đơn xuất. Trong lúc chốt xuất, nếu một lô gặp lỗi thì hệ thống hoàn lại toàn bộ thay đổi tồn của đơn.*
+
+### 3.2 Mức lấp đầy
+
+Một ô có thể hết chỗ vì nặng hoặc vì cồng kềnh. Hệ thống lấy tỷ lệ lớn hơn:
+
+$$
+F = 100 \times \max\left(\frac{W}{W_{max}}, \frac{V}{V_{max}}\right)
+$$
+
+Trong đó $W$, $V$ là khối lượng và thể tích đang chứa; $W_{max}$, $V_{max}$ là sức chứa của ô. Ví dụ ô `A1-T1-01` chứa 1.900 kg trên 2.500 kg (76,0%) và 9,2 m³ trên 12 m³ (76,7%), nên mức lấp đầy là **76,7%**.
+
+| Màu trên sơ đồ nhiệt | Điều kiện |
+|---|---|
+| Trống | 0% |
+| Ổn định | Trên 0% và dưới 60% |
+| Tối ưu | Từ 60% đến dưới 80% |
+| Quá tải | Từ 80% |
+| Cách ly | Ô bị khóa |
+| Chưa cấu hình | Chưa khai báo sức chứa |
+
+Mức của cả khu được tính từ tổng khối lượng và tổng thể tích các ô. Khu đạt từ 80% thì phát cảnh báo, từ 90% thì cảnh báo nghiêm trọng.
+
+### 3.3 Gợi ý vị trí cất hàng
+
+```mermaid
+flowchart TB
+    S["Lô đạt QC"] --> A{"Ô bị cách ly, đang giữ<br/>cho lô khác hoặc chưa<br/>khai báo sức chứa?"}
+    A -->|Có| X["Loại ô"]
+    A -->|Không| B{"Dải nhiệt của khu nằm<br/>trong dải của SKU?"}
+    B -->|Không| X
+    B -->|Có| C{"Còn đủ tải trọng<br/>và thể tích?"}
+    C -->|Không| X
+    C -->|Có| D{"Có nhóm kỵ nhau ở ô này<br/>hoặc ô liền kề?"}
+    D -->|Có| X
+    D -->|Không| E["Chấm điểm theo 4 tiêu chí"]
+    E --> F["Hiện tối đa 4 ô tốt nhất<br/>giữ ô đầu tiên 20 phút"]
+    F --> G["Quét mã ô, kiểm lại<br/>mọi điều kiện rồi cộng tồn"]
+```
+
+*Hình 5. Quy tắc lọc rồi chấm điểm. Điều kiện an toàn là bộ lọc bắt buộc, điểm cao không bù được cho một vi phạm.*
+
+Điểm của mỗi ô hợp lệ:
+
+$$
+S = 0{,}40 S_{\text{tải}} + 0{,}25 S_{\text{cửa}} + 0{,}20 S_{\text{tầng}} + 0{,}15 S_{\text{nhóm}}
+$$
+
+**Bảng 3. Cách tính từng tiêu chí**
+
+| Tiêu chí | Trọng số mặc định | Cách tính (thang 100) |
+|---|---:|---|
+| Cân bằng tải | 40% | 100 trừ mức lấp đầy dự kiến sau khi cất |
+| Gần cửa | 25% | Nếu hàng cận hạn hoặc tần suất xuất từ 30: lấy 100 - 25 × (khoảng cách - 1), thấp nhất là 20. Hàng khác: 60 |
+| Tầng phù hợp | 20% | 100 nếu lô từ 700 kg ở tầng 1, hoặc lô nhẹ hơn ở tầng 2. Còn lại: 45 |
+| Cùng nhóm hàng | 15% | 100 nếu ô này hoặc ô liền kề đã có cùng nhóm. Còn lại: 50 |
+
+Quản lý kho đổi được bốn trọng số, tổng phải bằng 100. Giữ chỗ 20 phút ngăn hai nhân viên được gợi ý cùng một ô.
+
+### 3.4 Phân bổ lô theo FEFO
+
+```mermaid
+flowchart TB
+    A["Đơn cần Q kg của một SKU"] --> B["Lấy các lô cùng SKU còn hạn,<br/>không cách ly, không ngừng cấp phát"]
+    B --> C["Trừ phần đã giữ cho đơn khác"]
+    C --> D{"Tổng khả dụng ≥ Q?"}
+    D -->|Không| E["Báo thiếu hàng,<br/>không tạo phân bổ"]
+    D -->|Có| F["Xếp theo hạn dùng tăng dần"]
+    F --> G["Lấy lần lượt từng lô<br/>đến khi đủ Q"]
+```
+
+*Hình 6. Phân bổ FEFO. Một đơn có thể lấy từ nhiều lô.*
+
+Hệ thống kiểm tra lại ở hai lần sau đó. Khi lấy hàng, mã quét phải trùng lô đã phân bổ. Khi chốt xuất, lô phải còn hạn và còn đủ lượng. Lô vẫn dùng được đến hết ngày in trên hạn dùng theo giờ Việt Nam.
+
+### 3.5 Kiểm kê và cảnh báo
+
+- **Kiểm kê:** nhiệm vụ ưu tiên SKU nhóm A, rồi B, C, tự tạo lúc 06:00, 14:00 và 22:00 khi máy chủ đang chạy. Số đếm lệch phải được Quản lý duyệt mới sửa tồn. Lệch trên 10% bắt buộc ghi lý do.
+- **Hạn dùng:** quét lúc 00:00 hằng ngày để chuyển lô sang cận hạn hoặc hết hạn.
+- **Điểm nghẽn:** một khu bị đánh dấu khi đầy từ 80%, thời gian cất hoặc lấy trung bình trên 180 giây, nhiệt độ đang ngoài dải, hoặc có từ 3 lần lệch nhiệt trong 24 giờ.
+
+---
+
+## 4. Thiết kế hệ thống
+
+### 4.1 Kiến trúc
+
+```mermaid
+flowchart TB
+    subgraph Client["Thiết bị người dùng"]
+        W["Trình duyệt"]
+        AP["App Android<br/>(chạy trên Chrome)"]
+        EX["App Windows<br/>(Tauri)"]
+    end
+    subgraph Server["Máy chủ Render hoặc máy cá nhân"]
+        API["app.py · Starlette<br/>phiên đăng nhập và API"]
+        BL["models.py<br/>quyền, quy tắc, trạng thái"]
+        MEM[("Dữ liệu trong RAM")]
+        OUT["Xuất Excel, PDF, QR"]
+        JOB["Tác vụ nền<br/>nhiệt độ, hạn dùng, kiểm kê"]
+    end
+    W & AP & EX <-->|HTTPS| API
+    API <--> BL <--> MEM
+    API --> OUT
+    JOB --> BL
+```
+
+*Hình 7. Kiến trúc hệ thống. Web và app dùng chung một máy chủ nên luôn thấy cùng dữ liệu.*
+
+- **Giao diện** viết bằng HTML, CSS và JavaScript thuần, không cần bước build. Dữ liệu trên màn hình tự làm mới khoảng 3 giây một lần.
+- **Máy chủ** kiểm tra phiên và quyền trước khi sửa dữ liệu. Ẩn nút trên giao diện chỉ để dễ dùng, không phải lớp bảo vệ.
+- **Dữ liệu** nằm trong RAM của tiến trình Python. Khởi động lại máy chủ là quay về dữ liệu mẫu.
+- **Trình duyệt** chỉ giữ phiên đăng nhập, ngôn ngữ, chế độ sáng/tối và hàng chờ quét nhận khi mất mạng.
+
+### 4.2 Mô hình dữ liệu
+
+```mermaid
+erDiagram
+    KHU ||--o{ O_KE : "gồm"
+    O_KE ||--o{ LO_TON : "chứa"
+    SKU ||--o{ LO_TON : "mã hàng"
+    SKU ||--o{ PHIEU_ASN : "báo nhận"
+    PHIEU_ASN |o..o| LO_TON : "sinh ra khi cất"
+    DON_XUAT ||--o{ DONG_FEFO : "phân bổ"
+    LO_TON ||--o{ DONG_FEFO : "lô nguồn"
+    LO_TON ||--o{ PHIEU_KIEM_KE : "được đếm"
+    LO_TON ||--o{ LENH_DIEU_CHUYEN : "được chuyển"
+```
+
+*Hình 8. Quan hệ dữ liệu rút gọn. Đây là các đối tượng Python trong bộ nhớ, chưa phải bảng SQL.*
+
+Mã ô có dạng `A1-T1-01`: khu A, dãy 1, tầng 1, cột 01. Chi tiết nằm trong [ERD](docs/ERD.md) và [sơ đồ luồng dữ liệu](docs/DFD.md).
+
+### 4.3 Phân quyền
+
+```mermaid
+flowchart LR
+    subgraph Nhập
+        R["NV nhận hàng"] --> Q["NV QC"] --> P["NV cất hàng"]
+    end
+    subgraph Xuất
+        O["NV xuất kho"] --> K["NV lấy hàng"] --> G["NV đóng gói"]
+    end
+    subgraph Kiểm_soát["Kiểm soát"]
+        M["Quản lý kho"]
+        U["NV kiểm kê"]
+        T["Kế toán"]
+        D["Ban Giám đốc"]
+        A["Quản trị viên"]
+    end
+    Nhập --> Kiểm_soát
+    Xuất --> Kiểm_soát
+```
+
+*Hình 9. Mười một vai trò, xếp theo phần việc.*
+
+Nguyên tắc là tách người thực hiện và người duyệt. Ví dụ chỉ NV QC ghi kết quả đo, còn chỉ Quản lý kho quyết định xử lý lô cách ly. Bảng quyền đầy đủ ở [phụ lục E](#phụ-lục-e-vai-trò-và-quyền-hạn).
+
+### 4.4 Bảo mật
+
+- Mật khẩu được băm bằng PBKDF2-HMAC-SHA256 với salt riêng và 100.000 vòng lặp.
+- Phiên đăng nhập dùng token ngẫu nhiên, hết hạn sau 15 phút không thao tác, và bị thu hồi khi đăng xuất hoặc khóa tài khoản.
+- Mật khẩu demo đọc từ biến môi trường, không nằm trong mã nguồn.
+- PDF xuất ra dạng ảnh để hạn chế sửa trực tiếp. Đây không phải mã hóa tài liệu.
+
+---
+
+## 5. Triển khai và cài đặt app
+
+### 5.1 Ba cách dùng FrostFlow
+
+| Cách | Phù hợp khi | Cần cài |
 |---|---|---|
-| Dashboard máy tính | [Mở giao diện máy tính](https://cold-storage-app-rnop.onrender.com/desktop) | Dùng màn hình đầy đủ để xem tổng quan và thực hiện nghiệp vụ theo vai trò. |
-| Mobile đầy đủ | [Mở trên điện thoại](https://cold-storage-app-rnop.onrender.com/mobile) | Cùng các phân hệ và quyền như dashboard, bố cục thích ứng với màn hình nhỏ. |
-| Thao tác nhanh cho nhân viên | [Mở màn thao tác nhanh](https://cold-storage-app-rnop.onrender.com/mobile/staff) | Nhận hàng, ghi nhiệt độ và tình trạng bao bì QC, cất hàng, lấy hàng FEFO, kiểm kê và xác nhận điều chuyển nếu vai trò cho phép. |
+| Web | Muốn xem ngay | Không |
+| App Android hoặc Windows | Muốn có biểu tượng và cửa sổ riêng | Có, theo mục 5.2 |
+| Chạy từ mã nguồn | Muốn thử thao tác ghi dữ liệu mà không ảnh hưởng người khác | Python, theo [phụ lục A](#phụ-lục-a-chạy-từ-mã-nguồn) |
 
-Dùng [link chung](https://cold-storage-app-rnop.onrender.com/) để web tự mở giao diện máy tính hoặc mobile theo thiết bị. Nút 📱 hoặc 🖥️ ở góc trên cho phép đổi giao diện trong cùng tab mà không cần đăng nhập lại. Link /mobile và /desktop mở đúng giao diện đã chọn.
+Web có ba địa chỉ: [/desktop](https://cold-storage-app-rnop.onrender.com/desktop) cho máy tính, [/mobile](https://cold-storage-app-rnop.onrender.com/mobile) đầy đủ chức năng cho điện thoại và [/mobile/staff](https://cold-storage-app-rnop.onrender.com/mobile/staff) để nhân viên thao tác nhanh. [Link chung](https://cold-storage-app-rnop.onrender.com/) tự chọn giao diện theo thiết bị.
 
-Cả ba đều chạy được trong trình duyệt, không bắt buộc cài [app](#cài-frostflow-như-một-app). Dùng **Mobile đầy đủ** khi cần ghi lỗi QC cục bộ, đóng gói, bàn giao, xem báo cáo hoặc quản trị. Địa chỉ dành cho bản tự chạy trên máy nằm ở [mục 6](#6-cài-đặt-và-khởi-chạy).
+### 5.2 Tải và cài app
 
----
+App dùng chung máy chủ và dữ liệu với web nên **cần có mạng**.
 
-## 2. Phạm vi sử dụng và giới hạn
+```mermaid
+flowchart TB
+    S{"Bạn dùng thiết bị nào?"}
+    S -->|Android| A1["Tải FrostFlow.apk"] --> A2["Mở file vừa tải"] --> A3["Cho phép từ nguồn này"] --> A4["Bấm Cài đặt"]
+    S -->|Windows| W1["Tải FrostFlow-Setup.exe"] --> W2["Bấm đúp để chạy"] --> W3["More info → Run anyway<br/>nếu có cảnh báo"] --> W4["Bấm Next đến khi xong"]
+    S -->|iPhone, iPad| I1["Mở web bằng Safari"] --> I2["Chia sẻ → Thêm vào MH chính"]
+    S -->|Mac, Linux| M1["Mở web bằng Chrome hoặc Edge"] --> M2["Cài đặt ứng dụng<br/>trên thanh địa chỉ"]
+    A4 & W4 & I2 & M2 --> Z["Mở FrostFlow WMS và đăng nhập"]
+```
 
-### 2.1 Phạm vi mạng
+*Hình 10. Cách cài theo từng thiết bị.*
 
-Bản trình diễn của nhóm đã có [địa chỉ Render](https://cold-storage-app-rnop.onrender.com/). Khi tự chạy chương trình trên máy để thử riêng, Uvicorn lắng nghe tại `0.0.0.0`; máy khác trong LAN có thể truy cập nếu tường lửa và mạng cho phép.
+#### Android
 
-Các mã QR có thể chứa đường dẫn tra cứu dựa trên địa chỉ mà trình duyệt đang dùng. Nếu mở ứng dụng bằng `127.0.0.1`, QR sẽ dùng địa chỉ đó và chỉ hoạt động trên cùng máy. Khi sử dụng bản gốc qua IP LAN, QR có thể trỏ về IP LAN tương ứng nếu thiết bị quét nằm trong cùng mạng và được phép kết nối. Ở bản sao chỉ bind loopback, QR chỉ dùng được trên máy chạy ứng dụng.
+**Cần có:** Android 6.0 trở lên và trình duyệt Chrome.
 
-### 2.2 Dữ liệu là dữ liệu mô phỏng
+| Bước | Việc cần làm | Nếu gặp vấn đề |
+|:---:|---|---|
+| 1 | Mở trang này trên điện thoại, bấm [**FrostFlow.apk**](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/releases/latest/download/FrostFlow.apk). | Trình duyệt báo file có thể gây hại: chọn **Vẫn tải xuống**. Máy hiện cảnh báo này với mọi file APK tải ngoài Google Play. |
+| 2 | Mở file từ thông báo tải xong, hoặc vào **Tệp → Tải xuống → FrostFlow.apk**. | Không thấy file: vào mục **Tải xuống** của trình duyệt. |
+| 3 | Khi máy hỏi, bật **Cho phép từ nguồn này** rồi bấm quay lại. | Máy chỉ hỏi ở lần đầu. Tên mục có thể khác đôi chút tùy hãng. |
+| 4 | Bấm **Cài đặt** và chờ vài giây. | Play Protect cảnh báo: chọn **Vẫn cài đặt**. |
+| 5 | Mở **FrostFlow WMS** từ màn hình ứng dụng. | Màn hình trắng: chờ khoảng một phút để máy chủ miễn phí khởi động lại. |
+| 6 | Chọn một vai trò demo, ví dụ **Quản lý kho**. | Khi quét mã bằng camera, chọn **Cho phép** quyền camera. |
 
-- Dữ liệu nghiệp vụ được giữ trong bộ nhớ của tiến trình Python, không ghi vào cơ sở dữ liệu hay tệp lưu trữ.
-- Mỗi lần khởi động, ứng dụng dựng lại dữ liệu mẫu ban đầu.
-- Thao tác thử nghiệm như nhận hàng, đổi tồn, tạo đơn, đổi mật khẩu hoặc tạo người dùng sẽ mất sau khi dừng/khởi động lại server.
-- Một số hành động như gửi thông báo khách hàng và mô phỏng nhiệt độ chỉ được ghi nhận trong ứng dụng; không kết nối dịch vụ email, SMS hay cảm biến thật.
-- Hàng chờ offline trên giao diện nhân viên được lưu trong `localStorage` của trình duyệt và chỉ áp dụng cho dữ liệu quét nhận hàng; đây không phải cơ chế lưu trữ ngoại tuyến cho toàn bộ hệ thống.
+Cài xong, bạn có thể tắt lại quyền **Cho phép từ nguồn này** trong Cài đặt.
 
-### 2.3 Không nên dùng trực tiếp cho vận hành thật
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/mobile-day-du.png" width="200" alt="Giao diện đầy đủ trên điện thoại"><br><sub>a. Giao diện đầy đủ</sub></td>
+    <td align="center"><img src="docs/images/mobile-nhan-hang.png" width="200" alt="Màn nhận hàng của nhân viên"><br><sub>b. Nhận hàng, có quét camera</sub></td>
+    <td align="center"><img src="docs/images/mobile-cat-hang.png" width="200" alt="Màn cất hàng của nhân viên"><br><sub>c. Cất hàng</sub></td>
+    <td align="center"><img src="docs/images/mobile-lay-hang.png" width="200" alt="Màn lấy hàng theo FEFO"><br><sub>d. Lấy hàng FEFO</sub></td>
+  </tr>
+</table>
 
-Ứng dụng chưa có cơ sở dữ liệu bền vững, sao lưu/khôi phục, cấu hình bí mật, triển khai đa người dùng an toàn hay tích hợp thiết bị và dịch vụ thực tế. Tài khoản mặc định và dữ liệu mẫu chỉ phục vụ trình diễn. Không nhập dữ liệu cá nhân, dữ liệu khách hàng thật hoặc thông tin vận hành nhạy cảm vào bản demo.
+*Hình 11. Giao diện cỡ điện thoại, chụp bằng trình duyệt giả lập Pixel 7. App Android mở cùng giao diện này.*
 
----
+#### Windows
 
-## 3. Chức năng theo phân hệ
+1. Tải [**FrostFlow-Setup.exe**](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/releases/latest/download/FrostFlow-Setup.exe), file nằm trong thư mục **Tải xuống**.
+2. Bấm đúp để chạy. Nếu hiện **Windows protected your PC**, chọn **More info → Run anyway**. Cảnh báo này xuất hiện vì bộ cài chưa có chữ ký số trả phí.
+3. Bấm **Next** đến khi xong, rồi mở **FrostFlow WMS** từ menu Start.
 
-### 3.1 Nhập hàng (Inbound)
+#### iPhone, iPad, Mac và Linux
 
-- Tạo **ASN** (*Advance Shipping Notice*) với nhà cung cấp, SKU, khối lượng dự kiến, số pallet, thể tích và hạn sử dụng. Nếu các pallet cùng kích thước, có thể nhập chiều dài/rộng/cao mỗi pallet (cm), hệ thống tính tổng m³ theo số pallet.
-- Nhập danh sách ASN từ tệp CSV hoặc Excel `.xlsx`.
-- Đối chiếu lượng/mã hàng thực nhận với ASN; ghi nhận trường hợp khớp hoặc có sai lệch.
-- Tạo mã lô và mã QR để tra cứu thông tin lô.
-- Ghi nhận kết quả QC: nhiệt độ lõi và tình trạng bao bì.
-- Xử lý lô đạt, không đạt hoặc chỉ có một phần khối lượng đạt; hỗ trợ cách ly và quyết định xử lý ngoại lệ.
-- Đề xuất vị trí lưu kho hợp lệ, giữ chỗ tạm thời và xác nhận cất hàng bằng mã ô kệ.
-- Ghi nhận Audit Trail cho các thao tác chính của quy trình.
+- **iPhone, iPad:** mở [web FrostFlow](https://cold-storage-app-rnop.onrender.com/) bằng Safari, bấm **Chia sẻ → Thêm vào MH chính**.
+- **Mac, Linux:** mở web bằng Chrome hoặc Edge, bấm biểu tượng **Cài đặt ứng dụng** trên thanh địa chỉ.
 
-### 3.2 Tồn kho (Inventory)
+#### Cập nhật và gỡ app
 
-- Tra cứu lô theo mã lô, SKU, tên hàng hoặc vị trí; lọc theo khu vực. Có thể dán mã lô hoặc SKU: khoảng trắng ở đầu và cuối được bỏ qua.
-- Xem khối lượng, thể tích, vị trí, nhóm hàng, trạng thái và số ngày còn lại đến hạn.
-- Quản lý danh mục SKU: tạo/cập nhật và bật/tắt mặt hàng.
-- Phân loại lô thành bình thường, cận hạn, hết hạn, cách ly, đã hủy hoặc không còn hoạt động.
-- Tạo và xử lý lệnh điều chuyển giữa các ô kệ; xác nhận vị trí nguồn/đích khi thao tác.
-- Sinh nhiệm vụ kiểm kê theo mức ưu tiên ABC; nộp kết quả và yêu cầu duyệt khi phát sinh chênh lệch.
-- Lập và duyệt đề nghị hủy đối với lô hết hạn hoặc bị cách ly.
-- Truy vết lô qua lịch sử thao tác và xem báo cáo hàng lưu kho lâu (Aging).
+- **Cập nhật:** web thay đổi thì app tự thấy, chỉ cần mở lại. Chỉ cài lại khi có [bản phát hành](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/releases) mới cho phần vỏ app.
+- **Gỡ:** trên Android, nhấn giữ biểu tượng rồi chọn **Gỡ cài đặt**. Trên Windows, vào **Cài đặt → Ứng dụng → FrostFlow WMS → Gỡ cài đặt**.
+- **Hai mục Source code** ở trang Releases là mã nguồn, không phải app.
 
-### 3.3 Xuất hàng (Outbound)
+### 5.3 App được tạo ra như thế nào
 
-- Tạo đơn xuất theo khách hàng, SKU và khối lượng yêu cầu.
-- Tự động đề xuất lô khả dụng theo FEFO: hạn dùng sớm hơn được ưu tiên xuất trước.
-- Gom từ hai đơn phù hợp trở lên thành một Wave để minh họa soạn hàng theo đợt.
-- Xác nhận lấy hàng bằng mã lô; hệ thống chặn lô không đúng thứ tự FEFO hoặc lô hết hạn/cách ly.
-- Xác nhận đóng gói, tạo mã vận đơn và nội dung QR.
-- Kiểm đủ khối lượng của đơn trước khi mở bước ký xác nhận bàn giao.
-- Người có quyền xác nhận đã in biên bản đã ký, sau đó mới chốt xuất kho. Chỉ khi chốt xuất, hệ thống mới trừ tồn và ghi thông báo mô phỏng. Lô vẫn được tính trong số lượng trên kệ nếu còn 0,1 kg; lô hết khối lượng khi còn 0 kg. Điều kiện hạn dùng, cách ly và cấp phát vẫn được kiểm riêng.
+```mermaid
+flowchart LR
+    C["Mã nguồn trên GitHub"] --> G["GitHub Actions"]
+    G --> U["APK chưa ký"] --> K["Ký bằng khóa<br/>giữ ngoài GitHub"] --> R["Releases"]
+    G --> W["Bộ cài Windows"] --> R
+    R --> P["Người dùng tải về"]
+```
 
-### 3.4 Dashboard, Heatmap và cảnh báo
+*Hình 12. Quy trình tạo bản phát hành.*
 
-- Tổng hợp chỉ số tồn kho, sức chứa và trạng thái các khu vực.
-- Hiển thị các ô kệ theo tình trạng sử dụng, cách ly hoặc chưa khai báo sức chứa.
-- Tính mức lấp đầy dựa trên chỉ số cao hơn giữa tỷ lệ khối lượng và tỷ lệ thể tích.
-- Phát hiện cảnh báo về mức đầy, nhiệt độ, tồn an toàn và hạn sử dụng.
-- Tổng hợp một số điểm nghẽn về sức chứa, thời gian thao tác và nhiệt độ.
-- Thời gian lấy hàng tính riêng từng dòng, từ lúc bấm mở bước quét FEFO đến khi quét đúng; không tính lúc đơn hoặc dòng tiếp theo còn chờ bắt đầu. Lượt đo bỏ dở, không có mốc bắt đầu hoặc kéo dài quá 60 phút không đưa vào số trung bình. Thời gian nhận hàng tính chung tại cửa nhận, từ lần đọc mã hợp lệ đầu tiên khi online đến khi đối chiếu. Không tính thời gian chờ hàng từ lúc tạo ASN, lượt thiếu mốc quét hoặc thời gian chờ đồng bộ ngoại tuyến.
-- Khu được phân loại bất thường khi đang ngoài dải hoặc tổng số mẫu cảm biến và số lần QC tại cửa lệch nhiệt đạt ngưỡng (mặc định 3 trong 24 giờ). Hai nguồn được hiển thị riêng. QC chỉ gắn với một khu nếu có đúng một khu phù hợp dải của phiếu lúc đo; nếu không xác định được duy nhất, số lần đó hiện riêng ở cửa nhận. QC tại cửa không phải số đo nhiệt độ của khu.
-- Đồng hồ trên dashboard, nhật ký, chứng từ và thời gian xuất báo cáo dùng giờ Việt Nam (UTC+7), kể cả khi thiết bị ở múi giờ khác. Khi ứng dụng đang chạy, lịch quét hạn dùng hoạt động lúc 00:00 giờ Việt Nam; nếu một lượt lỗi, ứng dụng ghi lỗi và vẫn thử lại đêm sau. Render Free có thể ngủ nên không bảo đảm chạy đúng giờ khi dịch vụ không hoạt động.
-- Đưa ra gợi ý cân bằng tải hoặc gom hàng ở mức mô phỏng; người dùng vẫn cần xem xét trước khi thực hiện điều chuyển.
-- Cho phép xác nhận đã xử lý cảnh báo (ACK). Riêng cảnh báo quá tải, xác nhận chỉ áp dụng cho đợt hiện tại. Khi mức đầy giảm dưới 80% rồi đạt lại 80% trở lên, khu có cảnh báo mới.
-- Có chế độ sáng/tối và bộ chọn tiếng Việt, Anh, Hàn, Nhật, Trung giản thể. Lựa chọn được giữ trong trình duyệt. Nhãn ứng dụng và một số nội dung mẫu được hiển thị theo ngôn ngữ đã chọn; mã, tên riêng và nội dung người dùng nhập không tự dịch. Một số thông báo ít gặp và nội dung PDF chưa theo đủ mọi ngôn ngữ.
+App Android là một Trusted Web Activity: trang web chạy toàn màn hình bằng Chrome trên máy, nhờ vậy file chỉ khoảng 0,4 MB [[4]](#ref-4). Tệp `assetlinks.json` trên máy chủ xác nhận app và trang web thuộc cùng một chủ. App Windows dùng Tauri để mở web trong cửa sổ riêng.
 
-### 3.5 MIS, quản trị và báo cáo
-
-- Xem lịch sử nhiệt độ và kích hoạt mô phỏng nhiệt độ để trình diễn cảnh báo.
-- Điều chỉnh một số trọng số gợi ý cất hàng.
-- Quản lý người dùng, trạng thái tài khoản và một số thao tác phân quyền.
-- Cấu hình sức chứa ô kệ, dải nhiệt khu vực và khai báo vị trí mới (quyền quản trị). Trên dashboard máy tính hoặc mobile đầy đủ, vào **Quản trị viên → Báo cáo & Cài đặt → Cấu hình 3 Khu & Tài khoản RBAC**. Quản trị viên có thể thêm khu mới bằng mã một chữ A–Z, tên và dải nhiệt. Sau đó thêm ô kệ để dùng trong Heatmap hoặc luồng cất hàng. Chọn ô kệ hoặc khu để xem số đang lưu trước khi sửa; dải chuẩn cũng hiện tại phần giả lập nhiệt độ.
-- Xem Audit Trail để tra cứu người thao tác, thời điểm, nội dung và đối tượng liên quan.
-- Xuất báo cáo Excel `.xlsx` hoặc PDF dạng hình ảnh:
-  - Báo cáo tồn kho tổng hợp.
-  - Báo cáo hàng lưu kho lâu (Aging).
-  - Báo cáo kiểm kê luân phiên.
-  - Biên bản/đề nghị hủy hàng.
-  - Nhãn vận chuyển và biên bản bàn giao cho đơn xuất.
-
-Tên trang tính, tiêu đề, cột và các trạng thái chính của Excel theo ngôn ngữ chọn trên web. Ô khối lượng, thể tích và số liệu kiểm kê lưu dạng số để cộng và sắp xếp. PDF dùng mẫu hiện có, không mặc định đổi nội dung theo ngôn ngữ web.
-
-PDF được dựng thành trang ảnh để hạn chế sửa nội dung trực tiếp; đây không phải biện pháp mã hóa hay bảo vệ tài liệu tuyệt đối.
-
-### 3.6 Giao diện nhân viên trên thiết bị nhỏ
-
-Giao diện thao tác nhanh `/mobile/staff` có năm khu vực thao tác:
-
-1. **Tổng quan:** KPI và tóm tắt khu vực.
-2. **Nhận & QC:** đối chiếu nhận hàng, xem lượt chờ đồng bộ. Với vai trò NV QC, chọn **Đo QC**, nhập nhiệt độ lõi đo được rồi chọn tình trạng bao bì. Nếu bao bì không đạt, màn thao tác nhanh cách ly cả lô; nếu chỉ một phần bị lỗi, hủy và mở **Giao diện đầy đủ** để ghi phần lỗi. Nhấn hủy không lưu kết quả.
-3. **Cất hàng:** xem gợi ý vị trí và xác nhận cất.
-4. **Lấy FEFO:** xem danh sách lấy hàng và xác nhận mã lô.
-5. **Kiểm kê:** mở nhiệm vụ, xác nhận vị trí và nhập khối lượng thực đếm nếu có quyền. Lệnh điều chuyển chờ được hiển thị cho vai trò phù hợp; ô nguồn sai phải sửa trước khi nhập ô đích.
-
-Trạng thái offline có thể được bật để minh họa việc xếp hàng một số lượt đối chiếu nhận hàng. Khi trực tuyến trở lại, ứng dụng thử đồng bộ các lượt này; bản ghi lỗi được giữ lại trong trình duyệt để người dùng xem lại. Việc quét trong bản hiện tại là nhập mã vào trường văn bản (có thể dùng máy quét gửi phím); giao diện chưa tích hợp camera để đọc QR.
+Người phát hành bản mới vào **Actions → Build app → Run workflow** hoặc đẩy tag `v*`. APK đã ký phải có sẵn ở nhánh `app-signed` trước khi chạy.
 
 ---
 
-## 4. Vai trò người dùng và quyền hạn
+## 6. Kết quả
 
-Ứng dụng có 11 tài khoản mẫu tương ứng với các vai trò nghiệp vụ dưới đây. Mô tả “vai trò” là trách nhiệm trong quy trình; cột “thao tác được kiểm tra” nêu các hành động ghi dữ liệu hiện có kiểm tra vai trò ở phía server.
+Số liệu trong mục này lấy từ dữ liệu mẫu, chạy ngày 02/01/2027 (giờ Việt Nam). Mã lô đổi theo tháng khởi động máy chủ, nên bạn có thể thấy `LOT-2702-...` vào tháng sau.
 
-| Mã vai trò | Chức danh | Vai trò trong quy trình | Thao tác chính được kiểm tra ở server |
-|---|---|---|---|
-| `admin` | Quản trị viên | Chịu trách nhiệm cấu hình và kiểm soát toàn hệ thống; xử lý ngoại lệ quản trị. | Cấu hình nhiệt độ/sức chứa/vị trí và khóa/mở khóa tài khoản. Có thể gán Admin và tham gia nhiều nghiệp vụ; không thay NV QC ghi kết quả, không thay Quản lý kho tạo lệnh điều chuyển, và không tự chốt xuất. |
-| `manager` | Quản lý kho | Điều phối hoạt động nhập, tồn và xuất; duyệt các thay đổi cần kiểm soát. | Tạo/đối chiếu ASN; xử lý ngoại lệ QC và hết chỗ; duyệt kiểm kê, lập/duyệt hủy; tạo lệnh điều chuyển; ký bàn giao, xác nhận đã in và chốt xuất. Có thể gán vai trò cho tài khoản không phải Admin, nhưng không gán Admin hoặc khóa tài khoản. |
-| `receiver` | Nhân viên nhận hàng | Tiếp nhận hàng từ nhà cung cấp và đối chiếu chứng từ/số lượng thực tế. | Tạo/nhập ASN, in lại QR và đối chiếu hàng nhận. |
-| `qc` | Nhân viên kiểm soát chất lượng | Kiểm tra nhiệt độ, bao bì và ghi nhận đạt/không đạt trước khi đưa hàng vào kho. | Ghi kết quả QC cho ASN đã đối chiếu. Quyết định xử lý lô cách ly do Quản lý kho thực hiện. |
-| `putaway` | Nhân viên cất hàng | Thực hiện đưa hàng đạt QC vào vị trí phù hợp, xác nhận đúng ô kệ. | Xem gợi ý, giữ/nhả chỗ, xác nhận cất hàng và hoàn tất lệnh điều chuyển; Quản lý kho tạo lệnh. |
-| `picker` | Nhân viên lấy hàng | Soạn đúng lô và vị trí theo danh sách FEFO. | Xác nhận lấy lô theo thứ tự FEFO; không tự tạo/hoàn tất đơn xuất. |
-| `packer` | Nhân viên đóng gói | Đóng gói đơn đã lấy đủ và chuẩn bị nhãn vận chuyển. | Xác nhận đóng gói và chỉ xuất tem nhãn vận chuyển. Không ký bàn giao, xác nhận in biên bản bàn giao hay chốt xuất. |
-| `outbound` | Nhân viên xuất kho | Điều phối quy trình đơn xuất từ lúc lập đơn đến bàn giao và xác nhận xuất. | Tạo đơn, gom Wave, lấy hàng, đóng gói, bàn giao tài xế, xác nhận đã in biên bản và chốt xuất. Tải chứng từ ở các bước được hiển thị. |
-| `auditor` | Nhân viên kiểm kê | Kiểm đếm thực tế, ghi nhận chênh lệch và chuyển kết quả chờ duyệt. | Tạo nhiệm vụ và nộp kết quả kiểm kê; không tự duyệt điều chỉnh tồn. |
-| `accountant` | Kế toán kho | Theo dõi số liệu phục vụ đối soát, báo cáo và kiểm tra chứng từ. | Được gọi chức năng xuất báo cáo; việc lập/duyệt phiếu hủy trong phiên bản hiện tại do quản lý/Admin kiểm soát ở server. |
-| `director` | Ban Giám đốc | Theo dõi tình hình chung và xem báo cáo phục vụ quyết định. | Xem dashboard/cảnh báo và xuất báo cáo; không được cấp các thao tác cấu hình kho hoặc sửa tồn qua các kiểm tra nghiệp vụ hiện có. |
+### 6.1 Theo dõi toàn kho
 
-### 4.1 Lưu ý về phân quyền hiện tại
+![Sơ đồ nhiệt của ba khu](docs/images/heatmap.png)
 
-- Các tab giao diện hiện được phân bổ như sau: `admin` và `manager` thấy tổng quan, nhập, tồn, xuất, cảnh báo và báo cáo; `receiver` thấy nhập/tồn; `qc` thấy nhập; `putaway` thấy tổng quan/nhập/tồn; `picker` thấy xuất/tồn; `packer` thấy xuất; `outbound` thấy xuất/tồn; `auditor` thấy tồn; `accountant` thấy tồn/báo cáo; `director` thấy tổng quan/cảnh báo/báo cáo.
-- Giao diện ẩn/hiện một số màn hình dựa trên vai trò, nhưng việc ẩn menu không thay thế kiểm tra quyền ở server.
-- Một số endpoint đọc dữ liệu chỉ kiểm tra đã đăng nhập, chưa giới hạn chi tiết theo vai trò.
-- Trong **Hồ sơ → Phân quyền**: Quản trị viên thấy 11 vai trò; Quản lý kho chỉ thấy 10 vai trò ngoài Admin và không gán quyền cho tài khoản Admin. Các vai trò khác không có mục này. Chức năng khóa/mở khóa thuộc Admin; phiên đã bị thu hồi khi khóa không tự có hiệu lực sau mở khóa. Danh sách quyền trong Hồ sơ là mô tả; quyền cho từng thao tác được kiểm ở máy chủ.
-- Vì vậy, RBAC hiện phù hợp để minh họa quy trình và phân công; chưa nên xem là mô hình phân quyền hoàn chỉnh để triển khai thực tế.
+*Hình 13. Sơ đồ nhiệt 28 ô kệ. Mỗi khu mang dải nhiệt và mức đầy riêng.*
+
+**Bảng 4. Tình trạng kho ban đầu**
+
+| Chỉ số | Giá trị |
+|---|---:|
+| Tổng tồn | 21.530 kg |
+| Khu A, B, C | 33,2% · 33,9% · 27,4% |
+| Ô quá tải | 2 (`B1-T1-01` 91,2% và `B2-T1-01` 86,0%) |
+| Ô cách ly | 1 (`A2-T2-02`) |
+| Ô chưa khai báo sức chứa | 1 (`C2-T2-02`) |
+| Cảnh báo | 6, gồm 2 dưới tồn an toàn, 1 hết hạn và 3 cận hạn |
+
+Hai ô đỏ trong khu B không làm cả khu quá tải, vì sáu ô tầng 2 còn trống. Hệ thống vì vậy đề xuất chuyển bớt hàng trong khu thay vì báo động toàn khu.
+
+![Chi tiết một ô kệ](docs/images/chi-tiet-o-ke.png)
+
+*Hình 14. Bấm vào một ô để xem mã QR, hai tỷ lệ tải, nhiệt độ, ô liền kề và các lô đang chứa.*
+
+### 6.2 Nhập hàng và gợi ý ô cất
+
+![Màn hình nhập hàng](docs/images/nhap-hang.png)
+
+*Hình 15. Màn nhập hàng: tạo ASN, đối chiếu thực nhận và danh sách lô theo trạng thái.*
+
+Xét lô cá hồi 500 kg, 2,4 m³ của phiếu `ASN-2701-103`. Sau khi lọc, hệ thống xếp hạng như sau:
+
+![Gợi ý bốn ô cất tốt nhất](docs/images/goi-y-cat-hang.png)
+
+*Hình 16. Bốn ô tốt nhất và chỗ giữ 20 phút cho ô đầu tiên.*
+
+![Biểu đồ điểm của bốn ô](docs/images/diem-cat-hang.svg)
+
+*Hình 17. Điểm đóng góp của từng tiêu chí.*
+
+**Bảng 5. Kiểm tra lại điểm bằng tay**
+
+| Ô | Tải | Cửa | Tầng | Nhóm | Phép tính | Điểm |
+|---|---:|---:|---:|---:|---|---:|
+| `A1-T2-02` | 80 | 75 | 100 | 100 | 32 + 18,75 + 20 + 15 | **85,8** |
+| `A1-T2-01` | 36 | 100 | 100 | 100 | 14,4 + 25 + 20 + 15 | 74,4 |
+| `A2-T2-01` | 80 | 50 | 100 | 50 | 32 + 12,5 + 20 + 7,5 | 72,0 |
+| `A2-T1-02` | 80 | 25 | 45 | 100 | 32 + 6,25 + 9 + 15 | 62,2 |
+
+Ô `A1-T2-01` gần cửa hơn nhưng đã có 1.100 kg, nên thua ở tiêu chí cân bằng tải. Kết quả phụ thuộc vào trọng số:
+
+**Bảng 6. Ô đứng đầu khi đổi trọng số**
+
+| Trọng số (tải / cửa / tầng / nhóm) | Hạng 1 | Hạng 2 |
+|---|---|---|
+| 40 / 25 / 20 / 15 (mặc định) | `A1-T2-02`, 85,8 | `A1-T2-01`, 74,4 |
+| 25 / 25 / 25 / 25 | `A1-T2-02`, 88,8 | `A1-T2-01`, 84,0 |
+| 70 / 10 / 10 / 10 | `A1-T2-02`, 83,5 | `A2-T2-01`, 76,0 |
+| 10 / 10 / 70 / 10 | `A1-T2-02`, 95,5 | `A1-T2-01`, 93,6 |
+| 10 / 70 / 10 / 10 | `A1-T2-01`, 93,6 | `A1-T1-01`, 84,8 |
+
+Trong năm bộ trọng số đã thử, `A1-T2-02` đứng đầu bốn lần. Ô này chỉ mất hạng khi trọng số gần cửa tăng lên 70%.
+
+Nếu nhân viên quét nhầm một ô ở khu lạnh, hệ thống chặn và nêu lý do:
+
+![Chặn cất hàng sai vùng nhiệt](docs/images/chan-sai-vung-nhiet.png)
+
+*Hình 18. Cá hồi đông lạnh không được cất vào khu 0°C đến 4°C.*
+
+### 6.3 Xuất hàng theo FEFO
+
+![Màn hình xuất hàng](docs/images/xuat-hang.png)
+
+*Hình 19. Hai đơn thịt bò được gom vào một Wave và cùng nhận lô `LOT-2701-04`.*
+
+**Bảng 7. Phân bổ ba đơn mẫu**
+
+| Đơn | Yêu cầu | Lô được chọn | Ô | Hạn dùng |
+|---|---:|---|---|---|
+| `SO-2701-01` | 400 kg thịt bò | `LOT-2701-04` | `A1-T2-01` | 04/01/2027 |
+| `SO-2701-02` | 300 kg thịt bò | `LOT-2701-04` | `A1-T2-01` | 04/01/2027 |
+| `SO-2701-03` | 250 kg cá hồi | `LOT-2701-03` | `A1-T1-02` | 21/02/2027 |
+
+Thịt bò có hai lô. Lô `LOT-2701-01` nhập trước nhưng đến 26/01/2027 mới hết hạn, còn `LOT-2701-04` nhập sau mà chỉ còn 2 ngày. Nếu chọn theo ngày nhập, kho sẽ xuất nhầm lô còn hạn dài. FEFO chọn đúng `LOT-2701-04`.
+
+![Chặn quét sai lô](docs/images/chan-sai-lo-fefo.png)
+
+*Hình 20. Quét `LOT-2701-01` bị từ chối, hệ thống chỉ rõ lô và ô cần đến.*
+
+Khối lượng bàn giao cũng phải khớp đơn trước khi tài xế ký:
+
+![Chặn bàn giao lệch khối lượng](docs/images/chan-lech-khoi-luong.png)
+
+*Hình 21. Đơn 400 kg, nhập 350 kg thì chưa mở bước ký.*
+
+### 6.4 Tồn kho, cảnh báo và báo cáo
+
+![Màn hình tồn kho](docs/images/ton-kho.png)
+
+*Hình 22. Tra cứu tồn theo lô, SKU, tên hàng hoặc vị trí, lô gần hết hạn đứng trước.*
+
+![Màn hình cảnh báo](docs/images/canh-bao.png)
+
+*Hình 23. Cảnh báo, điểm nghẽn và đề xuất cân bằng tải.*
+
+![Màn hình báo cáo và truy vết](docs/images/bao-cao.png)
+
+*Hình 24. Xuất báo cáo Excel, PDF và tra cứu nhật ký. Số liệu lô hủy theo tháng là số mẫu.*
+
+<p align="center"><img src="docs/images/bao-cao-pdf.png" width="420" alt="Báo cáo tồn kho PDF"></p>
+
+*Hình 25. Báo cáo tồn kho xuất ra PDF khổ A4.*
+
+### 6.5 Kiểm thử và thời gian phản hồi
+
+Toàn bộ **79 ca kiểm thử Python đạt**. Các ca này gồm nhập tệp ASN, giữ chỗ, trọng số, FEFO, hạn dùng, kiểm kê, bàn giao, xuất báo cáo và cấu hình app. Repository còn có các bài kiểm thử giao diện bằng Playwright, chưa chạy lại trong lần đo này.
+
+**Bảng 8. Thời gian xử lý trong tiến trình máy chủ, dữ liệu mẫu**
+
+| Thao tác | Số lần | Trung vị | 95% số lần không quá |
+|---|---:|---:|---:|
+| Tải dữ liệu tổng quan | 200 | 13,1 ms | 17,1 ms |
+| Tra cứu tồn kho | 200 | 2,3 ms | 2,7 ms |
+| Gợi ý ô cất | 200 | 2,6 ms | 3,1 ms |
+| Xuất Excel tồn kho | 30 | 10,6 ms | 11,9 ms |
+| Xuất PDF tồn kho | 30 | 57,4 ms | 66,8 ms |
+
+Phép đo dùng Starlette TestClient trên máy 4 CPU, Python 3.13, một người dùng. Số này **không gồm** thời gian mạng, thời gian vẽ màn hình hay thời gian Render khởi động lại, nên không đại diện cho tốc độ người dùng cảm nhận.
+
+Để chạy lại kiểm thử:
+
+```bash
+pip install -r requirements.txt pytest httpx
+python -m pytest -q tests
+```
 
 ---
 
-## 5. Luồng nghiệp vụ tiêu biểu
+## 7. Thảo luận
 
-### 5.1 Nhập hàng
+### 7.1 Nhận xét
 
-1. Nhân viên nhận hàng tạo ASN hoặc nhập danh sách ASN từ CSV/XLSX.
-2. Khi xe đến, đối chiếu mã hàng và khối lượng thực nhận với ASN.
-3. Chuyển lô đã đối chiếu sang bước QC.
-4. Nhân viên QC ghi nhiệt độ lõi và tình trạng bao bì:
-   - Nếu đạt, lô đủ điều kiện được cất.
-   - Nếu không đạt, lô được cách ly; trường hợp lỗi một phần có thể tách phần không đạt.
-5. Quản lý kho quyết định xử lý lô cách ly khi cần.
-6. Nhân viên cất hàng yêu cầu gợi ý vị trí; hệ thống loại vị trí sai nhiệt độ, thiếu sức chứa, đang bị giữ/cách ly hoặc có nguy cơ lây nhiễm chéo.
-7. Xác nhận đúng ô kệ bằng cách quét hoặc nhập mã QR/mã vị trí.
+Tách bộ lọc an toàn khỏi phần chấm điểm giúp quy tắc dễ giải thích. Người quản lý có thể đổi trọng số mà không vô tình cho phép cất sai nhiệt độ. Điểm thành phần hiện ngay trên màn gợi ý, nên nhân viên biết vì sao một ô đứng đầu.
 
-### 5.2 Xuất hàng
+Với FEFO, kiểm tra ở cả ba bước phân bổ, lấy hàng và chốt xuất bắt được trường hợp lô hết hạn hoặc bị cách ly sau khi đơn đã được phân bổ.
 
-1. Tạo đơn xuất với khách hàng, SKU và khối lượng. Web tự cấp mã dạng `SO-YYMM-XXXXXX` (năm/tháng theo giờ kho Việt Nam); mã của các đơn đã có giữ nguyên.
-2. Hệ thống tìm tồn kho khả dụng và phân bổ lô theo hạn sử dụng FEFO.
-3. Có thể gom ít nhất hai đơn phù hợp vào một Wave; một đơn đã vào Wave không được đưa vào Wave khác.
-4. Nhân viên lấy hàng xác nhận từng lô; lô sai thứ tự hoặc lô không được phép xuất sẽ bị chặn.
-5. Sau khi lấy đủ, nhân viên đóng gói và tạo mã vận đơn.
-6. Nhập tên tài xế và khối lượng thực giao. Khối lượng phải khớp toàn bộ đơn trước khi nút tiếp tục cho phép ký.
-7. Tải biên bản đã ký, in và chọn **Xác nhận đã in biên bản**. Hệ thống ghi lại xác nhận của nhân viên, không tự kiểm tra máy in.
-8. **NV xuất kho** hoặc **Quản lý kho** chọn **Xác nhận Đã xuất kho** để trừ tồn. Thông báo khách hàng chỉ là bản ghi mô phỏng, không gửi email/SMS thật.
+### 7.2 Hạn chế
 
-### 5.3 Kiểm kê và điều chỉnh tồn
+- **Dữ liệu không bền vững.** Mọi thay đổi mất khi máy chủ khởi động lại. Chưa có cơ sở dữ liệu, sao lưu hay nhiều tiến trình máy chủ.
+- **Dữ liệu mẫu chưa tuân thủ hết quy tắc của chính hệ thống.** Bộ lọc áp dụng cho hàng cất mới và lệnh điều chuyển, không áp dụng cho lô nạp sẵn. `LOT-...-07` và `LOT-...-08` là hàng cần -25°C đến -18°C nhưng đang nằm ở khu B. Sáu lô 07, 08, 09, 10, 15 và 16 nằm cạnh nhóm kỵ nhau.
+- **Chưa kiểm chứng ở kho thật.** Trọng số và các ngưỡng là lựa chọn của nhóm, chưa hiệu chỉnh bằng dữ liệu vận hành. Kết quả mục 6 chỉ minh họa trên một bộ dữ liệu nhỏ.
+- **Chưa đo tải nhiều người dùng** và chưa nghiệm thu bằng máy quét chuyên dụng.
+- **App chưa được thử trên nhiều máy thật.** App cần mạng và máy chủ Render.
+- **Ngoại tuyến rất hạn chế.** Chỉ hàng chờ quét nhận được giữ tạm, các nghiệp vụ khác cần kết nối.
+- **Phân quyền đọc còn rộng.** Một số API chỉ kiểm tra đã đăng nhập, chưa giới hạn theo vai trò. Nhật ký cũng nằm trong RAM nên chưa phải bằng chứng bất biến.
+- **Lịch nền phụ thuộc máy chủ.** Khi Render miễn phí ngủ, việc quét hạn dùng lúc 00:00 và tạo kiểm kê đầu ca có thể không chạy.
 
-1. Tạo nhiệm vụ kiểm kê ưu tiên theo phân loại ABC.
-2. Nhân viên kiểm kê xác nhận đúng vị trí và nhập khối lượng thực tế.
-3. Nếu có chênh lệch, nhiệm vụ chuyển trạng thái chờ duyệt.
-4. Quản lý/Admin duyệt hoặc từ chối. Nếu vị trí hoặc tồn của lô đã thay đổi kể từ lúc đếm, hệ thống chặn duyệt số cũ; từ chối phiếu cũ và kiểm lại thay vì ghi đè tồn mới.
+> Không nhập dữ liệu khách hàng hoặc dữ liệu kho thật vào bản demo công khai. Ai có link cũng đăng nhập được các tài khoản mẫu, kể cả Quản trị viên.
 
 ---
 
-## 6. Cài đặt và khởi chạy
+## 8. Kết luận và hướng phát triển
 
-### 6.1 Yêu cầu
+FrostFlow WMS cho thấy có thể gom quy trình kho lạnh vào một chuỗi có trạng thái, trong đó điều kiện nhiệt độ, nhóm kỵ nhau và hạn dùng được kiểm tra ngay tại thao tác. Trên dữ liệu mẫu, gợi ý ô cất khớp phép tính tay và FEFO chọn đúng lô hết hạn sớm nhất.
+
+Các bước phát triển tiếp theo, theo thứ tự ưu tiên:
+
+1. Lưu dữ liệu và nhật ký vào cơ sở dữ liệu, dùng giao dịch cho cập nhật tồn.
+2. Sắp lại dữ liệu mẫu để mọi lô tuân thủ quy tắc nhiệt độ và nhóm hàng.
+3. Siết quyền đọc dữ liệu theo từng vai trò.
+4. Đo với nhiều người dùng đồng thời và thử bằng thiết bị quét thật.
+5. Hiệu chỉnh trọng số bằng dữ liệu vận hành, sau đó xét đến dự báo hạn dùng còn lại theo lịch sử nhiệt độ.
+
+## Tài liệu tham khảo
+
+<a id="ref-1"></a>[1] M. L. A. T. M. Hertog, I. Uysal, U. McCarthy, B. M. Verlinden và cộng sự, "Shelf life modelling for first-expired-first-out warehouse management", 2014. [Xem bài](https://www.researchgate.net/publication/262074263_Shelf_life_modelling_for_first-expired-first-out_warehouse_management)
+
+<a id="ref-2"></a>[2] R. de Koster, T. Le-Duc, K. J. Roodbergen, "Design and control of warehouse order picking: A literature review", *European Journal of Operational Research*, 2007. [Xem bài](https://www.sciencedirect.com/science/article/abs/pii/S0377221706006473)
+
+<a id="ref-3"></a>[3] Codex Alimentarius, *General Principles of Food Hygiene*, CXC 1-1969. [Xem tài liệu](https://www.fao.org/fao-who-codexalimentarius/sh-proxy/en/?lnk=1&url=https%3A%2F%2Fworkspace.fao.org%2Fsites%2Fcodex%2FStandards%2FCXC+1-1969%2FCXC_001e.pdf)
+
+<a id="ref-4"></a>[4] Chrome for Developers, "Trusted Web Activities". [Xem tài liệu](https://developer.chrome.com/docs/android/trusted-web-activity)
+
+Tài liệu thiết kế của nhóm được liệt kê ở [phụ lục I](#phụ-lục-i-tài-liệu-đi-kèm).
+
+---
+
+## Phụ lục A. Chạy từ mã nguồn
+
+### A.1 Yêu cầu
 
 - Python **3.10 trở lên**.
 - Windows 10/11, Linux hoặc macOS có Python và PowerShell/Terminal.
@@ -299,7 +653,7 @@ Trạng thái offline có thể được bật để minh họa việc xếp hà
 
 Khi tự chạy trên máy, đặt biến môi trường `FROSTFLOW_DEMO_PASSWORD` bằng mật khẩu bạn tự chọn trước khi chạy. Ví dụ PowerShell: `$env:FROSTFLOW_DEMO_PASSWORD = Read-Host "Nhap mat khau demo"`. Trên Bash: `read -rs -p "Nhap mat khau demo: " FROSTFLOW_DEMO_PASSWORD; export FROSTFLOW_DEMO_PASSWORD`. Không ghi mật khẩu vào repo. Nút một chạm mặc định tắt ở bản tự chạy; chỉ đặt thêm `FROSTFLOW_PUBLIC_DEMO_LOGIN=1` khi muốn bật truy cập demo công khai. Nếu không đặt mật khẩu, tài khoản demo không đăng nhập bằng mật khẩu chia sẻ được.
 
-### 6.2 Windows — PowerShell
+### A.2 Windows — PowerShell
 
 Mở PowerShell tại thư mục chứa `app.py` (thư mục gốc của dự án), sau đó chạy:
 
@@ -314,7 +668,7 @@ Sau khi server khởi động, mở `http://127.0.0.1:8000/` hoặc `http://127.
 
 `start_server.bat` trong thư mục gốc gọi lệnh `python` có trên PATH. Nếu cài packages vào `.venv`, hãy dùng các lệnh PowerShell ở trên để chắc chắn khởi chạy đúng môi trường.
 
-### 6.3 Linux hoặc macOS — Terminal
+### A.3 Linux hoặc macOS — Terminal
 
 Từ thư mục dự án:
 
@@ -328,7 +682,7 @@ python app.py
 
 Dừng server bằng `Ctrl+C` trong cửa sổ terminal đang chạy.
 
-### 6.4 Đổi cổng
+### A.4 Đổi cổng
 
 Mặc định server dùng cổng `8000`. Nếu cổng này đang được chương trình khác sử dụng, có thể chọn cổng khác.
 
@@ -345,9 +699,9 @@ Linux/macOS:
 PORT=8001 python app.py
 ```
 
-Khi đó hãy mở `http://127.0.0.1:8001/`. Bản sao chỉ chạy nội bộ vẫn bind vào loopback kể cả khi đổi cổng; bản gốc tiếp tục bind theo cấu hình `0.0.0.0` trong `app.py`.
+Khi đó hãy mở `http://127.0.0.1:8001/`. Máy chủ lắng nghe ở `0.0.0.0`, nên máy khác cùng mạng LAN có thể mở bằng địa chỉ IP của máy bạn nếu tường lửa cho phép. Mã QR dùng đúng địa chỉ bạn đang mở: QR tạo từ `127.0.0.1` chỉ dùng được trên chính máy đó.
 
-### 6.5 Bản demo Render và cách triển khai riêng
+### A.5 Bản demo Render và cách triển khai riêng
 
 Bản demo của nhóm đang ở [cold-storage-app-rnop.onrender.com](https://cold-storage-app-rnop.onrender.com/). Người xem chỉ cần mở trình duyệt. Dịch vụ hiện tại theo nhánh `main` trên GitHub và tự triển khai sau khi nhánh nhận bản cập nhật hợp lệ.
 
@@ -355,9 +709,13 @@ Nếu cần **tự dựng một bản riêng**, kết nối repository với Ren
 
 ---
 
-## 7. Đăng nhập và dữ liệu mẫu
+## Phụ lục B. Tài khoản và dữ liệu mẫu
 
-### 7.1 Tài khoản mẫu
+### B.1 Tài khoản mẫu
+
+![Màn đăng nhập với các tài khoản demo](docs/images/dang-nhap.png)
+
+*Hình B.1. Màn đăng nhập. Bấm một vai trò để vào thẳng tài khoản demo.*
 
 Các tài khoản demo dùng chung mật khẩu được cấu hình trên máy chủ. Mật khẩu không hiển thị trên trang và không có trong mã nguồn; hỏi người quản lý bản demo nếu cần đăng nhập bằng cách nhập tay.
 
@@ -377,22 +735,30 @@ Các tài khoản demo dùng chung mật khẩu được cấu hình trên máy 
 
 Trên Render công khai, nút chọn vai trò đăng nhập một chạm vào tài khoản demo, kể cả Quản trị viên. Với mọi chức vụ demo, khi chọn hoặc nhập đúng tên tài khoản mẫu, ô mật khẩu hiện dấu chấm báo có thể bấm **Đăng nhập** ngay. Các dấu chấm không chứa mật khẩu thật; nếu tự nhập mật khẩu, biểu mẫu dùng luồng đăng nhập thường. Tài khoản không thuộc danh sách demo hoặc bản chạy đã tắt demo vẫn cần mật khẩu. Ai có link đều có thể dùng các nút này; không đưa dữ liệu thật vào bản demo. Mật khẩu chỉ bảo vệ luồng nhập tay, không hạn chế nút demo đã bật. Tài khoản do người dùng tạo không tham gia đăng nhập một chạm.
 
-### 7.2 Dữ liệu khởi tạo
+### B.2 Dữ liệu khởi tạo
 
 Mỗi lần chạy, ứng dụng nạp bộ dữ liệu minh họa gồm danh mục SKU, ba khu vực nhiệt độ, các ô kệ, lô tồn, ASN, đơn xuất, nhiệm vụ kiểm kê và nhật ký mẫu. Ngày nhập/hạn sử dụng của một số bản ghi được tính tương đối theo ngày chạy, vì vậy trạng thái cận hạn có thể thay đổi theo thời gian.
 
+### B.3 Thử nhanh trong một phút
+
+1. Mở [web](https://cold-storage-app-rnop.onrender.com/), chọn **Quản lý kho**.
+2. Vào **Tồn kho**, tìm `LOT-` để hiện các lô, rồi ghi lại mã ô của một lô.
+3. Vào **Tổng quan**, bấm đúng ô đó trên sơ đồ nhiệt để đối chiếu lô và khối lượng.
+
+Hãy chỉ xem trên bản công khai. Muốn thử thao tác ghi dữ liệu, dùng bản chạy riêng theo phụ lục A.
+
 ---
 
-## 8. Hướng dẫn sử dụng
+## Phụ lục C. Hướng dẫn thao tác
 
-### 8.1 Bắt đầu
+### C.1 Bắt đầu
 
-1. Để **xem bản demo**, mở [web Render](https://cold-storage-app-rnop.onrender.com/) hoặc [mobile đầy đủ](https://cold-storage-app-rnop.onrender.com/mobile) và làm theo [Bắt đầu nhanh](#bắt-đầu-nhanh).
-2. Để **thực hành có thay đổi dữ liệu**, khởi chạy bản riêng theo [mục 6](#6-cài-đặt-và-khởi-chạy), rồi chọn tài khoản demo theo công việc trong [bảng vai trò](#4-vai-trò-người-dùng-và-quyền-hạn).
+1. Để **xem bản demo**, mở [web Render](https://cold-storage-app-rnop.onrender.com/) hoặc [mobile đầy đủ](https://cold-storage-app-rnop.onrender.com/mobile) rồi chọn nút demo **Quản lý kho**.
+2. Để **thực hành có thay đổi dữ liệu**, khởi chạy bản riêng theo [phụ lục A](#phụ-lục-a-chạy-từ-mã-nguồn), rồi chọn tài khoản demo theo công việc trong [bảng vai trò](#phụ-lục-e-vai-trò-và-quyền-hạn).
 3. Tên các mục và nút dưới đây dùng tiếng Việt. Nếu menu không xuất hiện, kiểm tra vai trò đang đăng nhập trước.
 4. Khi xong, chọn **Đăng xuất**. Chỉ dùng `Ctrl+C` nếu bạn đang chạy server riêng của mình.
 
-### 8.2 Nhập ASN từ CSV hoặc Excel
+### C.2 Nhập ASN từ CSV hoặc Excel
 
 Khi tạo ASN bằng biểu mẫu trên dashboard, web gợi ý hạn sử dụng là ngày hiện tại tại kho (giờ Việt Nam) cộng 90 ngày. Hãy thay bằng hạn sử dụng thực tế của lô. Nếu nhập tệp, dùng ngày ghi trong từng dòng.
 
@@ -410,7 +776,11 @@ Endpoint nhập chấp nhận CSV UTF-8 hoặc tệp `.xlsx`. Hàng đầu tiên
 
 Trên bản riêng, chọn **NV nhận hàng → Nhập hàng → Import ASN (.csv/.xlsx)**. `sku_code` phải trỏ tới SKU đang hoạt động. Hệ thống kiểm cả tệp trước khi ghi: nếu một dòng không hợp lệ, sửa dòng được báo và tải lại; các dòng còn lại không được nhập dở.
 
-### 8.3 Tiếp nhận và QC
+### C.3 Tiếp nhận và QC
+
+![Hộp kiểm tra QC](docs/images/kiem-tra-qc.png)
+
+*Hình C.1. Nhân viên QC ghi nhiệt độ lõi, tình trạng bao bì và phạm vi lỗi.*
 
 - Chọn ASN đang chờ nhận.
 - Nhập hoặc quét mã ASN/mã lô, rồi tự nhập khối lượng đã cân, lớn hơn 0. Ô khối lượng ban đầu để trống; nút chọn lô chỉ điền mã, không lấy số dự kiến làm số thực nhận. Khi online, phím Enter hoặc chuyển khỏi ô sau khi nhập mã hợp lệ ghi mốc đọc mã đầu tiên, nhưng không xác nhận phiếu; sau khi cân và nhập, bấm nút đối chiếu. Cả màn đầy đủ và màn thao tác nhanh đều nhận số lẻ như `0,5` hoặc `0.5` kg; để trống, nhập 0 hoặc số âm thì phải nhập lại ở ô khối lượng.
@@ -419,7 +789,7 @@ Trên bản riêng, chọn **NV nhận hàng → Nhập hàng → Import ASN (.c
 - **NV QC → Nhập hàng → Kiểm tra QC** trên dashboard đầy đủ: ghi nhiệt độ lõi và bao bì. Số đo ngoài phạm vi nhập hợp lý (-50°C đến 50°C) phải nhập lại; số đo hợp lý nhưng ngoài dải chuẩn của mặt hàng là kết quả không đạt, không được sửa thành số đẹp để qua bước.
 - Nếu nhiệt độ lõi ngoài dải chuẩn, cách ly cả lô để Quản lý kho xử lý; không tách phần đạt từ một phép đo nhiệt không đạt. Nếu nhiệt độ đúng chuẩn và lỗi bao bì chỉ ở một phần, ghi khối lượng phần lỗi để phần đạt có thể được cất kho.
 
-### 8.4 Gợi ý và xác nhận Putaway
+### C.4 Gợi ý và xác nhận Putaway
 
 - Chọn ASN đã đạt QC và yêu cầu gợi ý.
 - Đọc các vị trí đề xuất cùng thông tin sức chứa, nhiệt độ và lý do loại trừ.
@@ -430,14 +800,14 @@ Trên bản riêng, chọn **NV nhận hàng → Nhập hàng → Import ASN (.c
 
 Trọng số mặc định của thuật toán gợi ý là cân bằng tải 40%, khoảng cách cửa 25%, tầng phù hợp trọng lượng 20% và ưu tiên cùng nhóm hàng 15%. Để thay đổi, vào **Quản lý kho → Nhập hàng → Cấu hình trọng số xếp hạng vị trí cất hàng**: nhập bốn số nguyên 0–100 có tổng đúng 100, rồi chọn **Lưu trọng số**. Số đã lưu được dùng khi chấm điểm gợi ý mới; ô giữ hợp lệ đã có không tự đổi khi tải lại. Tập vị trí được lọc theo điều kiện trước khi chấm điểm. Điểm gần cửa có ảnh hưởng rõ hơn với SKU cận hạn hoặc có tần suất xuất cao; với các SKU khác, thành phần này dùng điểm nền.
 
-### 8.5 Theo dõi tồn kho và cảnh báo
+### C.5 Theo dõi tồn kho và cảnh báo
 
 - Dùng tìm kiếm theo mã lô, SKU, tên mặt hàng hoặc vị trí.
 - Theo dõi tình trạng hạn sử dụng, sức chứa, vị trí và trạng thái cách ly.
 - Xem cảnh báo về lô cận hạn/hết hạn, tồn dưới Safety Stock, sức chứa và nhiệt độ.
 - Việc xác nhận cảnh báo chỉ đánh dấu đã ghi nhận; cần xử lý nguyên nhân vận hành bên ngoài nếu có.
 
-### 8.6 Kiểm kê, điều chuyển và hủy hàng
+### C.6 Kiểm kê, điều chuyển và hủy hàng
 
 - Danh sách kiểm kê ABC được tạo vào đầu ca **06:00, 14:00 và 22:00 giờ Việt Nam** khi ứng dụng đang hoạt động. **Tạo ngay** vẫn dùng được. Lô đã có nhiệm vụ chờ đếm hoặc chờ duyệt không được tạo trùng. Khi Render Free ngủ hoặc dịch vụ đã tắt, không bảo đảm chạy đúng giờ; có thể dùng **Tạo ngay** sau khi truy cập lại.
 
@@ -448,7 +818,11 @@ Trọng số mặc định của thuật toán gợi ý là cân bằng tải 40
 - Quản lý kho lập lệnh điều chuyển tới vị trí hợp lệ. Khi xác nhận trên màn thao tác nhanh, nhập đúng mã ô nguồn rồi mới tới ô đích.
 - Chỉ lập đề nghị hủy cho lô đã hết hạn hoặc bị cách ly. Việc duyệt hủy do quản lý/Admin thực hiện.
 
-### 8.7 Xuất hàng
+### C.7 Xuất hàng
+
+![Ký bàn giao](docs/images/ky-ban-giao.png)
+
+*Hình C.2. Khi khối lượng khớp đơn, ô chữ ký của tài xế mới hiện ra.*
 
 - Tạo đơn bằng khách hàng, SKU và khối lượng cần giao. Khối lượng phải lớn hơn 0 và chính xác đến 0,1 kg; có thể nhập `0,5` hoặc `0.5` trong ô **Khối lượng đặt (kg)** trên máy tính và giao diện mobile đầy đủ. Nếu số không hợp lệ, sửa ngay tại ô trước khi tạo đơn.
 - Hệ thống phân bổ một hoặc nhiều lô theo FEFO, loại các lô không đủ điều kiện. **Khả dụng** là số kg đủ điều kiện cho đơn mới sau khi trừ phần đã giữ cho đơn khác. Tổng tồn và diện tích chiếm kệ vẫn phản ánh lượng hàng thực tế; chỉ số tồn an toàn tính hàng đủ điều kiện nhưng chưa trừ phần đã giữ, cho đến khi thực sự xuất. Lô còn hiệu lực hết ngày HSD theo giờ Việt Nam. Khi đã qua ngày đó, hệ thống không phân bổ, xác nhận lấy hoặc chốt xuất lô đó, kể cả khi lượt quét cập nhật trạng thái chưa chạy. Nếu đơn cũ bị chặn, báo Quản lý kho để xử lý; hệ thống không tự đổi lô hay xóa biên bản đã ký.
@@ -458,146 +832,124 @@ Trọng số mặc định của thuật toán gợi ý là cân bằng tải 40
 - Sau khi ký, đơn ở trạng thái **Đã bàn giao**, chưa trừ tồn. Nếu một cửa sổ khác đã ký đơn, quay về danh sách để xem biên bản và không ký lại.
 - Tải và in biên bản, bấm **Xác nhận đã in biên bản**, sau đó **Xác nhận Đã xuất kho** theo quyền. Đừng thử ký hoặc chốt xuất trên demo công khai.
 
-### 8.8 Báo cáo và tem QR
+### C.8 Báo cáo và tem QR
 
 - Trên bản riêng, chọn **Quản lý kho → Báo cáo & Cài đặt → Báo cáo & Truy vết**. Chọn báo cáo tồn kho, lưu kho lâu hoặc kiểm kê, rồi chọn **Xuất Excel** hoặc **Xuất PDF**. Việc tạo tệp có ghi nhật ký xuất.
 - Trong **Báo cáo & Truy vết**, nhật ký hiển thị tên vai trò và phân hệ theo ngôn ngữ giao diện (ví dụ **Xác thực**, **Nhập hàng**, **Tồn kho** khi chọn tiếng Việt). Tên đăng nhập, mã lô và mã đối tượng vẫn giữ nguyên để đối chiếu. Nhập mã lô, pallet hoặc ô kệ ở ô đầu; lọc theo tên tài khoản hoặc mã nhân viên đầy đủ (ví dụ `U04`) ở ô thứ hai, rồi bấm **Truy vết** (hoặc Enter). Cột Nhân viên hiển thị cả mã đã lưu và tên tài khoản để đối chiếu. Kết quả giữ nguyên khi bảng tổng quan tự làm mới; muốn lấy kết quả mới, bấm lại **Truy vết**. Xóa cả hai ô rồi bấm **Truy vết** để quay về nhật ký gần nhất.
 - Excel theo ngôn ngữ đã chọn. Cột kg/m³ có thể tính tổng; ô **0 kg** là đã đếm bằng 0, còn ô trống là chưa có số đếm. PDF có bố cục A4 nhưng chưa hỗ trợ đủ ngôn ngữ như Excel.
-- QR mở thẻ lô, mã ô kệ hoặc đơn xuất. Ví dụ chỉ xem: [thẻ lô mẫu trên Render](https://cold-storage-app-rnop.onrender.com/qr?type=lot&code=LOT-2612-01). QR chứa `127.0.0.1` thuộc bản chạy trên máy riêng, không phải link demo.
+- QR mở thẻ lô, mã ô kệ hoặc đơn xuất. Ví dụ chỉ xem: [thẻ lô mẫu tháng 01/2027 trên Render](https://cold-storage-app-rnop.onrender.com/qr?type=lot&code=LOT-2701-01). QR chứa `127.0.0.1` thuộc bản chạy trên máy riêng, không phải link demo.
 
 ---
 
-## 9. Kho lạnh, Heatmap và quy tắc lưu trữ
+## Phụ lục D. Chức năng theo phân hệ
 
-### 9.1 Các khu vực mẫu
+### D.1 Nhập hàng (Inbound)
 
-| Khu | Mục đích minh họa | Dải nhiệt độ |
-|---|---|---:|
-| A | Đông lạnh; thịt và thủy hải sản đông lạnh | `-25°C` đến `-18°C` |
-| B | Bảo quản lạnh; sữa, trứng, đồ ăn chế biến | `0°C` đến `4°C` |
-| C | Bảo quản mát; rau củ và nông sản | `8°C` đến `12°C` |
+- Tạo **ASN** (*Advance Shipping Notice*) với nhà cung cấp, SKU, khối lượng dự kiến, số pallet, thể tích và hạn sử dụng. Nếu các pallet cùng kích thước, có thể nhập chiều dài/rộng/cao mỗi pallet (cm), hệ thống tính tổng m³ theo số pallet.
+- Nhập danh sách ASN từ tệp CSV hoặc Excel `.xlsx`.
+- Đối chiếu lượng/mã hàng thực nhận với ASN; ghi nhận trường hợp khớp hoặc có sai lệch.
+- Tạo mã lô và mã QR để tra cứu thông tin lô.
+- Ghi nhận kết quả QC: nhiệt độ lõi và tình trạng bao bì.
+- Xử lý lô đạt, không đạt hoặc chỉ có một phần khối lượng đạt; hỗ trợ cách ly và quyết định xử lý ngoại lệ.
+- Đề xuất vị trí lưu kho hợp lệ, giữ chỗ tạm thời và xác nhận cất hàng bằng mã ô kệ.
+- Ghi nhận Audit Trail cho các thao tác chính của quy trình.
 
-Dữ liệu mẫu có 28 ô kệ trên ba khu vực. Đây là cấu hình minh họa trong `models.py`, không phải sơ đồ chuẩn cho một kho thật.
+### D.2 Tồn kho (Inventory)
 
-### 9.2 Mã vị trí
+- Tra cứu lô theo mã lô, SKU, tên hàng hoặc vị trí; lọc theo khu vực. Có thể dán mã lô hoặc SKU: khoảng trắng ở đầu và cuối được bỏ qua.
+- Xem khối lượng, thể tích, vị trí, nhóm hàng, trạng thái và số ngày còn lại đến hạn.
+- Quản lý danh mục SKU: tạo/cập nhật và bật/tắt mặt hàng.
+- Phân loại lô thành bình thường, cận hạn, hết hạn, cách ly, đã hủy hoặc không còn hoạt động.
+- Tạo và xử lý lệnh điều chuyển giữa các ô kệ; xác nhận vị trí nguồn/đích khi thao tác.
+- Sinh nhiệm vụ kiểm kê theo mức ưu tiên ABC; nộp kết quả và yêu cầu duyệt khi phát sinh chênh lệch.
+- Lập và duyệt đề nghị hủy đối với lô hết hạn hoặc bị cách ly.
+- Truy vết lô qua lịch sử thao tác và xem báo cáo hàng lưu kho lâu (Aging).
 
-Mã có dạng gần như `A1-T1-01`:
+### D.3 Xuất hàng (Outbound)
 
-- Ký tự đầu: khu vực, ví dụ `A`.
-- Phần tiếp theo: dãy, ví dụ `1`.
-- `T1`/`T2`: tầng 1 hoặc tầng 2.
-- Phần cuối: cột, ví dụ `01`.
+- Tạo đơn xuất theo khách hàng, SKU và khối lượng yêu cầu.
+- Tự động đề xuất lô khả dụng theo FEFO: hạn dùng sớm hơn được ưu tiên xuất trước.
+- Gom từ hai đơn phù hợp trở lên thành một Wave để minh họa soạn hàng theo đợt.
+- Xác nhận lấy hàng bằng mã lô; hệ thống chặn lô không đúng thứ tự FEFO hoặc lô hết hạn/cách ly.
+- Xác nhận đóng gói, tạo mã vận đơn và nội dung QR.
+- Kiểm đủ khối lượng của đơn trước khi mở bước ký xác nhận bàn giao.
+- Người có quyền xác nhận đã in biên bản đã ký, sau đó mới chốt xuất kho. Chỉ khi chốt xuất, hệ thống mới trừ tồn và ghi thông báo mô phỏng. Lô vẫn được tính trong số lượng trên kệ nếu còn 0,1 kg; lô hết khối lượng khi còn 0 kg. Điều kiện hạn dùng, cách ly và cấp phát vẫn được kiểm riêng.
 
-Mã QR vị trí có tiền tố `QR-BIN-`; giao diện có thể nhận mã QR hoặc mã vị trí dạng thường.
+### D.4 Dashboard, Heatmap và cảnh báo
 
-### 9.3 Tính mức lấp đầy
+- Tổng hợp chỉ số tồn kho, sức chứa và trạng thái các khu vực.
+- Hiển thị các ô kệ theo tình trạng sử dụng, cách ly hoặc chưa khai báo sức chứa.
+- Tính mức lấp đầy dựa trên chỉ số cao hơn giữa tỷ lệ khối lượng và tỷ lệ thể tích.
+- Phát hiện cảnh báo về mức đầy, nhiệt độ, tồn an toàn và hạn sử dụng.
+- Tổng hợp một số điểm nghẽn về sức chứa, thời gian thao tác và nhiệt độ.
+- Thời gian lấy hàng tính riêng từng dòng, từ lúc bấm mở bước quét FEFO đến khi quét đúng; không tính lúc đơn hoặc dòng tiếp theo còn chờ bắt đầu. Lượt đo bỏ dở, không có mốc bắt đầu hoặc kéo dài quá 60 phút không đưa vào số trung bình. Thời gian nhận hàng tính chung tại cửa nhận, từ lần đọc mã hợp lệ đầu tiên khi online đến khi đối chiếu. Không tính thời gian chờ hàng từ lúc tạo ASN, lượt thiếu mốc quét hoặc thời gian chờ đồng bộ ngoại tuyến.
+- Khu được phân loại bất thường khi đang ngoài dải hoặc tổng số mẫu cảm biến và số lần QC tại cửa lệch nhiệt đạt ngưỡng (mặc định 3 trong 24 giờ). Hai nguồn được hiển thị riêng. QC chỉ gắn với một khu nếu có đúng một khu phù hợp dải của phiếu lúc đo; nếu không xác định được duy nhất, số lần đó hiện riêng ở cửa nhận. QC tại cửa không phải số đo nhiệt độ của khu.
+- Đồng hồ trên dashboard, nhật ký, chứng từ và thời gian xuất báo cáo dùng giờ Việt Nam (UTC+7), kể cả khi thiết bị ở múi giờ khác. Khi ứng dụng đang chạy, lịch quét hạn dùng hoạt động lúc 00:00 giờ Việt Nam; nếu một lượt lỗi, ứng dụng ghi lỗi và vẫn thử lại đêm sau. Render Free có thể ngủ nên không bảo đảm chạy đúng giờ khi dịch vụ không hoạt động.
+- Đưa ra gợi ý cân bằng tải hoặc gom hàng ở mức mô phỏng; người dùng vẫn cần xem xét trước khi thực hiện điều chuyển.
+- Cho phép xác nhận đã xử lý cảnh báo (ACK). Riêng cảnh báo quá tải, xác nhận chỉ áp dụng cho đợt hiện tại. Khi mức đầy giảm dưới 80% rồi đạt lại 80% trở lên, khu có cảnh báo mới.
+- Có chế độ sáng/tối và bộ chọn tiếng Việt, Anh, Hàn, Nhật, Trung giản thể. Lựa chọn được giữ trong trình duyệt. Nhãn ứng dụng và một số nội dung mẫu được hiển thị theo ngôn ngữ đã chọn; mã, tên riêng và nội dung người dùng nhập không tự dịch. Một số thông báo ít gặp và nội dung PDF chưa theo đủ mọi ngôn ngữ.
 
-Ứng dụng so sánh tỷ lệ sử dụng trọng lượng và thể tích:
+### D.5 MIS, quản trị và báo cáo
 
-```text
-mức lấp đầy = max(đang dùng / sức chứa trọng lượng,
-                  đang dùng / sức chứa thể tích) × 100%
-```
+- Xem lịch sử nhiệt độ và kích hoạt mô phỏng nhiệt độ để trình diễn cảnh báo.
+- Điều chỉnh một số trọng số gợi ý cất hàng.
+- Quản lý người dùng, trạng thái tài khoản và một số thao tác phân quyền.
+- Cấu hình sức chứa ô kệ, dải nhiệt khu vực và khai báo vị trí mới (quyền quản trị). Trên dashboard máy tính hoặc mobile đầy đủ, vào **Quản trị viên → Báo cáo & Cài đặt → Cấu hình 3 Khu & Tài khoản RBAC**. Quản trị viên có thể thêm khu mới bằng mã một chữ A–Z, tên và dải nhiệt. Sau đó thêm ô kệ để dùng trong Heatmap hoặc luồng cất hàng. Chọn ô kệ hoặc khu để xem số đang lưu trước khi sửa; dải chuẩn cũng hiện tại phần giả lập nhiệt độ.
+- Xem Audit Trail để tra cứu người thao tác, thời điểm, nội dung và đối tượng liên quan.
+- Xuất báo cáo Excel `.xlsx` hoặc PDF dạng hình ảnh:
+  - Báo cáo tồn kho tổng hợp.
+  - Báo cáo hàng lưu kho lâu (Aging).
+  - Báo cáo kiểm kê luân phiên.
+  - Biên bản/đề nghị hủy hàng.
+  - Nhãn vận chuyển và biên bản bàn giao cho đơn xuất.
 
-Từ mức lấp đầy và trạng thái ô, dashboard phân biệt vị trí còn trống, đang sử dụng, cảnh báo, quá tải, cách ly hoặc chưa khai báo sức chứa. Các ngưỡng cảnh báo chính được cấu hình ở mức 80% và 90%; không nên xem màu Heatmap thay thế quy trình kiểm tra an toàn thực tế.
+Tên trang tính, tiêu đề, cột và các trạng thái chính của Excel theo ngôn ngữ chọn trên web. Ô khối lượng, thể tích và số liệu kiểm kê lưu dạng số để cộng và sắp xếp. PDF dùng mẫu hiện có, không mặc định đổi nội dung theo ngôn ngữ web.
 
-### 9.4 Nhóm hàng và tương thích
+PDF được dựng thành trang ảnh để hạn chế sửa nội dung trực tiếp; đây không phải biện pháp mã hóa hay bảo vệ tài liệu tuyệt đối.
 
-Danh mục mẫu gồm sáu nhóm:
+### D.6 Giao diện nhân viên trên thiết bị nhỏ
 
-- `thit_song` — thịt sống.
-- `hai_san_song` — thủy hải sản sống.
-- `thuc_pham_chin` — thực phẩm chín/ăn liền.
-- `sua_che_pham` — sữa và chế phẩm sữa.
-- `rau_cu_qua` — rau củ quả.
-- `nang_mui` — thực phẩm/gia vị nặng mùi.
+Giao diện thao tác nhanh `/mobile/staff` có năm khu vực thao tác:
 
-Khi gợi ý vị trí, ứng dụng kiểm tra nhóm hàng tương kỵ trong cùng ô và các ô liền kề, đồng thời xem nhiệt độ khu vực, sức chứa, trạng thái cách ly và chỗ đang được giữ. Khi Quản trị viên thêm ô, hệ thống tự nối các ô liền kề theo dãy, tầng hoặc cột trong cùng khu; mở chi tiết ô trên Heatmap để xem danh sách. Bộ quy tắc hiện là dữ liệu mẫu có thể cấu hình, không thay thế tiêu chuẩn vệ sinh hoặc quy trình HACCP của đơn vị vận hành.
+1. **Tổng quan:** KPI và tóm tắt khu vực.
+2. **Nhận & QC:** đối chiếu nhận hàng, xem lượt chờ đồng bộ. Với vai trò NV QC, chọn **Đo QC**, nhập nhiệt độ lõi đo được rồi chọn tình trạng bao bì. Nếu bao bì không đạt, màn thao tác nhanh cách ly cả lô; nếu chỉ một phần bị lỗi, hủy và mở **Giao diện đầy đủ** để ghi phần lỗi. Nhấn hủy không lưu kết quả.
+3. **Cất hàng:** xem gợi ý vị trí và xác nhận cất.
+4. **Lấy FEFO:** xem danh sách lấy hàng và xác nhận mã lô.
+5. **Kiểm kê:** mở nhiệm vụ, xác nhận vị trí và nhập khối lượng thực đếm nếu có quyền. Lệnh điều chuyển chờ được hiển thị cho vai trò phù hợp; ô nguồn sai phải sửa trước khi nhập ô đích.
 
----
-
-## 10. Kiến trúc và cấu trúc thư mục
-
-**Đọc sơ đồ theo nhu cầu:** xem [kiến trúc chạy thực tế](#101-kiến-trúc-ở-mức-tổng-quát) để biết các phần nối với nhau ra sao; xem [DFD và luồng dữ liệu chi tiết](docs/DFD.md) để theo dõi dữ liệu đi đâu; xem [ERD và đối chiếu lược đồ](docs/ERD.md) để hiểu các bản ghi liên kết thế nào.
-
-### 10.1 Kiến trúc ở mức tổng quát
-
-```mermaid
-flowchart TB
-    U["Người dùng theo vai trò"]
-    B["Trình duyệt<br/>Web, mobile và màn quét nhanh"]
-    A["API Starlette · app.py<br/>Xác thực phiên và nhận yêu cầu"]
-    W["Nghiệp vụ · models.py<br/>Quyền, kiểm tra và cập nhật"]
-    R[("Dữ liệu trong RAM")]
-    U --> B
-    B <-->|HTML, JSON, QR và báo cáo| A
-    A <-->|Yêu cầu và kết quả| W
-    W <--> R
-    E["Excel / PDF / QR"]
-    A --> E
-```
-
-- **Trình duyệt:** hai địa chỉ `/` và `/mobile` dùng chung dashboard đầy đủ; `/mobile/staff` dùng màn thao tác nhanh riêng. Hàng chờ ngoại tuyến chỉ dành cho thao tác **quét nhận**, không phải bản sao toàn bộ kho dữ liệu.
-- **Kho dữ liệu trong trình duyệt:** `localStorage` giữ phiên, ngôn ngữ, chế độ sáng/tối và hàng chờ quét nhận. Đây không phải cơ sở dữ liệu kho.
-- **Máy chủ:** một lần bấm trên web gửi yêu cầu vào `app.py`. API xác thực phiên khi cần rồi gọi `FrostFlowStore`; quy tắc và quyền được kiểm tại máy chủ, không chỉ dựa vào việc hiện/ẩn nút.
-- **Triển khai:** dùng cùng kiến trúc khi chạy cục bộ hoặc trên Render. Tình trạng nghiệp vụ trong RAM không phải cơ sở dữ liệu bền vững. Tác vụ 00:00 theo giờ Việt Nam chỉ có thể chạy khi tiến trình đang hoạt động. Thông báo email/SMS và nhiệt độ là mô phỏng trong bản demo.
-
-### 10.2 Tệp và thư mục
-
-| Đường dẫn | Trách nhiệm |
-|---|---|
-| [`app.py`](app.py) | Định tuyến Starlette, xác thực phiên, trả giao diện, gọi nghiệp vụ, lấy dữ liệu cho báo cáo, quản lý tác vụ nền. |
-| [`models.py`](models.py) | `FrostFlowStore`, cấu trúc bản ghi, dữ liệu mẫu, quyền nghiệp vụ, vòng trạng thái và cập nhật tồn. |
-| [`templates/dashboard.html`](templates/dashboard.html), [`static/dashboard.js`](static/dashboard.js) | Giao diện đầy đủ cho máy tính và điện thoại, biểu mẫu và hiển thị kết quả API. |
-| [`templates/mobile.html`](templates/mobile.html), [`static/mobile.js`](static/mobile.js) | Màn thao tác nhanh, quét bằng ô nhập mã, hàng chờ đối chiếu khi ngoại tuyến. |
-| [`static/styles.css`](static/styles.css), [`static/i18n.js`](static/i18n.js) và các tệp `i18n-*.js` | Bố cục thích ứng, nhãn ngôn ngữ và định dạng giao diện. |
-| [`qr_util.py`](qr_util.py) | Tạo hình QR SVG/ảnh. Thẻ nội dung QR được phục vụ qua `/qr`. |
-| [`excel_export.py`](excel_export.py), [`export_locale.py`](export_locale.py), [`pdf_export.py`](pdf_export.py), `fonts/` | Tạo và định dạng báo cáo/tài liệu. Excel giữ cột số và nhãn theo ngôn ngữ; PDF dựng trang dạng ảnh. |
-| [`requirements.txt`](requirements.txt), [`render.yaml`](render.yaml), [`start_server.bat`](start_server.bat) | Thư viện Python, cấu hình triển khai và tiện ích chạy cục bộ. |
-| [`tests/`](tests/), [`docs/`](docs/) | Ca kiểm thử, sơ đồ chi tiết và đối chiếu tài liệu thiết kế. |
-
-### 10.3 Luồng dữ liệu xuyên suốt một lô
-
-**DFD** là sơ đồ mô tả tác nhân gửi dữ liệu gì, tiến trình xử lý gì và lưu vào nhóm dữ liệu nào. Luồng dưới đây minh họa đường đi chính; [tài liệu DFD](docs/DFD.md) có sơ đồ ngữ cảnh, phân rã theo phân hệ và các nhánh lỗi.
-
-```mermaid
-flowchart TB
-    A["1. Tạo phiếu ASN và đối chiếu"]
-    B["2. Kiểm tra chất lượng"]
-    C["3. Gợi ý và xác nhận ô cất"]
-    D[("Tồn kho tại ô kệ")]
-    E["4. Lấy hàng FEFO và đóng gói"]
-    F["5. Bàn giao, ký và xác nhận in"]
-    G["6. Xác nhận xuất kho"]
-    A --> B
-    B -->|Đạt QC| C
-    C -->|Cộng tồn| D
-    D -->|Lô đủ điều kiện| E
-    E --> F --> G
-    G -->|Trừ tồn| H["Cập nhật tồn và nhật ký"]
-```
-
-Nhật ký **D7** ghi các bước đổi trạng thái; sơ đồ chính lược bớt mũi tên nhật ký để dễ theo dõi. Hai mốc dễ nhầm khi trình bày: **QC đạt chưa làm tăng tồn**; tồn chỉ tăng khi xác nhận cất đúng ô. **Ký bàn giao chưa làm giảm tồn**; hệ thống trừ tồn tại bước xác nhận xuất sau điều kiện bàn giao và in. Hàng bị cách ly không đi tiếp theo nhánh đạt.
-
-### 10.4 ERD rút gọn của dữ liệu đang chạy
-
-**ERD** mô tả đối tượng và quan hệ. Sơ đồ này giải thích bản ghi trong mã hiện tại, **không phải các bảng SQL đang được triển khai**. Phiếu ASN tham chiếu SKU; khi cất thành công, mã lô trên phiếu được dùng cho lô tồn. Dòng phân bổ FEFO là phần tử trong danh sách `assigned_lots` của đơn, không phải bảng riêng.
-
-```mermaid
-%%{init: {"er":{"layoutDirection":"TB"}}}%%
-erDiagram
-    KHU ||--o{ O_KE : "gồm"
-    O_KE ||--o{ LO_TON : "chứa"
-    SKU ||--o{ LO_TON : "mã hàng"
-    LO_TON ||--o{ DONG_FEFO : "lô nguồn"
-    DON_XUAT ||--o{ DONG_FEFO : "phân bổ"
-```
-
-Ví dụ, [thẻ QR lô mẫu](https://cold-storage-app-rnop.onrender.com/qr?type=lot&code=LOT-2612-01) cho thấy **mã lô**. Trong dữ liệu demo nguyên gốc tháng 12, lô đó thuộc **SKU-BO-01** và nằm ở **A1-T1-01**. Để hiểu phần giữ chỗ, điều chuyển, kiểm kê, bàn giao và quản trị, xem [ERD chi tiết và đối chiếu lược đồ thiết kế](docs/ERD.md).
+Trạng thái offline có thể được bật để minh họa việc xếp hàng một số lượt đối chiếu nhận hàng. Khi trực tuyến trở lại, ứng dụng thử đồng bộ các lượt này; bản ghi lỗi được giữ lại trong trình duyệt để người dùng xem lại. Ở bước nhận hàng, có thể bấm **Quét bằng camera** hoặc nhập mã, kể cả bằng máy quét gửi phím. Các bước cất, lấy, điều chuyển và kiểm kê nhận mã qua ô nhập.
 
 ---
 
-## 11. Các API chính
+## Phụ lục E. Vai trò và quyền hạn
+
+Ứng dụng có 11 tài khoản mẫu tương ứng với các vai trò nghiệp vụ dưới đây. Mô tả “vai trò” là trách nhiệm trong quy trình; cột “thao tác được kiểm tra” nêu các hành động ghi dữ liệu hiện có kiểm tra vai trò ở phía server.
+
+| Mã vai trò | Chức danh | Vai trò trong quy trình | Thao tác chính được kiểm tra ở server |
+|---|---|---|---|
+| `admin` | Quản trị viên | Chịu trách nhiệm cấu hình và kiểm soát toàn hệ thống; xử lý ngoại lệ quản trị. | Cấu hình nhiệt độ/sức chứa/vị trí và khóa/mở khóa tài khoản. Có thể gán Admin và tham gia nhiều nghiệp vụ; không thay NV QC ghi kết quả, không thay Quản lý kho tạo lệnh điều chuyển, và không tự chốt xuất. |
+| `manager` | Quản lý kho | Điều phối hoạt động nhập, tồn và xuất; duyệt các thay đổi cần kiểm soát. | Tạo/đối chiếu ASN; xử lý ngoại lệ QC và hết chỗ; duyệt kiểm kê, lập/duyệt hủy; tạo lệnh điều chuyển; ký bàn giao, xác nhận đã in và chốt xuất. Có thể gán vai trò cho tài khoản không phải Admin, nhưng không gán Admin hoặc khóa tài khoản. |
+| `receiver` | Nhân viên nhận hàng | Tiếp nhận hàng từ nhà cung cấp và đối chiếu chứng từ/số lượng thực tế. | Tạo/nhập ASN, in lại QR và đối chiếu hàng nhận. |
+| `qc` | Nhân viên kiểm soát chất lượng | Kiểm tra nhiệt độ, bao bì và ghi nhận đạt/không đạt trước khi đưa hàng vào kho. | Ghi kết quả QC cho ASN đã đối chiếu. Quyết định xử lý lô cách ly do Quản lý kho thực hiện. |
+| `putaway` | Nhân viên cất hàng | Thực hiện đưa hàng đạt QC vào vị trí phù hợp, xác nhận đúng ô kệ. | Xem gợi ý, giữ/nhả chỗ, xác nhận cất hàng và hoàn tất lệnh điều chuyển; Quản lý kho tạo lệnh. |
+| `picker` | Nhân viên lấy hàng | Soạn đúng lô và vị trí theo danh sách FEFO. | Xác nhận lấy lô theo thứ tự FEFO; không tự tạo/hoàn tất đơn xuất. |
+| `packer` | Nhân viên đóng gói | Đóng gói đơn đã lấy đủ và chuẩn bị nhãn vận chuyển. | Xác nhận đóng gói và chỉ xuất tem nhãn vận chuyển. Không ký bàn giao, xác nhận in biên bản bàn giao hay chốt xuất. |
+| `outbound` | Nhân viên xuất kho | Điều phối quy trình đơn xuất từ lúc lập đơn đến bàn giao và xác nhận xuất. | Tạo đơn, gom Wave, lấy hàng, đóng gói, bàn giao tài xế, xác nhận đã in biên bản và chốt xuất. Tải chứng từ ở các bước được hiển thị. |
+| `auditor` | Nhân viên kiểm kê | Kiểm đếm thực tế, ghi nhận chênh lệch và chuyển kết quả chờ duyệt. | Tạo nhiệm vụ và nộp kết quả kiểm kê; không tự duyệt điều chỉnh tồn. |
+| `accountant` | Kế toán kho | Theo dõi số liệu phục vụ đối soát, báo cáo và kiểm tra chứng từ. | Được gọi chức năng xuất báo cáo; việc lập/duyệt phiếu hủy trong phiên bản hiện tại do quản lý/Admin kiểm soát ở server. |
+| `director` | Ban Giám đốc | Theo dõi tình hình chung và xem báo cáo phục vụ quyết định. | Xem dashboard/cảnh báo và xuất báo cáo; không được cấp các thao tác cấu hình kho hoặc sửa tồn qua các kiểm tra nghiệp vụ hiện có. |
+
+### E.1 Lưu ý về phân quyền hiện tại
+
+- Các tab giao diện hiện được phân bổ như sau: `admin` và `manager` thấy tổng quan, nhập, tồn, xuất, cảnh báo và báo cáo; `receiver` thấy nhập/tồn; `qc` thấy nhập; `putaway` thấy tổng quan/nhập/tồn; `picker` thấy xuất/tồn; `packer` thấy xuất; `outbound` thấy xuất/tồn; `auditor` thấy tồn; `accountant` thấy tồn/báo cáo; `director` thấy tổng quan/cảnh báo/báo cáo.
+- Giao diện ẩn/hiện một số màn hình dựa trên vai trò, nhưng việc ẩn menu không thay thế kiểm tra quyền ở server.
+- Một số endpoint đọc dữ liệu chỉ kiểm tra đã đăng nhập, chưa giới hạn chi tiết theo vai trò.
+- Trong **Hồ sơ → Phân quyền**: Quản trị viên thấy 11 vai trò; Quản lý kho chỉ thấy 10 vai trò ngoài Admin và không gán quyền cho tài khoản Admin. Các vai trò khác không có mục này. Chức năng khóa/mở khóa thuộc Admin; phiên đã bị thu hồi khi khóa không tự có hiệu lực sau mở khóa. Danh sách quyền trong Hồ sơ là mô tả; quyền cho từng thao tác được kiểm ở máy chủ.
+- Vì vậy, RBAC hiện phù hợp để minh họa quy trình và phân công; chưa nên xem là mô hình phân quyền hoàn chỉnh để triển khai thực tế.
+
+---
+
+## Phụ lục F. Các API
 
 Các endpoint dưới đây phục vụ giao diện web và nhận JSON/biểu mẫu tùy chức năng. Phần lớn thao tác nghiệp vụ yêu cầu session; một số chức năng tra cứu QR và liệt kê tài khoản demo không yêu cầu đăng nhập. Quyền cụ thể còn phụ thuộc vào kiểm tra trong mã nguồn.
 
@@ -605,10 +957,12 @@ Các endpoint dưới đây phục vụ giao diện web và nhận JSON/biểu m
 
 | Method | Đường dẫn | Mục đích |
 |---|---|---|
-| `GET` | `/` | Dashboard |
+| `GET` | `/` | Tự chọn giao diện theo thiết bị |
+| `GET` | `/desktop` | Dashboard máy tính |
 | `GET` | `/mobile` | Dashboard đầy đủ với bố cục thích ứng |
 | `GET` | `/mobile/staff` | Giao diện thao tác nhanh cho nhân viên |
 | `GET` | `/qr` | Trang thông tin QR |
+| `GET` | `/.well-known/assetlinks.json` | Xác nhận app Android thuộc trang web này |
 | `GET` | `/api/qr-svg` | Tạo QR SVG theo yêu cầu |
 | `POST` | `/api/login` | Đăng nhập và tạo session token |
 | `POST` | `/api/logout` | Đăng xuất |
@@ -641,6 +995,8 @@ Các endpoint dưới đây phục vụ giao diện web và nhận JSON/biểu m
 |---|---|---|
 | `GET` | `/api/inventory/search` | Tra cứu tồn kho |
 | `GET` | `/api/audit/trace` | Tra cứu lịch sử theo lô/người/thao tác |
+| `POST` | `/api/lot/update` | Sửa nhà cung cấp hoặc hạn dùng của lô |
+| `POST` | `/api/lot/allocation` | Ngừng hoặc mở cấp phát lô cho đơn mới |
 | `POST` | `/api/sku/upsert` | Thêm/cập nhật SKU |
 | `POST` | `/api/sku/toggle` | Bật/tắt SKU |
 | `POST` | `/api/inventory/expiry-scan` | Quét và cập nhật trạng thái hạn sử dụng |
@@ -670,6 +1026,7 @@ Các endpoint dưới đây phục vụ giao diện web và nhận JSON/biểu m
 | `POST` | `/api/mis/temp-sim` | Mô phỏng nhiệt độ |
 | `POST` | `/api/admin/bin-capacity` | Cập nhật sức chứa ô kệ |
 | `POST` | `/api/admin/bin-create` | Tạo ô kệ và mã QR; cột 1 dùng `-01`, cột 10 dùng `-10`. Không đổi mã vị trí đã có |
+| `POST` | `/api/admin/zone-create` | Thêm khu vực mới |
 | `POST` | `/api/admin/zone-temp` | Cập nhật dải nhiệt khu vực |
 | `POST` | `/api/admin/users` | Tạo/khóa/mở khóa tài khoản theo quyền |
 | `POST` | `/api/alerts/ack` | Đánh dấu cảnh báo đã được ghi nhận |
@@ -677,7 +1034,24 @@ Các endpoint dưới đây phục vụ giao diện web và nhận JSON/biểu m
 
 ---
 
-## 12. Công nghệ và thư viện
+## Phụ lục G. Tệp và thư viện
+
+### G.2 Tệp và thư mục
+
+| Đường dẫn | Trách nhiệm |
+|---|---|
+| [`app.py`](app.py) | Định tuyến Starlette, xác thực phiên, trả giao diện, gọi nghiệp vụ, lấy dữ liệu cho báo cáo, quản lý tác vụ nền. |
+| [`models.py`](models.py) | `FrostFlowStore`, cấu trúc bản ghi, dữ liệu mẫu, quyền nghiệp vụ, vòng trạng thái và cập nhật tồn. |
+| [`templates/dashboard.html`](templates/dashboard.html), [`static/dashboard.js`](static/dashboard.js) | Giao diện đầy đủ cho máy tính và điện thoại, biểu mẫu và hiển thị kết quả API. |
+| [`templates/mobile.html`](templates/mobile.html), [`static/mobile.js`](static/mobile.js) | Màn thao tác nhanh, quét bằng ô nhập mã, hàng chờ đối chiếu khi ngoại tuyến. |
+| [`static/styles.css`](static/styles.css), [`static/i18n.js`](static/i18n.js) và các tệp `i18n-*.js` | Bố cục thích ứng, nhãn ngôn ngữ và định dạng giao diện. |
+| [`qr_util.py`](qr_util.py) | Tạo hình QR SVG/ảnh. Thẻ nội dung QR được phục vụ qua `/qr`. |
+| [`excel_export.py`](excel_export.py), [`export_locale.py`](export_locale.py), [`pdf_export.py`](pdf_export.py), `fonts/` | Tạo và định dạng báo cáo/tài liệu. Excel giữ cột số và nhãn theo ngôn ngữ; PDF dựng trang dạng ảnh. |
+| [`requirements.txt`](requirements.txt), [`render.yaml`](render.yaml), [`start_server.bat`](start_server.bat) | Thư viện Python, cấu hình triển khai và tiện ích chạy cục bộ. |
+| [`tests/`](tests/), [`docs/`](docs/) | Ca kiểm thử, sơ đồ chi tiết và đối chiếu tài liệu thiết kế. |
+
+
+### G.3 Thư viện
 
 - **Python:** xử lý nghiệp vụ và khởi chạy ứng dụng.
 - **Starlette:** web framework bất đồng bộ và định tuyến API.
@@ -703,19 +1077,7 @@ Cài các gói bằng `python -m pip install -r requirements.txt`.
 
 ---
 
-## 13. Bảo mật, dữ liệu và vận hành
-
-- Session token là token ngẫu nhiên lưu trong bộ nhớ server; phiên bị thu hồi khi đăng xuất và hết hạn sau khoảng 15 phút không hoạt động.
-- Mật khẩu được băm bằng PBKDF2-HMAC-SHA256 với salt; mật khẩu demo ban đầu vẫn đơn giản để thuận tiện thử nghiệm.
-- Dữ liệu session và dữ liệu nghiệp vụ đều mất khi server dừng.
-- Các thay đổi không được ghi xuống database; tải báo cáo là xuất dữ liệu tại thời điểm hiện tại.
-- Email/SMS, cảm biến nhiệt độ và kết nối thiết bị kho chưa được tích hợp.
-- Chế độ offline của giao diện nhân viên lưu hàng chờ trong trình duyệt; không đồng nghĩa toàn bộ ứng dụng có thể vận hành ngoại tuyến.
-- Bản Render công khai chỉ để trình diễn với dữ liệu giả. Không dùng cho kho thật hoặc nhập dữ liệu thật khi chưa có lưu trữ bền vững, cấu hình bảo mật và kiểm thử quyền truy cập đầy đủ.
-
----
-
-## 14. Khắc phục sự cố
+## Phụ lục H. Khắc phục sự cố
 
 ### `python` không được nhận diện
 
@@ -734,7 +1096,7 @@ Trên Linux/macOS, kích hoạt `.venv` trước khi cài và chạy.
 
 ### Cổng 8000 đang được sử dụng
 
-Chọn cổng khác theo hướng dẫn [Đổi cổng](#64-đổi-cổng), rồi mở đúng địa chỉ mới trong trình duyệt.
+Chọn cổng khác theo hướng dẫn [Đổi cổng](#a4-đổi-cổng), rồi mở đúng địa chỉ mới trong trình duyệt.
 
 ### Đăng nhập không thành công
 
@@ -746,7 +1108,7 @@ Nếu dùng link Render, đợi một chút khi trang khởi động lại sau t
 
 ---
 
-## 15. Tài liệu đi kèm
+## Phụ lục I. Tài liệu đi kèm
 
 | Tài liệu | Dùng để xem |
 |---|---|
@@ -757,7 +1119,3 @@ Nếu dùng link Render, đợi một chút khi trang khởi động lại sau t
 | [Thư mục thiết kế của nhóm trên Drive](https://drive.google.com/drive/folders/1kru3-LgZ69TGuP2mqDiFXmbdp_4PetXN) và [bộ ERD + Relational Schema](https://drive.google.com/drive/folders/1KT-gTHOklQvLQSlx2wcpBnBdX2Gca8Nt) | Các tài liệu gốc để xem thêm theo phân hệ. |
 
 PDF, PowerPoint và sơ đồ thiết kế không phải thư viện cần để chạy ứng dụng.
-
----
-
-**FrostFlow WMS — mô phỏng quản lý kho lạnh, dùng thử trên Render hoặc chạy riêng để thực hành.**
