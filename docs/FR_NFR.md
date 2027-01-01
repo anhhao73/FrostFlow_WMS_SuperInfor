@@ -10,9 +10,9 @@ Giới thiệu chung và cách cài đặt nằm ở [README](../README.md).
 
 | Trạng thái | Số yêu cầu | Ý nghĩa |
 |---|---:|---|
-| Đạt | 52 | Làm đúng mô tả và kiểm thử tự động đạt |
+| Đạt | 53 | Làm đúng mô tả và kiểm thử tự động đạt |
 | Đạt trên máy thử | 9 | Đạt mốc thời gian hoặc đồng thời khi đo trên một máy, chưa đo ở kho thật hay qua mạng chậm |
-| Đạt, có giới hạn | 12 | Chức năng chạy đúng, nhưng có giới hạn được ghi trong mục đó |
+| Đạt, có giới hạn | 11 | Chức năng chạy đúng, nhưng có giới hạn được ghi trong mục đó |
 | Đạt một phần | 1 | `NFR-INV-03`: nhật ký mất khi máy chủ khởi động lại |
 
 ## Chuẩn bị để thử
@@ -54,7 +54,7 @@ npm install --no-save playwright && npx playwright install chromium
 FROSTFLOW_TEST_PORT=8000 node tests/test_fr_nfr_ui.cjs
 ```
 
-Kết quả đúng là các dòng bắt đầu bằng `ĐẠT`. Bài này cũng thử lại trên màn hình thật sáu chức năng khác.
+Kết quả đúng là các dòng bắt đầu bằng `ĐẠT`. Bài này cũng bấm thử sáu chức năng khác ngay trên trình duyệt.
 
 ## Mục lục
 
@@ -660,7 +660,7 @@ Kết quả đúng là các dòng bắt đầu bằng `ĐẠT`. Bài này cũng 
 | [FR-MIS-01](#fr-mis-01-heatmap-mức-đầy) | Heatmap mức đầy | Đạt |
 | [FR-MIS-02](#fr-mis-02-dashboard-tổng-quan) | Dashboard tổng quan | Đạt |
 | [FR-MIS-03](#fr-mis-03-thuộc-tính-hàng-và-nhóm-kỵ-nhau) | Thuộc tính hàng và nhóm kỵ nhau | Đạt |
-| [FR-MIS-04](#fr-mis-04-gán-vai-trò) | Gán vai trò | Đạt, có giới hạn |
+| [FR-MIS-04](#fr-mis-04-gán-vai-trò) | Gán vai trò | Đạt |
 | [FR-MIS-05](#fr-mis-05-truy-vết-thao-tác) | Truy vết thao tác | Đạt, có giới hạn |
 | [FR-MIS-06](#fr-mis-06-khóa-tài-khoản-khẩn-cấp) | Khóa tài khoản khẩn cấp | Đạt |
 | [FR-MIS-07](#fr-mis-07-sức-chứa-ô-kệ) | Sức chứa ô kệ | Đạt |
@@ -718,14 +718,14 @@ Kết quả đúng là các dòng bắt đầu bằng `ĐẠT`. Bài này cũng 
 #### FR-MIS-04: Gán vai trò
 
 - **Yêu cầu:** Quản trị viên và Quản lý gán vai trò cho tài khoản.
-- **Biểu hiện trên web:** Bảng tài khoản ở **Cấu hình khu & Tài khoản RBAC** (Quản trị viên).
+- **Biểu hiện trên web:** **Hồ sơ → Phân quyền** cho cả hai vai trò. Quản trị viên còn có bảng tài khoản ở **Cấu hình khu & Tài khoản RBAC**.
 - **Cách thử:**
-  1. Tạo tài khoản với mật khẩu từ 6 ký tự.
-  2. Đổi vai trò trong bảng.
-  3. Đăng nhập bằng tài khoản đó.
-- **Đúng khi:** Tài khoản mới đăng nhập được và thấy menu của vai trò mới.
+  1. Vai **Quản trị viên**, tạo tài khoản với mật khẩu từ 6 ký tự.
+  2. Đổi vai trò của tài khoản đó.
+  3. Đăng nhập bằng tài khoản mới.
+- **Đúng khi:** Tài khoản mới đăng nhập được và thấy menu của vai trò mới. Quản lý không gán được vai trò Quản trị viên.
 - **Tự động:** `python -m pytest tests/test_fr_nfr.py -v -k test_FR_MIS_04`
-- **Trạng thái:** Đạt, có giới hạn. Quản lý có quyền gán qua API, nhưng mục cấu hình trên web chỉ hiện với Quản trị viên. Quyền gắn theo vai trò, không chọn lẻ từng quyền.
+- **Trạng thái:** Đạt. Quyền đi theo vai trò, không chọn lẻ từng quyền.
 
 #### FR-MIS-05: Truy vết thao tác
 
