@@ -3,6 +3,8 @@ const {demoPassword, submitDemoPassword}=require('./demo_login.js');
    Run only against an isolated, seeded app on loopback. */
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
+// Seed codes carry the warehouse month (UTC+7).
+const ym = new Date(Date.now() + 7 * 36e5).toISOString().slice(2, 7).replace('-', '');
 const port = Number(process.env.FROSTFLOW_TEST_PORT);
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Set isolated FROSTFLOW_TEST_PORT');
 const base = 'http://127.0.0.1:' + port;
@@ -80,13 +82,13 @@ const workflow = {
         await p.locator('[data-tab="inbound"]').click();
         assert.ok((await p.locator('#asn-sku option[value="SKU-BO-01"]').textContent()).includes(sku), lang + ' inbound');
         await p.locator('[data-tab="inventory"]').click();
-        const inventory = p.locator('#inventory-tbody tr').filter({hasText:'LOT-2612-01'});
+        const inventory = p.locator('#inventory-tbody tr').filter({hasText:`LOT-${ym}-01`});
         await inventory.waitFor();
         const stock = await inventory.innerText();
         assert.ok(stock.includes(sku) && stock.includes(floor) && stock.includes('A1-T1-01'), lang + ' inventory');
         if (!mobile) {
           for (const [kind, code, title] of [
-            ['bin','A1-T1-01',qrBin],['lot','LOT-2612-01',qrLot],['order','SO-2612-01',qrOrder],
+            ['bin','A1-T1-01',qrBin],['lot',`LOT-${ym}-01`,qrLot],['order',`SO-${ym}-01`,qrOrder],
           ]) {
             const page = await p.goto(base + '/qr?type=' + kind + '&code=' + code);
             assert.equal(page.status(),200);

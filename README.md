@@ -24,7 +24,7 @@ Kho lạnh thực phẩm phải giữ cùng lúc ba điều kiện: đúng nhi�
 
 Phần lõi gồm hai quy tắc. Khi cất hàng, hệ thống **lọc** các ô vi phạm nhiệt độ, sức chứa, cách ly hoặc nhóm kỵ nhau, rồi **chấm điểm** các ô còn lại theo bốn tiêu chí có trọng số. Khi xuất hàng, hệ thống **phân bổ lô theo FEFO** (hết hạn trước, xuất trước) và chặn thao tác quét sai lô. Mỗi thao tác chính được kiểm tra quyền ở máy chủ theo 11 vai trò và ghi nhật ký.
 
-Trên bộ dữ liệu mẫu gồm 28 ô kệ, 16 lô và 11 mặt hàng, hệ thống cho ra gợi ý và phân bổ khớp với kết quả tính tay. Toàn bộ 79 ca kiểm thử Python đạt. Ứng dụng chạy trên trình duyệt và có bản cài cho Android, Windows. Dữ liệu hiện nằm trong bộ nhớ của máy chủ nên hệ thống chỉ phù hợp để học tập và trình diễn.
+Trên bộ dữ liệu mẫu gồm 28 ô kệ, 16 lô và 11 mặt hàng, hệ thống cho ra gợi ý và phân bổ khớp với kết quả tính tay. Trên bốn mặt hàng có từ hai lô dùng được, FEFO chọn lô khác FIFO ở hai mặt hàng. Toàn bộ 79 ca kiểm thử Python và 32 bài kiểm thử giao diện đạt. Ứng dụng chạy trên trình duyệt và có bản cài cho Android, Windows. Dữ liệu hiện nằm trong bộ nhớ của máy chủ nên hệ thống chỉ phù hợp để học tập và trình diễn.
 
 **Từ khóa:** quản lý kho lạnh, WMS, FEFO, gợi ý vị trí cất hàng, lây nhiễm chéo, truy vết lô, phân quyền theo vai trò.
 
@@ -89,6 +89,22 @@ FrostFlow là **ứng dụng mô phỏng nghiệp vụ**. Hệ thống không k�
 | Ứng dụng chạy thật trên web, Android và Windows | [Mục 5](#5-triển-khai-và-cài-đặt-app) |
 | Kết quả trên dữ liệu mẫu, có thể chạy lại | [Mục 6](#6-kết-quả) |
 
+### 1.5 Yêu cầu và cách nêu dẫn chứng
+
+Bản đặc tả của nhóm có 74 yêu cầu: 53 yêu cầu chức năng (FR) và 21 yêu cầu phi chức năng (NFR).
+
+| Phân hệ | FR | NFR |
+|---|---:|---:|
+| Nhập hàng | 13 | 6 |
+| Tồn kho | 14 | 3 |
+| Xuất hàng | 9 | 3 |
+| Quản trị và phân tích | 17 | 9 |
+| **Tổng** | **53** | **21** |
+
+Nguồn: [bảng FR/NFR](<Bảng phân công Task - FR_NFR.pdf>) và [nhật ký nghiệm thu](README_FEEDBACK.md). Không phải yêu cầu nào cũng đã được nghiệm thu đầy đủ; nhật ký ghi lại phần còn thiếu ở từng thời điểm kiểm tra.
+
+Trong bài, quy tắc được dẫn tới đúng đoạn mã nguồn, số liệu lấy từ lần chạy ngày 02/01/2027, còn nhận định từ bên ngoài có số trích dẫn.
+
 ---
 
 ## 2. Cơ sở nghiệp vụ
@@ -110,15 +126,17 @@ FrostFlow là **ứng dụng mô phỏng nghiệp vụ**. Hệ thống không k�
 
 ### 2.2 FEFO
 
-FEFO chọn hàng theo hạn dùng thay cho ngày nhập. Cách này phù hợp với thực phẩm vì hai lô nhập cùng ngày vẫn có thể hết hạn khác nhau [[1]](#ref-1). FrostFlow dùng hạn dùng in trên lô và chưa dự báo hạn dùng còn lại từ lịch sử nhiệt độ.
+FIFO (nhập trước, xuất trước) giả định hàng đến trước sẽ hết hạn trước. FEFO thay giả định đó bằng hạn dùng còn lại của sản phẩm. Herron và cộng sự nghiên cứu hàng bị lệch nhiệt khi vận chuyển và cho rằng dùng FEFO có thể giúp giảm lãng phí thực phẩm; họ cũng lưu ý FEFO cần chia sẻ thông tin giữa các bên trong chuỗi lạnh [[1]](#ref-1).
+
+FrostFlow chỉ dùng hạn dùng khai báo của lô và chưa dự báo hạn dùng còn lại từ lịch sử nhiệt độ. [Mục 6.3](#63-xuất-hàng-theo-fefo) so sánh FEFO với FIFO trên dữ liệu mẫu.
 
 ### 2.3 Lấy hàng và vị trí lưu
 
-Lấy hàng là một trong những khâu tốn công nhất của kho, và cách bố trí vị trí lưu ảnh hưởng trực tiếp đến quãng đường di chuyển [[2]](#ref-2). Vì vậy bộ chấm điểm của FrostFlow có tiêu chí gần cửa cho hàng xuất nhiều hoặc sắp hết hạn.
+De Koster và cộng sự ghi nhận lấy hàng là hoạt động tốn nhân công và chi phí nhất ở hầu hết các kho, ước tính chiếm tới 55% tổng chi phí vận hành kho. Phân bổ vị trí lưu là một trong các hướng cải thiện mà bài tổng quan này xem xét [[2]](#ref-2). Nhóm chọn thêm tiêu chí gần cửa cho hàng xuất nhiều hoặc sắp hết hạn để rút ngắn đường đi. Dự án chưa đo mức rút ngắn này.
 
 ### 2.4 Nhiệt độ và lây nhiễm chéo
 
-Nguyên tắc vệ sinh thực phẩm của Codex yêu cầu kiểm soát nhiệt độ và ngăn lây nhiễm chéo, chẳng hạn giữa thực phẩm sống và thực phẩm ăn liền [[3]](#ref-3). FrostFlow mô hình hóa hai yêu cầu này bằng ba khu nhiệt độ và một ma trận nhóm hàng kỵ nhau. Ma trận là dữ liệu mẫu của nhóm, không thay thế quy trình HACCP của một kho thật.
+Bộ nguyên tắc vệ sinh thực phẩm CXC 1-1969 của Codex nêu việc ngăn hư hỏng bằng các biện pháp như kiểm soát nhiệt độ, độ ẩm, và tách các khu có mức vệ sinh khác nhau, ví dụ khu nguyên liệu thô và khu thành phẩm, để giảm lây nhiễm chéo [[3]](#ref-3). FrostFlow mô hình hóa hai yêu cầu này bằng ba khu nhiệt độ và một ma trận nhóm hàng kỵ nhau. Ma trận là dữ liệu mẫu của nhóm, không thay thế quy trình HACCP của một kho thật.
 
 **Bảng 1. Ba khu nhiệt độ trong dữ liệu mẫu**
 
@@ -190,6 +208,8 @@ stateDiagram-v2
 
 Nhiệt độ lõi đo một lần cho cả lô. Nếu nhiệt độ sai, hệ thống cách ly cả lô và không cho tách phần đạt. Chỉ lỗi bao bì cục bộ mới được tách khối lượng lỗi.
 
+> **Dẫn chứng:** [`match_asn_receiving`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L910-L936), [`perform_qc`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L938-L997), [`decide_quarantine_asn`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L999-L1013).
+
 **Trạng thái của đơn xuất**
 
 ```mermaid
@@ -211,6 +231,8 @@ stateDiagram-v2
 
 *Hình 4. Trạng thái của đơn xuất. Trong lúc chốt xuất, nếu một lô gặp lỗi thì hệ thống hoàn lại toàn bộ thay đổi tồn của đơn.*
 
+> **Dẫn chứng:** [`handover_order`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L2063-L2087), [`confirm_handover_print`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L2089-L2103), [`_confirm_shipped`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L2111-L2162).
+
 ### 3.2 Mức lấp đầy
 
 Một ô có thể hết chỗ vì nặng hoặc vì cồng kềnh. Hệ thống lấy tỷ lệ lớn hơn:
@@ -231,6 +253,8 @@ Trong đó $W$, $V$ là khối lượng và thể tích đang chứa; $W_{max}$,
 | Chưa cấu hình | Chưa khai báo sức chứa |
 
 Mức của cả khu được tính từ tổng khối lượng và tổng thể tích các ô. Khu đạt từ 80% thì phát cảnh báo, từ 90% thì cảnh báo nghiêm trọng.
+
+> **Dẫn chứng:** [`get_bin_metrics`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L643-L724), [`get_zone_fill_pct`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L2167-L2179), [`compute_alerts`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L2365-L2441).
 
 ### 3.3 Gợi ý vị trí cất hàng
 
@@ -266,7 +290,9 @@ $$
 | Tầng phù hợp | 20% | 100 nếu lô từ 700 kg ở tầng 1, hoặc lô nhẹ hơn ở tầng 2. Còn lại: 45 |
 | Cùng nhóm hàng | 15% | 100 nếu ô này hoặc ô liền kề đã có cùng nhóm. Còn lại: 50 |
 
-Quản lý kho đổi được bốn trọng số, tổng phải bằng 100. Giữ chỗ 20 phút ngăn hai nhân viên được gợi ý cùng một ô.
+Quản lý kho đổi được bốn trọng số, tổng phải bằng 100. Trong 20 phút giữ chỗ, ô đó không được gợi ý cho lô khác.
+
+> **Dẫn chứng:** [`filter_valid_bins`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L1028-L1068), [`_has_cross_contamination`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L1015-L1026), [`_score_bin_for_lot`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L1070-L1110), [`suggest_and_reserve_putaway`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L1140-L1252), [`confirm_putaway_scan`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L1260-L1333).
 
 ### 3.4 Phân bổ lô theo FEFO
 
@@ -282,13 +308,17 @@ flowchart TB
 
 *Hình 6. Phân bổ FEFO. Một đơn có thể lấy từ nhiều lô.*
 
-Hệ thống kiểm tra lại ở hai lần sau đó. Khi lấy hàng, mã quét phải trùng lô đã phân bổ. Khi chốt xuất, lô phải còn hạn và còn đủ lượng. Lô vẫn dùng được đến hết ngày in trên hạn dùng theo giờ Việt Nam.
+Hệ thống kiểm tra lại ở hai lần sau đó. Khi lấy hàng, mã quét phải trùng lô đã phân bổ. Khi chốt xuất, lô phải còn hạn và còn đủ lượng. Lô vẫn dùng được đến hết ngày hạn dùng theo giờ Việt Nam.
+
+> **Dẫn chứng:** [`assign_fefo`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L1898-L1944), [`_is_fefo_stock`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L1881-L1887), [`_scan_pick_lot`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L2010-L2048).
 
 ### 3.5 Kiểm kê và cảnh báo
 
 - **Kiểm kê:** nhiệm vụ ưu tiên SKU nhóm A, rồi B, C, tự tạo lúc 06:00, 14:00 và 22:00 khi máy chủ đang chạy. Số đếm lệch phải được Quản lý duyệt mới sửa tồn. Lệch trên 10% bắt buộc ghi lý do.
 - **Hạn dùng:** quét lúc 00:00 hằng ngày để chuyển lô sang cận hạn hoặc hết hạn.
 - **Điểm nghẽn:** một khu bị đánh dấu khi đầy từ 80%, thời gian cất hoặc lấy trung bình trên 180 giây, nhiệt độ đang ngoài dải, hoặc có từ 3 lần lệch nhiệt trong 24 giờ.
+
+> **Dẫn chứng:** [`generate_abc_cycle_count`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L1671-L1698), [`submit_cycle_count`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L1714-L1744), [`run_expiry_scan`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L1526-L1541), [`compute_bottlenecks`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L2223-L2292).
 
 ---
 
@@ -374,6 +404,8 @@ Nguyên tắc là tách người thực hiện và người duyệt. Ví dụ ch
 - Mật khẩu demo đọc từ biến môi trường, không nằm trong mã nguồn.
 - PDF xuất ra dạng ảnh để hạn chế sửa trực tiếp. Đây không phải mã hóa tài liệu.
 
+> **Dẫn chứng:** [`hash_password`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L53-L56), [`get_session_user`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L595-L612), [`require_roles`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L620-L625), [`admin_manage_user`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L2529-L2570).
+
 ---
 
 ## 5. Triển khai và cài đặt app
@@ -406,13 +438,15 @@ flowchart TB
 
 #### Android
 
-**Cần có:** Android 6.0 trở lên và trình duyệt Chrome.
+**Cần có:** Android 6.0 trở lên ([`minSdk 23`](android/app/build.gradle)) và trình duyệt Chrome. Chế độ toàn màn hình cần Chrome 72 trở lên [[4]](#ref-4).
+
+Tên nút và cảnh báo dưới đây có thể khác đôi chút tùy hãng máy. Nhóm chưa kiểm tra từng bước trên máy thật.
 
 | Bước | Việc cần làm | Nếu gặp vấn đề |
 |:---:|---|---|
 | 1 | Mở trang này trên điện thoại, bấm [**FrostFlow.apk**](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/releases/latest/download/FrostFlow.apk). | Trình duyệt báo file có thể gây hại: chọn **Vẫn tải xuống**. Máy hiện cảnh báo này với mọi file APK tải ngoài Google Play. |
 | 2 | Mở file từ thông báo tải xong, hoặc vào **Tệp → Tải xuống → FrostFlow.apk**. | Không thấy file: vào mục **Tải xuống** của trình duyệt. |
-| 3 | Khi máy hỏi, bật **Cho phép từ nguồn này** rồi bấm quay lại. | Máy chỉ hỏi ở lần đầu. Tên mục có thể khác đôi chút tùy hãng. |
+| 3 | Khi máy hỏi, bật **Cho phép từ nguồn này** rồi bấm quay lại. | Thường máy chỉ hỏi ở lần đầu. |
 | 4 | Bấm **Cài đặt** và chờ vài giây. | Play Protect cảnh báo: chọn **Vẫn cài đặt**. |
 | 5 | Mở **FrostFlow WMS** từ màn hình ứng dụng. | Màn hình trắng: chờ khoảng một phút để máy chủ miễn phí khởi động lại. |
 | 6 | Chọn một vai trò demo, ví dụ **Quản lý kho**. | Khi quét mã bằng camera, chọn **Cho phép** quyền camera. |
@@ -555,6 +589,17 @@ Nếu nhân viên quét nhầm một ô ở khu lạnh, hệ thống chặn và 
 
 Thịt bò có hai lô. Lô `LOT-2701-01` nhập trước nhưng đến 26/01/2027 mới hết hạn, còn `LOT-2701-04` nhập sau mà chỉ còn 2 ngày. Nếu chọn theo ngày nhập, kho sẽ xuất nhầm lô còn hạn dài. FEFO chọn đúng `LOT-2701-04`.
 
+**Bảng 8. Lô được chọn đầu tiên nếu dùng FIFO và FEFO**
+
+| Mặt hàng có từ hai lô dùng được | FIFO (hạn dùng) | FEFO (hạn dùng) | Kết quả |
+|---|---|---|---|
+| Thịt bò Úc đông lạnh | `LOT-2701-01` (26/01/2027) | `LOT-2701-04` (04/01/2027) | **Khác** |
+| Sườn heo nhập khẩu | `LOT-2701-05` (26/02/2027) | `LOT-2701-07` (11/01/2027) | **Khác** |
+| Xúc xích tiệt trùng ăn liền (DELI) | `LOT-2701-11` (11/02/2027) | `LOT-2701-11` (11/02/2027) | Giống |
+| Xà lách thủy canh Đà Lạt | `LOT-2701-13` (05/01/2027) | `LOT-2701-13` (05/01/2027) | Giống |
+
+FIFO xếp theo ngày nhập, FEFO xếp theo hạn dùng. Hai cách cho kết quả khác nhau ở thịt bò và sườn heo. Bảng này chỉ so sánh lựa chọn trên 16 lô mẫu, không phải ước tính lượng thực phẩm tiết kiệm được.
+
 ![Chặn quét sai lô](docs/images/chan-sai-lo-fefo.png)
 
 *Hình 20. Quét `LOT-2701-01` bị từ chối, hệ thống chỉ rõ lô và ô cần đến.*
@@ -577,7 +622,7 @@ Khối lượng bàn giao cũng phải khớp đơn trước khi tài xế ký:
 
 ![Màn hình báo cáo và truy vết](docs/images/bao-cao.png)
 
-*Hình 24. Xuất báo cáo Excel, PDF và tra cứu nhật ký. Số liệu lô hủy theo tháng là số mẫu.*
+*Hình 24. Xuất báo cáo Excel, PDF và tra cứu nhật ký. Biểu đồ lô hủy khởi đầu bằng số mẫu, sau đó cộng thêm các phiếu hủy được duyệt trong phiên chạy.*
 
 <p align="center"><img src="docs/images/bao-cao-pdf.png" width="420" alt="Báo cáo tồn kho PDF"></p>
 
@@ -585,9 +630,31 @@ Khối lượng bàn giao cũng phải khớp đơn trước khi tài xế ký:
 
 ### 6.5 Kiểm thử và thời gian phản hồi
 
-Toàn bộ **79 ca kiểm thử Python đạt**. Các ca này gồm nhập tệp ASN, giữ chỗ, trọng số, FEFO, hạn dùng, kiểm kê, bàn giao, xuất báo cáo và cấu hình app. Repository còn có các bài kiểm thử giao diện bằng Playwright, chưa chạy lại trong lần đo này.
+Ngày 02/01/2027, **79/79 ca kiểm thử Python** và **32/32 bài kiểm thử giao diện** (Playwright, Chromium) đạt. Ở lượt chạy đầu, 28/32 bài giao diện đạt. Bốn bài còn lại gồm:
 
-**Bảng 8. Thời gian xử lý trong tiến trình máy chủ, dữ liệu mẫu**
+- hai bài ghi cứng mã lô tháng 12/2026, đã sửa để lấy theo tháng hiện tại;
+- một bài cần bộ dữ liệu "khu gần đầy", chạy lại với đúng bộ dữ liệu thì đạt;
+- một bài không thấy thông báo lưu thành công ở lượt đầu, chạy lại thì đạt. Nguyên nhân chưa được xác định.
+
+**Bảng 9. Quy tắc và bài kiểm thử tương ứng**
+
+| Quy tắc | Kiểm thử |
+|---|---|
+| Nhập ASN từ tệp, lỗi một dòng thì không ghi dòng nào | [`test_asn_import.py`](tests/test_asn_import.py) |
+| Trọng số gợi ý ô cất | [`test_putaway_weights.py`](tests/test_putaway_weights.py), [`test_putaway_weights_ui.cjs`](tests/test_putaway_weights_ui.cjs) |
+| Giữ chỗ và hết chỗ | [`test_putaway_hold_retry.py`](tests/test_putaway_hold_retry.py), [`test_putaway_exception.py`](tests/test_putaway_exception.py) |
+| Ô liền kề | [`test_bin_adjacency.py`](tests/test_bin_adjacency.py) |
+| Tồn khả dụng FEFO và ngày hết hạn | [`test_fefo_availability.py`](tests/test_fefo_availability.py), [`test_fefo_expiry_rollover.py`](tests/test_fefo_expiry_rollover.py) |
+| Gom Wave | [`test_wave.py`](tests/test_wave.py) |
+| Bàn giao và xác nhận in | [`test_handover_print.py`](tests/test_handover_print.py), [`test_handover_stale.cjs`](tests/test_handover_stale.cjs) |
+| Duyệt chênh lệch kiểm kê, lịch theo ca | [`test_cycle_approval.py`](tests/test_cycle_approval.py), [`test_cycle_shift.py`](tests/test_cycle_shift.py) |
+| Quét camera khi nhận hàng | [`test_receiving_scanner.cjs`](tests/test_receiving_scanner.cjs) |
+| Ngôn ngữ giao diện và Excel | [`test_localization.cjs`](tests/test_localization.cjs), [`test_workbook_locale.py`](tests/test_workbook_locale.py) |
+| Cấu hình cài app | [`test_installable_app.py`](tests/test_installable_app.py) |
+
+Kiểm thử đạt nghĩa là phần mềm chạy đúng các tình huống đã viết. Kết quả này không chứng minh hệ thống phù hợp với mọi kho hoặc mọi thiết bị.
+
+**Bảng 10. Thời gian xử lý trong tiến trình máy chủ, dữ liệu mẫu**
 
 | Thao tác | Số lần | Trung vị | 95% số lần không quá |
 |---|---:|---:|---:|
@@ -606,6 +673,18 @@ pip install -r requirements.txt pytest httpx
 python -m pytest -q tests
 ```
 
+Để tự tính lại Bảng 5 từ mã nguồn:
+
+```bash
+python - <<'PY'
+from models import FrostFlowStore
+s = FrostFlowStore()
+u = next(x for x in s.users.values() if x.role == "manager")
+for r in s.suggest_and_reserve_putaway(u, "ASN03", reserve_top1=False)["suggestions"]:
+    print(r["bin_id"], r["total_score"], r["breakdown"])
+PY
+```
+
 ---
 
 ## 7. Thảo luận
@@ -622,9 +701,10 @@ Với FEFO, kiểm tra ở cả ba bước phân bổ, lấy hàng và chốt xu
 - **Dữ liệu mẫu chưa tuân thủ hết quy tắc của chính hệ thống.** Bộ lọc áp dụng cho hàng cất mới và lệnh điều chuyển, không áp dụng cho lô nạp sẵn. `LOT-...-07` và `LOT-...-08` là hàng cần -25°C đến -18°C nhưng đang nằm ở khu B. Sáu lô 07, 08, 09, 10, 15 và 16 nằm cạnh nhóm kỵ nhau.
 - **Chưa kiểm chứng ở kho thật.** Trọng số và các ngưỡng là lựa chọn của nhóm, chưa hiệu chỉnh bằng dữ liệu vận hành. Kết quả mục 6 chỉ minh họa trên một bộ dữ liệu nhỏ.
 - **Chưa đo tải nhiều người dùng** và chưa nghiệm thu bằng máy quét chuyên dụng.
-- **App chưa được thử trên nhiều máy thật.** App cần mạng và máy chủ Render.
+- **App chưa được nhóm nghiệm thu trên máy thật.** App cần mạng và máy chủ Render.
 - **Ngoại tuyến rất hạn chế.** Chỉ hàng chờ quét nhận được giữ tạm, các nghiệp vụ khác cần kết nối.
-- **Phân quyền đọc còn rộng.** Một số API chỉ kiểm tra đã đăng nhập, chưa giới hạn theo vai trò. Nhật ký cũng nằm trong RAM nên chưa phải bằng chứng bất biến.
+- **Phân quyền đọc còn rộng.** Một số API chỉ kiểm tra đã đăng nhập, chưa giới hạn theo vai trò. Lệnh quét hạn dùng ([`api_expiry_scan`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/app.py#L552-L556)) cũng chỉ cần đăng nhập. Nhật ký cũng nằm trong RAM nên chưa phải bằng chứng bất biến.
+- **API mở cho mọi nguồn gọi (CORS `*`).** Phù hợp để trình diễn, cần thu hẹp trước khi dùng thật.
 - **Lịch nền phụ thuộc máy chủ.** Khi Render miễn phí ngủ, việc quét hạn dùng lúc 00:00 và tạo kiểm kê đầu ca có thể không chạy.
 
 > Không nhập dữ liệu khách hàng hoặc dữ liệu kho thật vào bản demo công khai. Ai có link cũng đăng nhập được các tài khoản mẫu, kể cả Quản trị viên.
@@ -645,11 +725,11 @@ Các bước phát triển tiếp theo, theo thứ tự ưu tiên:
 
 ## Tài liệu tham khảo
 
-<a id="ref-1"></a>[1] M. L. A. T. M. Hertog, I. Uysal, U. McCarthy, B. M. Verlinden và cộng sự, "Shelf life modelling for first-expired-first-out warehouse management", 2014. [Xem bài](https://www.researchgate.net/publication/262074263_Shelf_life_modelling_for_first-expired-first-out_warehouse_management)
+<a id="ref-1"></a>[1] C. B. Herron, L. J. Garner, A. Siddique, T.-S. Huang, J. C. Campbell, S. Rao, A. Morey, "Building 'First Expire, First Out' models to predict food losses at retail due to cold chain disruption in the last mile", *Frontiers in Sustainable Food Systems*, tập 6, 1018807, 2022. [doi:10.3389/fsufs.2022.1018807](https://doi.org/10.3389/fsufs.2022.1018807)
 
-<a id="ref-2"></a>[2] R. de Koster, T. Le-Duc, K. J. Roodbergen, "Design and control of warehouse order picking: A literature review", *European Journal of Operational Research*, 2007. [Xem bài](https://www.sciencedirect.com/science/article/abs/pii/S0377221706006473)
+<a id="ref-2"></a>[2] R. de Koster, T. Le-Duc, K. J. Roodbergen, "Design and control of warehouse order picking: A literature review", *European Journal of Operational Research*, tập 182, số 2, trang 481-501, 2007. [doi:10.1016/j.ejor.2006.07.009](https://doi.org/10.1016/j.ejor.2006.07.009)
 
-<a id="ref-3"></a>[3] Codex Alimentarius, *General Principles of Food Hygiene*, CXC 1-1969. [Xem tài liệu](https://www.fao.org/fao-who-codexalimentarius/sh-proxy/en/?lnk=1&url=https%3A%2F%2Fworkspace.fao.org%2Fsites%2Fcodex%2FStandards%2FCXC+1-1969%2FCXC_001e.pdf)
+<a id="ref-3"></a>[3] Codex Alimentarius, *General Principles of Food Hygiene*, CXC 1-1969, bản sửa đổi 2022, mục 8.3 và 9.1.2. [Xem PDF](https://www.mpi.govt.nz/dmsdocument/44455/direct)
 
 <a id="ref-4"></a>[4] Chrome for Developers, "Trusted Web Activities". [Xem tài liệu](https://developer.chrome.com/docs/android/trusted-web-activity)
 
@@ -753,6 +833,45 @@ Trên Render công khai, nút chọn vai trò đăng nhập một chạm vào t�
 
 Mỗi lần chạy, ứng dụng nạp bộ dữ liệu minh họa gồm danh mục SKU, ba khu vực nhiệt độ, các ô kệ, lô tồn, ASN, đơn xuất, nhiệm vụ kiểm kê và nhật ký mẫu. Ngày nhập/hạn sử dụng của một số bản ghi được tính tương đối theo ngày chạy, vì vậy trạng thái cận hạn có thể thay đổi theo thời gian.
 
+**Bảng B.1. Mười một mặt hàng mẫu**
+
+| SKU | Tên | Nhóm | Dải nhiệt | ABC | Tồn an toàn | Báo cận hạn khi còn |
+|---|---|---|---|:---:|---:|---:|
+| `SKU-BO-01` | Thịt bò Úc đông lạnh | Thịt sống | -25°C đến -18°C | A | 1.000 kg | 7 ngày |
+| `SKU-HEO-02` | Sườn heo nhập khẩu | Thịt sống | -25°C đến -18°C | A | 900 kg | 7 ngày |
+| `SKU-GA-03` | Đùi gà góc tư Mỹ | Thịt sống | -25°C đến -18°C | B | 800 kg | 7 ngày |
+| `SKU-CHIN-04` | Xúc xích tiệt trùng ăn liền (DELI) | Thực phẩm chín / Ăn liền | 0°C đến 4°C | B | 600 kg | 7 ngày |
+| `SKU-SUA-05` | Sữa tươi thanh trùng (DAIRY) | Sữa & Chế phẩm sữa | 0°C đến 4°C | A | 1.100 kg | 5 ngày |
+| `SKU-PHOMAI-06` | Phô mai & Trứng tươi (EGGS) | Sữa & Chế phẩm sữa | 0°C đến 4°C | B | 700 kg | 10 ngày |
+| `SKU-RAU-07` | Xà lách thủy canh Đà Lạt | Rau củ quả tươi | 8°C đến 12°C | A | 500 kg | 4 ngày |
+| `SKU-TAO-08` | Táo Envy New Zealand | Rau củ quả tươi | 8°C đến 12°C | B | 800 kg | 7 ngày |
+| `SKU-TOM-09` | Tôm sú size 20 xuất khẩu | Thủy hải sản sống | -25°C đến -18°C | A | 900 kg | 10 ngày |
+| `SKU-CA-10` | Cá hồi Na Uy fillet | Thủy hải sản sống | -25°C đến -18°C | A | 1.200 kg | 7 ngày |
+| `SKU-MAM-11` | Gia vị chế biến đóng hũ | Thực phẩm / Gia vị nặng mùi | 8°C đến 12°C | C | 300 kg | 15 ngày |
+
+**Bảng B.2. Mười sáu lô mẫu khi khởi động ngày 02/01/2027**
+
+| Lô | Mặt hàng | Ô | Khối lượng (kg) | Ngày nhập | Hạn dùng |
+|---|---|---|---:|---|---|
+| `LOT-2701-01` | Thịt bò Úc đông lạnh | `A1-T1-01` | 1.250 | 16/09/2026 | 26/01/2027 |
+| `LOT-2701-02` | Tôm sú size 20 xuất khẩu | `A1-T1-01` | 650 | 12/12/2026 | 05/01/2027 |
+| `LOT-2701-03` | Cá hồi Na Uy fillet | `A1-T1-02` | 1.450 | 08/12/2026 | 21/02/2027 |
+| `LOT-2701-04` | Thịt bò Úc đông lạnh | `A1-T2-01` | 1.100 | 21/11/2026 | 04/01/2027 |
+| `LOT-2701-05` | Sườn heo nhập khẩu | `A2-T1-01` | 1.800 | 25/12/2026 | 26/02/2027 |
+| `LOT-2701-06` | Đùi gà góc tư Mỹ | `A2-T2-02` | 400 | 25/12/2026 | 03/03/2027 |
+| `LOT-2701-07` | Sườn heo nhập khẩu | `B1-T1-01` | 2.280 | 27/12/2026 | 11/01/2027 |
+| `LOT-2701-08` | Đùi gà góc tư Mỹ | `B1-T1-02` | 1.550 | 26/12/2026 | 16/01/2027 |
+| `LOT-2701-09` | Sữa tươi thanh trùng (DAIRY) | `B2-T1-01` | 2.150 | 19/12/2026 | 08/01/2027 |
+| `LOT-2701-10` | Phô mai & Trứng tươi (EGGS) | `B2-T1-02` | 850 | 17/12/2026 | 31/12/2026 |
+| `LOT-2701-11` | Xúc xích tiệt trùng ăn liền (DELI) | `B3-T1-01` | 1.850 | 17/12/2026 | 11/02/2027 |
+| `LOT-2701-12` | Xúc xích tiệt trùng ăn liền (DELI) | `B3-T1-02` | 1.500 | 21/12/2026 | 18/02/2027 |
+| `LOT-2701-13` | Xà lách thủy canh Đà Lạt | `C1-T1-01` | 1.400 | 29/12/2026 | 05/01/2027 |
+| `LOT-2701-14` | Táo Envy New Zealand | `C1-T1-02` | 1.100 | 17/12/2026 | 31/01/2027 |
+| `LOT-2701-15` | Xà lách thủy canh Đà Lạt | `C2-T1-01` | 1.650 | 30/12/2026 | 07/01/2027 |
+| `LOT-2701-16` | Gia vị chế biến đóng hũ | `C2-T2-01` | 550 | 21/08/2026 | 20/08/2027 |
+
+Dữ liệu được dựng bởi [`_seed_all`](https://github.com/anhhao73/FrostFlow_WMS_SuperInfor/blob/6e24a10d9cfe11f057ee390f84b8b46944f9fc8e/models.py#L420-L564). Tên nhà cung cấp và khách hàng trong dữ liệu mẫu chỉ dùng để minh họa, không thể hiện quan hệ hợp tác thật.
+
 ### B.3 Thử nhanh trong một phút
 
 1. Mở [web](https://cold-storage-app-rnop.onrender.com/), chọn **Quản lý kho**.
@@ -823,7 +942,7 @@ Trọng số mặc định của thuật toán gợi ý là cân bằng tải 40
 
 ### C.6 Kiểm kê, điều chuyển và hủy hàng
 
-- Danh sách kiểm kê ABC được tạo vào đầu ca **06:00, 14:00 và 22:00 giờ Việt Nam** khi ứng dụng đang hoạt động. **Tạo ngay** vẫn dùng được. Lô đã có nhiệm vụ chờ đếm hoặc chờ duyệt không được tạo trùng. Khi Render Free ngủ hoặc dịch vụ đã tắt, không bảo đảm chạy đúng giờ; có thể dùng **Tạo ngay** sau khi truy cập lại.
+- Danh sách kiểm kê ABC được tạo vào đầu ca **06:00, 14:00 và 22:00 giờ Việt Nam** khi ứng dụng đang hoạt động. **Tạo danh sách kiểm kê ABC ngay** vẫn dùng được. Lô đã có nhiệm vụ chờ đếm hoặc chờ duyệt không được tạo trùng. Khi Render Free ngủ hoặc dịch vụ đã tắt, không bảo đảm chạy đúng giờ; có thể dùng **Tạo danh sách kiểm kê ABC ngay** sau khi truy cập lại.
 
 - Tạo nhiệm vụ kiểm kê; ưu tiên được xác định theo lớp ABC của SKU.
 - Nhập khối lượng đếm được và mã vị trí; nếu có chênh lệch, ghi lý do khi được yêu cầu.
@@ -908,7 +1027,7 @@ Trọng số mặc định của thuật toán gợi ý là cân bằng tải 40
 - Xem lịch sử nhiệt độ và kích hoạt mô phỏng nhiệt độ để trình diễn cảnh báo.
 - Điều chỉnh một số trọng số gợi ý cất hàng.
 - Quản lý người dùng, trạng thái tài khoản và một số thao tác phân quyền.
-- Cấu hình sức chứa ô kệ, dải nhiệt khu vực và khai báo vị trí mới (quyền quản trị). Trên dashboard máy tính hoặc mobile đầy đủ, vào **Quản trị viên → Báo cáo & Cài đặt → Cấu hình 3 Khu & Tài khoản RBAC**. Quản trị viên có thể thêm khu mới bằng mã một chữ A–Z, tên và dải nhiệt. Sau đó thêm ô kệ để dùng trong Heatmap hoặc luồng cất hàng. Chọn ô kệ hoặc khu để xem số đang lưu trước khi sửa; dải chuẩn cũng hiện tại phần giả lập nhiệt độ.
+- Cấu hình sức chứa ô kệ, dải nhiệt khu vực và khai báo vị trí mới (quyền quản trị). Trên dashboard máy tính hoặc mobile đầy đủ, vào **Quản trị viên → Báo cáo & Cài đặt → Cấu hình khu & Tài khoản RBAC**. Quản trị viên có thể thêm khu mới bằng mã một chữ A–Z, tên và dải nhiệt. Sau đó thêm ô kệ để dùng trong Heatmap hoặc luồng cất hàng. Chọn ô kệ hoặc khu để xem số đang lưu trước khi sửa; dải chuẩn cũng hiện tại phần giả lập nhiệt độ.
 - Xem Audit Trail để tra cứu người thao tác, thời điểm, nội dung và đối tượng liên quan.
 - Xuất báo cáo Excel `.xlsx` hoặc PDF dạng hình ảnh:
   - Báo cáo tồn kho tổng hợp.
@@ -943,7 +1062,7 @@ Trạng thái offline có thể được bật để minh họa việc xếp hà
 |---|---|---|---|
 | `admin` | Quản trị viên | Chịu trách nhiệm cấu hình và kiểm soát toàn hệ thống; xử lý ngoại lệ quản trị. | Cấu hình nhiệt độ/sức chứa/vị trí và khóa/mở khóa tài khoản. Có thể gán Admin và tham gia nhiều nghiệp vụ; không thay NV QC ghi kết quả, không thay Quản lý kho tạo lệnh điều chuyển, và không tự chốt xuất. |
 | `manager` | Quản lý kho | Điều phối hoạt động nhập, tồn và xuất; duyệt các thay đổi cần kiểm soát. | Tạo/đối chiếu ASN; xử lý ngoại lệ QC và hết chỗ; duyệt kiểm kê, lập/duyệt hủy; tạo lệnh điều chuyển; ký bàn giao, xác nhận đã in và chốt xuất. Có thể gán vai trò cho tài khoản không phải Admin, nhưng không gán Admin hoặc khóa tài khoản. |
-| `receiver` | Nhân viên nhận hàng | Tiếp nhận hàng từ nhà cung cấp và đối chiếu chứng từ/số lượng thực tế. | Tạo/nhập ASN, in lại QR và đối chiếu hàng nhận. |
+| `receiver` | Nhân viên nhận hàng | Tiếp nhận hàng từ nhà cung cấp và đối chiếu chứng từ/số lượng thực tế. | Tạo/nhập ASN, in lại QR, đối chiếu hàng nhận và thêm/cập nhật SKU. |
 | `qc` | Nhân viên kiểm soát chất lượng | Kiểm tra nhiệt độ, bao bì và ghi nhận đạt/không đạt trước khi đưa hàng vào kho. | Ghi kết quả QC cho ASN đã đối chiếu. Quyết định xử lý lô cách ly do Quản lý kho thực hiện. |
 | `putaway` | Nhân viên cất hàng | Thực hiện đưa hàng đạt QC vào vị trí phù hợp, xác nhận đúng ô kệ. | Xem gợi ý, giữ/nhả chỗ, xác nhận cất hàng và hoàn tất lệnh điều chuyển; Quản lý kho tạo lệnh. |
 | `picker` | Nhân viên lấy hàng | Soạn đúng lô và vị trí theo danh sách FEFO. | Xác nhận lấy lô theo thứ tự FEFO; không tự tạo/hoàn tất đơn xuất. |
