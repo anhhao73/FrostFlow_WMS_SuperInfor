@@ -396,10 +396,11 @@
                   <div class="field"><label>Shelf Life (ngày)</label><input type="number" id="sku-shelf" value="180" min="1" required /></div>
                   <div class="field"><label>Ngưỡng cận Date (ngày)</label><input type="number" id="sku-near" value="7" min="1" required /></div>
                   <div class="field"><label>Safety Stock (kg)</label><input type="number" id="sku-safety" value="800" min="1" required /></div>
-                  <div class="field"><label>Phân loại ABC</label>
-                    <select id="sku-abc"><option value="A">Nhóm A (Xuất cao)</option><option value="B">Nhóm B</option><option value="C">Nhóm C</option></select>
+                  <div class="field"><label for="sku-freq">Tần suất xuất (lần/tháng)</label>
+                    <input type="number" id="sku-freq" value="15" min="0" step="1" required />
                   </div>
                 </div>
+                <small style="color:var(--text-muted);">Nhóm ABC theo tần suất xuất. A: từ 30, B: từ 10, C: dưới 10.</small>
                 <div style="margin-top: 10px;">
                   <label style="font-size: 12px; font-weight: 600; color: var(--text-muted);">Không được xếp cạnh nhóm hàng (Chống lây nhiễm chéo):</label>
                   <div id="sku-incompat-boxes" style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; font-size: 13px;"></div>
@@ -487,7 +488,7 @@
           <div class="card">
             <div class="section-header">
               <h3>Danh sách Đơn xuất, Gom Wave, Picking FEFO, Đóng gói &amp; Bàn giao (FR-OUT-03..09)</h3>
-              <button class="btn btn-sm" id="btn-create-wave">Gom Wave các đơn đã chọn</button>
+              <div class="field" style="display:flex;flex-direction:row;align-items:center;gap:8px;"><select id="wave-criteria" aria-label="Tiêu chí gom Wave"><option value="sku">Theo mặt hàng</option><option value="zone">Theo khu lấy hàng</option></select><button class="btn btn-sm" id="btn-create-wave">Gom Wave các đơn đã chọn</button></div>
             </div>
             <div class="table-wrap">
               <table>
@@ -582,6 +583,7 @@
             <div class="card">
               <div class="section-header">
                 <h3>Biểu đồ Lô hủy theo tháng (FR-MIS-12)</h3>
+                <small style="color:var(--text-muted);">Các tháng trước là số mẫu. Tháng hiện tại đếm phiếu hủy đã duyệt.</small>
               </div>
               <div class="bar-chart" id="disposal-chart"></div>
               <div class="legend-row">
@@ -666,10 +668,17 @@
 
           <div class="card">
             <div class="section-header"><h3>Quản lý Tài khoản, Phân quyền &amp; Khóa khẩn cấp (FR-MIS-04 / FR-MIS-06)</h3></div>
+            <form id="session-timeout-form" class="form-grid form-grid-aligned" style="margin-bottom: 14px;">
+              <div class="field"><label for="session-minutes">Tự đăng xuất sau (phút không thao tác)</label><input type="number" id="session-minutes" min="1" max="480" step="1" required /></div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Lưu thời gian phiên</button>
+              </div>
+            </form>
             <form id="user-create-form" class="form-grid form-grid-aligned" style="margin-bottom: 14px;">
               <div class="field"><label>Tên đăng nhập</label><input type="text" id="usr-name" required /></div>
               <div class="field"><label>Họ tên</label><input type="text" id="usr-full" required /></div>
               <div class="field"><label>Vai trò RBAC</label><select id="usr-role"></select></div>
+              <div class="field"><label for="usr-pass">Mật khẩu ban đầu (tối thiểu 6 ký tự)</label><input type="password" id="usr-pass" minlength="6" autocomplete="new-password" required /></div>
               <div class="form-actions">
                 <button type="submit" class="btn btn-primary">Tạo tài khoản</button>
               </div>
@@ -784,15 +793,15 @@
       <button class="btn">Đóng</button>
     </form>
   </dialog>
-  <script src="/static/i18n-overview.js?v=20261214-zone-labels"></script>
-  <script src="/static/i18n-workflows.js?v=receiving-camera"></script>
+  <script src="/static/i18n-overview.js?v=20270102-fr-nfr"></script>
+  <script src="/static/i18n-workflows.js?v=20270102-fr-nfr"></script>
   <script src="/static/i18n-staff.js?v=20261211-order-decimal"></script>
   <script src="/static/i18n-profile.js?v=20261208-profile"></script>
-  <script src="/static/i18n.js?v=20261214-order-sku"></script>
+  <script src="/static/i18n.js?v=20270102-fr-nfr"></script>
   <script src="/static/input-validation.js?v=20261211-mis-feedback"></script>
   <script src="/static/i18n-customers.js?v=20261207-audit"></script>
   <script src="/static/i18n-audit.js?v=20261211-lot-master"></script>
-  <script src="/static/dashboard.js?v=20261221-form-actions"></script>
+  <script src="/static/dashboard.js?v=20270102-fr-nfr"></script>
   <script src="/static/receiving-camera.js?v=3"></script>
 </body>
 </html>

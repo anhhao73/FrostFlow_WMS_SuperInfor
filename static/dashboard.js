@@ -145,7 +145,7 @@ function startIdleCountdown() {
     const el = document.getElementById('idle-countdown');
     if (el) el.textContent = `${mm}:${ss}`;
     if (idleSecondsLeft <= 0) {
-      forceToLogin('Phiên đăng nhập đã hết hạn sau 15 phút không thao tác (NFR-MIS-04).');
+      forceToLogin('Phiên đăng nhập đã hết hạn hoặc chưa đăng nhập.');
     }
   }, 1000);
 }
@@ -405,7 +405,7 @@ function applyRoleVisibility(u) {
     ['#asn-form, #match-form', receive],
     ['#weights-form, #sku-form, #btn-expiry-scan, #demo-expiry-btn', manage],
     ['#demo-temp-spike-btn, #demo-temp-reset-btn', hasRole('admin')],
-    ['#order-form, #btn-create-wave', dispatch],
+    ['#order-form, #btn-create-wave, #wave-criteria', dispatch],
     ['#btn-gen-cycle', hasRole('admin', 'manager', 'auditor')],
     ['#btn-export-disposal-pdf', hasRole('admin', 'manager', 'accountant')],
   ]) {
@@ -797,10 +797,20 @@ window.transferLot = async function(lotId) {
   }
   await api('/api/transfer/create', {
     method: 'POST',
-    body: JSON.stringify({ lot_id: lotId, to_bin: toBin, execute_now: true, weight_kg: weightKg }),
+    body: JSON.stringify({ lot_id: lotId, to_bin: toBin, weight_kg: weightKg }),
   });
-  showToast(t('Đã luân chuyển {kg} kg sang ô {id} và cập nhật heatmap.', { kg: weightKg, id: toBin }));
+  showToast(t('Đã lập lệnh chuyển sang ô {id}.', { id: toBin }));
   document.getElementById('modal-backdrop').classList.remove('open');
+  await fetchDashboard();
+};
+
+window.completeTransfer = async function(id, from, to) {
+  const scan_from = prompt(t('Quét hoặc nhập mã ô nguồn ({code}):', {code: from}));
+  if (scan_from === null) return;
+  const scan_to = prompt(t('Quét hoặc nhập mã ô đích ({code}):', {code: to}));
+  if (scan_to === null) return;
+  await api('/api/transfer/complete', { method: 'POST', body: JSON.stringify({ transfer_id: id, scan_from, scan_to }) });
+  showToast('Hoàn tất luân chuyển!');
   await fetchDashboard();
 };
 
@@ -853,7 +863,7 @@ function renderInbound() {
   }
 
   const grpSel = document.getElementById('asn-new-sku-group');
-  if (grpSel && appData.food_groups) {
+  if (grpSel && appData.food_groups && !grpSel.options.length) {
     grpSel.innerHTML = Object.entries(appData.food_groups).map(([k, v]) => `<option value="${k}">${escAttr(t(v))}</option>`).join('');
   }
   toggleCustomSkuBox();
@@ -878,10 +888,10 @@ function renderInbound() {
     return `
       <tr>
         <td><div style="display:flex;align-items:center;gap:8px;">${qrPreview(a.qr_svg, a.lot_code, a.qr_content, a.qr_url)}<div><strong>${a.lot_code}</strong></div></div></td>
-        <td><strong>${a.asn_code}</strong><div style="font-size:12px;color:var(--text-muted);">${a.supplier}</div></td>
+        <td><strong>${a.asn_code}</strong><div style="font-size:12px;color:var(--text-muted);">${escAttr(a.supplier)}</div></td>
         <td>${a.sku_code}<div style="font-size:12px;color:var(--text-muted);">${a.received_weight_kg || a.expected_weight_kg} kg • ${Math.round(a.pallet_volume_m3 * 1e6) / 1e6} m³ • ${t('HSD')} ${a.expiry_date}</div>${a.pallet_dimensions_cm ? `<div style="font-size:12px;">${escAttr(a.pallet_dimensions_cm.join(' × '))} cm</div>` : ''}</td>
         <td><span class="badge ${a.status === 'quarantined' || a.status === 'rejected' ? 'badge-danger' : a.status === 'putaway_done' ? 'badge-success' : 'badge-primary'}">${statusLabel(a.status)}</span>
-            <div style="font-size:11px;color:var(--text-muted);">${a.discrepancy_note || a.defect_note || ''}</div>
+            <div style="font-size:11px;color:var(--text-muted);">${escAttr(a.discrepancy_note || a.defect_note || '')}</div>
             ${a.status === 'qc_passed' && a.exception_decision === 'cho' ? `<div class="badge badge-warning">${escAttr(t('Giữ ở khu chờ'))}</div>` : ''}
         </td>
         <td><div style="display:flex;gap:6px;flex-wrap:wrap;">${actionHtml}</div></td>
@@ -968,8 +978,6 @@ document.getElementById('asn-form').addEventListener('submit', async (e) => {
       shelf_life_days: 90,
       near_expiry_days: 7,
       safety_stock_kg: 300,
-      abc_class: 'B',
-      incompatible_groups: [],
     };
     await api('/api/sku/upsert', { method: 'POST', body: JSON.stringify(newSkuPayload) });
     saveCustomSku(newSkuPayload);
@@ -981,7 +989,7 @@ document.getElementById('asn-form').addEventListener('submit', async (e) => {
     const serverHas = appData.skus.some(s => s.sku_code === skuCode);
     if (!serverHas) {
       const localSku = getCustomSkus().find(s => s.sku_code === skuCode);
-      if (localSku) await api('/api/sku/upsert', { method: 'POST', body: JSON.stringify(localSku) });
+      if (localSku) await api('/api/sku/upsert', { method: 'POST', body: JSON.stringify({ ...localSku, incompatible_groups: undefined }) });
     }
   }
 
@@ -1285,10 +1293,14 @@ function renderInventory(isBackground = false) {
 
   // SKU Form groups & incompatibility checkboxes
   const fgEntries = Object.entries(appData.food_groups);
-  document.getElementById('sku-group').innerHTML = fgEntries.map(([k, v]) => `<option value="${k}">${escAttr(t(v))}</option>`).join('');
+  const skuGroup = document.getElementById('sku-group');
+  if (!skuGroup.options.length) {
+  skuGroup.innerHTML = fgEntries.map(([k, v]) => `<option value="${k}">${escAttr(t(v))}</option>`).join('');
   document.getElementById('sku-incompat-boxes').innerHTML = fgEntries.map(([k, v]) => `
     <label style="display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" name="incompat" value="${k}" /> ${escAttr(t(v))}</label>
   `).join('');
+    showGroupConflicts();
+  }
 
   document.getElementById('sku-tbody').innerHTML = appData.skus.map(s => `
     <tr class="${s.below_safety ? 'row-danger' : ''}">
@@ -1310,14 +1322,14 @@ function renderInventory(isBackground = false) {
     cycleBody.innerHTML = appData.cycle_counts.map(task => `
     <tr>
       <td><strong>${task.id}</strong></td>
-      <td>${task.bin_id}</td>
+      <td>${task.bin_id}${task.status === 'pending' && hasRole('admin', 'manager', 'auditor') ? `<input type="text" id="cc-b-${task.id}" aria-label="${escAttr(t('Mã ô kệ'))}" placeholder="${escAttr(t('Quét hoặc nhập mã ô kệ'))}" style="display:block;width:150px;padding:4px;" />` : ''}</td>
       <td>${task.lot_code} (${t('Nhóm {group}', {group:task.abc_class})})</td>
       <td>${task.actual_weight_kg !== null ? task.actual_weight_kg + ' kg' : `<input type="number" id="cc-w-${task.id}" placeholder="${escAttr(t('Nhập SL đếm'))}" style="width:95px;padding:4px;" />`}</td>
       <td>${task.status === 'pending' ? t('Ẩn (Kiểm mù)') : `${task.diff_kg} kg (${task.diff_pct}%)`}</td>
-      <td>${task.status === 'pending' ? `<input type="text" id="cc-r-${task.id}" placeholder="${escAttr(t('Lý do nếu lệch'))}" style="width:120px;padding:4px;" />` : (task.reason || '-')}</td>
+      <td>${task.status === 'pending' ? `<input type="text" id="cc-r-${task.id}" placeholder="${escAttr(t('Lý do nếu lệch'))}" style="width:120px;padding:4px;" />` : escAttr(task.reason || '-')}</td>
       <td><span class="badge ${task.status === 'pending_approval' ? 'badge-warning' : task.status === 'approved' || task.status === 'matched' ? 'badge-success' : 'badge-primary'}">${statusLabel(task.status)}</span></td>
       <td>
-        ${task.status === 'pending' && hasRole('admin', 'manager', 'auditor') ? `<button class="btn btn-primary btn-sm" onclick="submitCycle('${task.id}', '${task.bin_id}')">${escAttr(t('Gửi đếm'))}</button><p id="cc-error-${task.id}" role="alert" style="color:var(--danger)"></p>` : ''}
+        ${task.status === 'pending' && hasRole('admin', 'manager', 'auditor') ? `<button class="btn btn-primary btn-sm" onclick="submitCycle('${task.id}')">${escAttr(t('Gửi đếm'))}</button><p id="cc-error-${task.id}" role="alert" style="color:var(--danger)"></p>` : ''}
         ${task.status === 'pending_approval' && hasRole('admin', 'manager') ? `
           <button class="btn btn-primary btn-sm" onclick="approveCycle('${task.id}', true)">${escAttr(t('Duyệt'))}</button>
           <button class="btn btn-danger btn-sm" onclick="approveCycle('${task.id}', false)">${escAttr(t('Từ chối'))}</button>
@@ -1330,7 +1342,7 @@ function renderInventory(isBackground = false) {
 
   // Transfers & Disposals
   document.getElementById('transfers-list').innerHTML = appData.transfers.length
-    ? appData.transfers.map(tr => `<div class="suggestion-card" style="margin-top:0;"><div><strong>${tr.id}</strong>: ${tr.lot_code} (${tr.sku_name}) — ${tr.from_bin} &rarr; ${tr.to_bin} (${tr.weight_kg}kg)</div><span class="badge badge-success">${statusLabel(tr.status)}</span></div>`).join('')
+    ? appData.transfers.map(tr => `<div class="suggestion-card" style="margin-top:0;"><div><strong>${tr.id}</strong>: ${tr.lot_code} (${escAttr(tr.sku_name)}) — ${tr.from_bin} &rarr; ${tr.to_bin} (${tr.weight_kg}kg)</div><span class="badge ${tr.status === 'completed' ? 'badge-success' : 'badge-warning'}">${statusLabel(tr.status)}</span>${tr.status === 'pending' && hasRole('admin', 'manager', 'putaway') ? `<button class="btn btn-primary btn-sm" onclick="completeTransfer('${tr.id}','${tr.from_bin}','${tr.to_bin}')">${escAttr(t('Xác nhận chuyển'))}</button>` : ''}</div>`).join('')
     : `<p style="font-size:13px;color:var(--text-muted);">${t('Chưa có lệnh luân chuyển nội bộ nào.')}</p>`;
 
   document.getElementById('disposal-tbody').innerHTML = appData.disposals.map(d => `
@@ -1339,7 +1351,7 @@ function renderInventory(isBackground = false) {
       <td>${d.lot_code} (${escAttr(skuDisplayName(d.sku_code, d.sku_name))})</td>
       <td>${d.bin_id}</td>
       <td>${d.weight_kg} kg</td>
-      <td>${d.reason}</td>
+      <td>${escAttr(d.reason)}</td>
       <td><span class="badge ${d.status === 'approved' ? 'badge-success' : d.status === 'rejected' ? 'badge-danger' : 'badge-warning'}">${statusLabel(d.status)}</span></td>
       <td>
         ${d.status === 'pending' ? `
@@ -1435,6 +1447,25 @@ window.openLotMaster = function(lotId) {
   modal.classList.add('open');
 };
 
+// Start from the saved matrix so saving a SKU never clears it by accident.
+function showGroupConflicts() {
+  const group = document.getElementById('sku-group').value;
+  const saved = appData.incompatibility_matrix[group] || [];
+  document.querySelectorAll('input[name="incompat"]').forEach(box => {
+    box.checked = saved.includes(box.value);
+    box.disabled = box.value === group;
+  });
+}
+document.getElementById('sku-group').addEventListener('change', showGroupConflicts);
+document.getElementById('sku-code').addEventListener('change', () => {
+  const sku = appData.skus.find(s => s.sku_code === document.getElementById('sku-code').value.trim().toUpperCase());
+  if (!sku) return;
+  for (const [id, value] of [['sku-name', sku.name], ['sku-group', sku.food_group], ['sku-tmin', sku.temp_min],
+    ['sku-tmax', sku.temp_max], ['sku-shelf', sku.shelf_life_days], ['sku-near', sku.near_expiry_days],
+    ['sku-safety', sku.safety_stock_kg], ['sku-freq', sku.outbound_freq]]) document.getElementById(id).value = value;
+  showGroupConflicts();
+});
+
 let inventorySearchVersion = 0;
 document.getElementById('inv-search').addEventListener('input', async () => {
   const q = document.getElementById('inv-search').value.trim();
@@ -1477,7 +1508,7 @@ document.getElementById('sku-form').addEventListener('submit', async (e) => {
       shelf_life_days: document.getElementById('sku-shelf').value,
       near_expiry_days: document.getElementById('sku-near').value,
       safety_stock_kg: document.getElementById('sku-safety').value,
-      abc_class: document.getElementById('sku-abc').value,
+      outbound_freq: document.getElementById('sku-freq').value,
       incompatible_groups: incompat,
     }),
   });
@@ -1497,18 +1528,20 @@ document.getElementById('btn-gen-cycle').addEventListener('click', async () => {
   await fetchDashboard();
 });
 
-window.submitCycle = async function(taskId, binId) {
+window.submitCycle = async function(taskId) {
+  const bin = document.getElementById(`cc-b-${taskId}`);
   const weight = document.getElementById(`cc-w-${taskId}`);
   const reason = document.getElementById(`cc-r-${taskId}`);
   const error = document.getElementById(`cc-error-${taskId}`);
   const actual = window.frostDecimal(weight.value);
+  if (!bin.value.trim()) return fieldRetry(error, bin, 'Mã không được để trống. Nhập hoặc quét lại.');
   if (!Number.isFinite(actual) || actual < 0) return fieldRetry(error, weight, 'Nhập lại khối lượng thực tế từ 0 kg trở lên.');
   error.textContent = '';
   let res;
   try {
-    res = await api('/api/cycle/submit', { method: 'POST', body: JSON.stringify({ task_id: taskId, scanned_bin: binId, actual_weight: actual, reason: reason.value }) });
+    res = await api('/api/cycle/submit', { method: 'POST', body: JSON.stringify({ task_id: taskId, scanned_bin: bin.value, actual_weight: actual, reason: reason.value }) });
   } catch (err) {
-    return fieldRetry(error, /nhập lý do/.test(err.message) ? reason : weight, err.message || 'Chưa lưu được kiểm kê.');
+    return fieldRetry(error, /nhập lý do/.test(err.message) ? reason : /Vị trí quét/.test(err.message) ? bin : weight, err.message || 'Chưa lưu được kiểm kê.');
   }
   showToast(t('Kiểm kê {status}: lệch {weight} kg.', {status: statusLabel(res.task.status), weight: res.task.diff_kg}));
   await fetchDashboard();
@@ -1561,7 +1594,7 @@ function renderOutbound() {
 
     let actHtml = '';
     if (o.status === 'fefo_assigned' && hasRole('admin', 'manager', 'picker', 'outbound')) {
-      actHtml = `<button class="btn btn-primary btn-sm" onclick="openPickModal('${o.id}')">${t('Quét lấy hàng FEFO (FR-OUT-05)')}</button>`;
+      actHtml = `<button class="btn btn-primary btn-touch" onclick="openPickModal('${o.id}')">${t('Quét lấy hàng FEFO (FR-OUT-05)')}</button>`;
     } else if (o.status === 'picked' && hasRole('admin', 'manager', 'packer', 'outbound')) {
       actHtml = `<button class="btn btn-primary btn-sm" onclick="packOrder('${o.id}')">${t('Đóng gói & Sinh QR (FR-OUT-06)')}</button>`;
     } else if (o.status === 'packed') {
@@ -1609,7 +1642,7 @@ function renderOutbound() {
   }).join('');
 
   document.getElementById('notif-log-list').innerHTML = appData.notifications_log.length
-    ? appData.notifications_log.map(n => `<div class="alert-item"><div><strong>${n.customer}</strong> (${n.timestamp})<div style="font-size:12px;color:var(--text-muted);">${escAttr(localizedAuditDetail({detail:n.message}))}</div></div></div>`).join('')
+    ? appData.notifications_log.map(n => `<div class="alert-item"><div><strong>${escAttr(n.customer)}</strong> (${n.timestamp})<div style="font-size:12px;color:var(--text-muted);">${escAttr(localizedAuditDetail({detail:n.message}))}</div></div></div>`).join('')
     : `<p style="font-size:13px;color:var(--text-muted);">${t('Chưa có thông báo xuất kho nào.')}</p>`;
 }
 
@@ -1637,7 +1670,7 @@ document.getElementById('order-form').addEventListener('submit', async (e) => {
 
 document.getElementById('btn-create-wave').addEventListener('click', async () => {
   const ids = [...document.querySelectorAll('.wave-chk:checked')].map(el => el.value);
-  const res = await api('/api/order/wave', { method: 'POST', body: JSON.stringify({ order_ids: ids, criteria: 'sku' }) });
+  const res = await api('/api/order/wave', { method: 'POST', body: JSON.stringify({ order_ids: ids, criteria: document.getElementById('wave-criteria').value }) });
   showToast(t('Đã gom Wave {code} cho {count} đơn.', {code: res.wave.id, count: res.wave.order_ids.length}));
   await fetchDashboard();
 });
@@ -1819,7 +1852,7 @@ function renderBottlenecks() {
   document.getElementById('full-rebalance-list').innerHTML = appData.rebalance.length
     ? appData.rebalance.map(r => `
         <div class="suggestion-card" style="margin-top:0;">
-          <div><strong>${r.sku_name}</strong> (${r.lot_code}, ${r.weight_kg}kg)<div style="font-size:12px;color:var(--text-muted);">${r.from_bin} (${r.from_fill}%) &rarr; ${r.to_bin} (${r.to_fill}%)</div></div>
+          <div><strong>${escAttr(r.sku_name)}</strong> (${r.lot_code}, ${r.weight_kg}kg)<div style="font-size:12px;color:var(--text-muted);">${r.from_bin} (${r.from_fill}%) &rarr; ${r.to_bin} (${r.to_fill}%)</div></div>
           ${hasRole('manager') ? `<button class="btn btn-primary btn-sm" onclick="quickRebalance('${r.lot_id}','${r.to_bin}')">${t('Lập lệnh điều chuyển')}</button>` : ''}
         </div>
       `).join('')
@@ -1828,7 +1861,7 @@ function renderBottlenecks() {
   document.getElementById('low-fill-list').innerHTML = appData.low_fill_consolidation.length
     ? appData.low_fill_consolidation.map(c => `
         <div class="suggestion-card" style="margin-top:0;">
-          <div><strong>${escAttr(t('Ô {bin} ({fill}% < 30%)', {bin:c.from_bin, fill:c.from_fill}))}</strong><div style="font-size:12px;color:var(--text-muted);">${c.sku_name} (${c.weight_kg}kg)${c.to_bin ? ` &rarr; ${t('Gợi ý dồn sang {bin} ({fill}%)', {bin:c.to_bin, fill:c.to_fill})}` : ''}</div></div>
+          <div><strong>${escAttr(t('Ô {bin} ({fill}% < 30%)', {bin:c.from_bin, fill:c.from_fill}))}</strong><div style="font-size:12px;color:var(--text-muted);">${escAttr(c.sku_name)} (${c.weight_kg}kg)${c.to_bin ? ` &rarr; ${t('Gợi ý dồn sang {bin} ({fill}%)', {bin:c.to_bin, fill:c.to_fill})}` : ''}</div></div>
           ${c.to_bin && hasRole('manager') ? `<button class="btn btn-sm" onclick="quickRebalance('${c.lot_id}','${c.to_bin}')">${t('Lập lệnh dồn hàng')}</button>` : ''}
         </div>
       `).join('')
@@ -2004,6 +2037,9 @@ function renderAdmin() {
   binCapacityFields.render();
   zoneRangeFields.render();
 
+  const sessionInput = document.getElementById('session-minutes');
+  if (!sessionInput.dataset.dirty) sessionInput.value = appData.session_timeout_minutes;
+
   const roleSelect = document.getElementById('usr-role');
   const currentRole = roleSelect.value;
   roleSelect.replaceChildren(...Object.entries(appData.role_labels).map(([code, label]) =>
@@ -2014,8 +2050,8 @@ function renderAdmin() {
   document.getElementById('users-tbody').innerHTML = appData.users.map(u => `
     <tr>
       <td>${u.id}</td>
-      <td><strong>${u.username}</strong></td>
-      <td>${u.full_name}</td>
+      <td><strong>${escAttr(u.username)}</strong></td>
+      <td>${escAttr(u.full_name)}</td>
       <td><span class="badge badge-primary">${t(u.role_label)}</span></td>
       <td>${u.active_sessions}</td>
       <td><span class="badge ${u.status === 'active' ? 'badge-success' : 'badge-danger'}">${statusLabel(u.status)}</span></td>
@@ -2102,6 +2138,17 @@ document.getElementById('zone-range-form').addEventListener('submit', async (e) 
   await fetchDashboard();
 });
 
+document.getElementById('session-timeout-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const input = document.getElementById('session-minutes');
+  await api('/api/admin/session-timeout', { method: 'POST', body: JSON.stringify({ minutes: input.value }) });
+  delete input.dataset.dirty;
+  showToast('Đã lưu thời gian tự đăng xuất.');
+  await fetchDashboard();
+  resetIdleTimer();
+});
+document.getElementById('session-minutes').addEventListener('input', e => { e.target.dataset.dirty = '1'; });
+
 document.getElementById('user-create-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   await api('/api/admin/users', {
@@ -2111,6 +2158,7 @@ document.getElementById('user-create-form').addEventListener('submit', async (e)
       username: document.getElementById('usr-name').value,
       full_name: document.getElementById('usr-full').value,
       role: document.getElementById('usr-role').value,
+      password: document.getElementById('usr-pass').value,
     }),
   });
   showToast('Đã tạo tài khoản nhân sự & gán vai trò RBAC.');

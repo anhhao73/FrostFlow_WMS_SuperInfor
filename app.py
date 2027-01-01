@@ -332,7 +332,8 @@ async def api_trace_lot(request: Request) -> JSONResponse:
             "target_id": entry.target_id,
             "detail": entry.detail,
         })
-    return JSONResponse({"logs": logs[:100]})
+    # A lot, pallet or employee trace is complete; only the unfiltered feed is capped.
+    return JSONResponse({"logs": logs if q or emp else logs[:100], "chain_ok": store.audit_chain_ok()})
 
 
 # ---------------------------------------------------------------------------
@@ -551,9 +552,11 @@ async def api_sku_toggle(request: Request) -> JSONResponse:
 
 async def api_expiry_scan(request: Request) -> JSONResponse:
     user = _current_user(request)
-    if not user:
-        return _err("Chưa đăng nhập.", 401)
-    return JSONResponse({"status": "ok", **store.run_expiry_scan(user)})
+    try:
+        store.require_roles(user, {"admin", "manager"})
+        return JSONResponse({"status": "ok", **store.run_expiry_scan(user)})
+    except PermissionError as exc:
+        return _err(str(exc), 403)
 
 
 async def api_bin_quarantine(request: Request) -> JSONResponse:
@@ -828,6 +831,17 @@ async def api_admin_zone_temp(request: Request) -> JSONResponse:
     except PermissionError as exc:
         return _err(str(exc), 403)
     except Exception as exc:
+        return _err(str(exc), 400)
+
+
+async def api_admin_session_timeout(request: Request) -> JSONResponse:
+    user = _current_user(request)
+    try:
+        data = await request.json()
+        return JSONResponse({"status": "ok", "minutes": store.admin_set_session_timeout(user, int(data["minutes"]))})
+    except PermissionError as exc:
+        return _err(str(exc), 403)
+    except (KeyError, ValueError, TypeError) as exc:
         return _err(str(exc), 400)
 
 
@@ -1162,6 +1176,7 @@ routes = [
     Route("/api/admin/bin-create", api_admin_bin_create, methods=["POST"]),
     Route("/api/admin/zone-create", api_admin_zone_create, methods=["POST"]),
     Route("/api/admin/zone-temp", api_admin_zone_temp, methods=["POST"]),
+    Route("/api/admin/session-timeout", api_admin_session_timeout, methods=["POST"]),
     Route("/api/admin/users", api_admin_users, methods=["POST"]),
     Route("/api/alerts/ack", api_ack_alert, methods=["POST"]),
     Route("/api/export", api_export_report),

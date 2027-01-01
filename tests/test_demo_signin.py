@@ -22,7 +22,7 @@ class DemoSigninTest(unittest.TestCase):
                     self.assertEqual(quick.status_code, 200)
                     self.assertEqual(quick.json()["user"]["role"], account["role"])
                     self.assertNotIn(configured, quick.text)
-                created = seeded.admin_manage_user(seeded.users["U01"], {"role":"manager","username":"new_qa","full_name":"Local QA"})
+                created = seeded.admin_manage_user(seeded.users["U01"], {"role":"manager","username":"new_qa","full_name":"Local QA","password":"local-qa-pass"})
                 self.assertTrue(created["id"])
                 self.assertEqual(client.post("/api/demo-login", json={"username":"new_qa"}).status_code, 401)
                 seeded.admin_manage_user(seeded.users["U01"], {"action":"lock","user_id":"U02"})

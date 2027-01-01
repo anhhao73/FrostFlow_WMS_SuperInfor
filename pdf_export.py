@@ -6,9 +6,12 @@ from __future__ import annotations
 
 from datetime import datetime
 from io import BytesIO
+import secrets
 from pathlib import Path
 from typing import List
 from unicodedata import normalize
+from pypdf import PdfWriter
+from pypdf.constants import UserAccessPermissions
 from PIL import Image, ImageDraw, ImageFont
 
 from models import warehouse_now
@@ -140,4 +143,12 @@ def build_locked_pdf(
 
     buf = BytesIO()
     pages[0].save(buf, format="PDF", save_all=True, append_images=pages[1:], resolution=150)
-    return buf.getvalue()
+    # NFR-MIS-01: opens without a password, but viewers that honor PDF permissions refuse edits.
+    writer = PdfWriter(clone_from=buf)
+    writer.encrypt(
+        user_password="", owner_password=secrets.token_urlsafe(32), algorithm="RC4-128",
+        permissions_flag=UserAccessPermissions.PRINT | UserAccessPermissions.PRINT_TO_REPRESENTATION,
+    )
+    locked = BytesIO()
+    writer.write(locked)
+    return locked.getvalue()

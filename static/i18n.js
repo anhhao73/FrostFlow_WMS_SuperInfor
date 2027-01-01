@@ -417,6 +417,8 @@ function workflowErrorText(message) {
       [/^Tên đăng nhập '(?<username>.*)' đã tồn tại\.$/, "Tên đăng nhập '{username}' đã tồn tại."],
       [/^CHẶN THAO TÁC \(FR-IN-12\): Sai vùng nhiệt độ! (?<bin>\S+) thuộc (?<zone>.+) \((?<actual>[-\d.~]+)°C\), hàng yêu cầu (?<expected>[-\d.~]+)°C\.$/,
         'Sai vùng nhiệt độ (FR-IN-12): {bin} thuộc {zone} ({actual}°C); hàng yêu cầu {expected}°C.'],
+      [/^Khu (?<zone>\S+) đang lệch nhiệt \((?<temp>[-\d.]+)°C\), chưa thể cất hàng\.$/,
+        'Khu {zone} đang lệch nhiệt ({temp}°C), chưa thể cất hàng.'],
       [/^Mã vị trí '(?<code>.*)' không tồn tại\. Vui lòng quét lại\.$/,
         "Mã vị trí '{code}' không tồn tại. Vui lòng quét lại."],
       [/^CẢNH BÁO ĐỎ: Sai mã hàng \((?<actual>.+) ≠ (?<expected>.+)\)! Từ chối tiếp nhận\.$/,
