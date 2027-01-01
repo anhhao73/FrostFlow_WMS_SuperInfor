@@ -3,6 +3,8 @@
    Optional CHROMIUM_PATH points to an existing Chromium binary. */
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
+// Seed codes carry the warehouse month (UTC+7).
+const ym = new Date(Date.now() + 7 * 36e5).toISOString().slice(2, 7).replace('-', '');
 
 const port = Number(process.env.FROSTFLOW_TEST_PORT);
 if (!Number.isInteger(port) || port < 1024 || port > 65535) {
@@ -63,7 +65,7 @@ async function answerDialogs(page, actions, click) {
       assert.equal(res.status(), 200, await res.text());
       return res.json();
     };
-    const sample = (await getSnapshot()).inventory.find(record => record.lot_code === 'LOT-2612-01');
+    const sample = (await getSnapshot()).inventory.find(record => record.lot_code === `LOT-${ym}-01`);
     const transfer = (await api('/api/transfer/create', { lot_id: sample.id, to_bin: 'A1-T2-01' })).transfer;
     const order = (await api('/api/order/create', {
       customer_name: 'Khách thử staff', customer_contact: 'staff@example.test', sku_code: 'SKU-BO-01', requested_weight_kg: 10,
