@@ -4,7 +4,9 @@
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)
 ![Starlette](https://img.shields.io/badge/Starlette-ASGI-0e7490)
 
-**Nhóm phát triển FrostFlow** · Dự án học tập, dữ liệu mô phỏng
+**Nhóm phát triển FrostFlow**
+
+Dự án học tập, dữ liệu mô phỏng
 
 | Dùng thử trên web | Tải app Android | Tải app Windows |
 |:---:|:---:|:---:|
@@ -38,7 +40,17 @@ Trên bộ dữ liệu mẫu gồm 28 ô kệ, 16 lô và 11 mặt hàng, hệ t
 8. [Kết luận và hướng phát triển](#8-kết-luận-và-hướng-phát-triển)
 9. [Tài liệu tham khảo](#tài-liệu-tham-khảo)
 
-**Phụ lục:** [A. Chạy từ mã nguồn](#phụ-lục-a-chạy-từ-mã-nguồn) · [B. Tài khoản và dữ liệu mẫu](#phụ-lục-b-tài-khoản-và-dữ-liệu-mẫu) · [C. Hướng dẫn thao tác](#phụ-lục-c-hướng-dẫn-thao-tác) · [D. Chức năng theo phân hệ](#phụ-lục-d-chức-năng-theo-phân-hệ) · [E. Vai trò và quyền hạn](#phụ-lục-e-vai-trò-và-quyền-hạn) · [F. Các API](#phụ-lục-f-các-api) · [G. Tệp và thư viện](#phụ-lục-g-tệp-và-thư-viện) · [H. Khắc phục sự cố](#phụ-lục-h-khắc-phục-sự-cố) · [I. Tài liệu đi kèm](#phụ-lục-i-tài-liệu-đi-kèm)
+**Phụ lục**
+
+- [A. Chạy từ mã nguồn](#phụ-lục-a-chạy-từ-mã-nguồn)
+- [B. Tài khoản và dữ liệu mẫu](#phụ-lục-b-tài-khoản-và-dữ-liệu-mẫu)
+- [C. Hướng dẫn thao tác](#phụ-lục-c-hướng-dẫn-thao-tác)
+- [D. Chức năng theo phân hệ](#phụ-lục-d-chức-năng-theo-phân-hệ)
+- [E. Vai trò và quyền hạn](#phụ-lục-e-vai-trò-và-quyền-hạn)
+- [F. Các API](#phụ-lục-f-các-api)
+- [G. Tệp và thư viện](#phụ-lục-g-tệp-và-thư-viện)
+- [H. Khắc phục sự cố](#phụ-lục-h-khắc-phục-sự-cố)
+- [I. Tài liệu đi kèm](#phụ-lục-i-tài-liệu-đi-kèm)
 
 ---
 
@@ -468,7 +480,9 @@ Số liệu trong mục này lấy từ dữ liệu mẫu, chạy ngày 02/01/20
 | Chỉ số | Giá trị |
 |---|---:|
 | Tổng tồn | 21.530 kg |
-| Khu A, B, C | 33,2% · 33,9% · 27,4% |
+| Mức đầy khu A | 33,2% |
+| Mức đầy khu B | 33,9% |
+| Mức đầy khu C | 27,4% |
 | Ô quá tải | 2 (`B1-T1-01` 91,2% và `B2-T1-01` 86,0%) |
 | Ô cách ly | 1 (`A2-T2-02`) |
 | Ô chưa khai báo sức chứa | 1 (`C2-T2-02`) |
